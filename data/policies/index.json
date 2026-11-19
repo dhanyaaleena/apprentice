@@ -1,0 +1,1444 @@
+{
+ "bank": "Larkspur Bank",
+ "sections": {
+  "order_physical_card": {
+   "id": "P1.1",
+   "intent": "order_physical_card",
+   "page": "ordering-cards",
+   "page_title": "Ordering and receiving cards",
+   "heading": "Ordering a physical card",
+   "text": {
+    "v1": "Order a physical card in the app under Cards > Order card. Your first physical card is free. You can hold up to 3 physical cards at once.",
+    "v2": "Order a physical card in the app under Cards > Order card. Your first physical card is free. You can hold up to 3 physical cards at once."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "first_card_fee",
+    "max_physical_cards"
+   ]
+  },
+  "get_physical_card": {
+   "id": "P1.2",
+   "intent": "get_physical_card",
+   "page": "ordering-cards",
+   "page_title": "Ordering and receiving cards",
+   "heading": "Getting a physical card if you only have a virtual one",
+   "text": {
+    "v1": "Customers who signed up with a virtual card can add a physical card at any time from Cards > Order card. It is linked to the same account and balance. Your first physical card is free.",
+    "v2": "Customers who signed up with a virtual card can add a physical card at any time from Cards > Order card. It is linked to the same account and balance. Your first physical card is free."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "first_card_fee"
+   ]
+  },
+  "getting_spare_card": {
+   "id": "P1.3",
+   "intent": "getting_spare_card",
+   "page": "ordering-cards",
+   "page_title": "Ordering and receiving cards",
+   "heading": "Spare and additional cards",
+   "text": {
+    "v1": "You can order additional physical cards for the same account, up to 3 in total. Each additional card costs \u00a35.",
+    "v2": "You can order additional physical cards for the same account, up to 3 in total. Each additional card costs \u00a36."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "max_physical_cards",
+    "spare_card_fee"
+   ]
+  },
+  "card_delivery_estimate": {
+   "id": "P1.4",
+   "intent": "card_delivery_estimate",
+   "page": "ordering-cards",
+   "page_title": "Ordering and receiving cards",
+   "heading": "How long delivery takes",
+   "text": {
+    "v1": "Cards are delivered within 3-5 working days of ordering to UK addresses. Tracking is shown in the app under Cards once the card has been dispatched.",
+    "v2": "Cards are delivered within 3-5 working days of ordering to UK addresses. Tracking is shown in the app under Cards once the card has been dispatched."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "card_delivery_days"
+   ]
+  },
+  "card_arrival": {
+   "id": "P1.5",
+   "intent": "card_arrival",
+   "page": "ordering-cards",
+   "page_title": "Ordering and receiving cards",
+   "heading": "If your card hasn't arrived",
+   "text": {
+    "v1": "If your card has not arrived within 10 working days, we cancel it and send a replacement free of charge. Check the delivery address in the app first; we cannot redirect a card that is already in the post.",
+    "v2": "If your card has not arrived within 10 working days, we cancel it and send a replacement free of charge. Check the delivery address in the app first; we cannot redirect a card that is already in the post."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "card_delivery_max_days"
+   ]
+  },
+  "activate_my_card": {
+   "id": "P2.1",
+   "intent": "activate_my_card",
+   "page": "activating-cards",
+   "page_title": "Activating, renewing and linking cards",
+   "heading": "Activating a new card",
+   "text": {
+    "v1": "Activate a physical card in the app under Cards > Activate by entering the 6-digit code printed on the back. A card works for chip and PIN payments once activated; contactless starts working after the first chip and PIN payment.",
+    "v2": "Activate a physical card in the app under Cards > Activate by entering the 6-digit code printed on the back. A card works for chip and PIN payments once activated; contactless starts working after the first chip and PIN payment."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "card_about_to_expire": {
+   "id": "P2.2",
+   "intent": "card_about_to_expire",
+   "page": "activating-cards",
+   "page_title": "Activating, renewing and linking cards",
+   "heading": "Cards that are about to expire",
+   "text": {
+    "v1": "We send a new card automatically 30 days before your card expires. It has the same number and a new expiry date and security code. If it hasn't arrived a week before expiry, we can resend it.",
+    "v2": "We send a new card automatically 30 days before your card expires. It has the same number and a new expiry date and security code. If it hasn't arrived a week before expiry, we can resend it."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "card_expiry_notice_days"
+   ]
+  },
+  "card_linking": {
+   "id": "P2.3",
+   "intent": "card_linking",
+   "page": "activating-cards",
+   "page_title": "Activating, renewing and linking cards",
+   "heading": "Linking a card you already have",
+   "text": {
+    "v1": "If you received a card without ordering it in the app (for example a card sent with a paper letter), link it under Cards > Link a card by entering the code from the letter. A linked card behaves like any other card on your account.",
+    "v2": "If you received a card without ordering it in the app (for example a card sent with a paper letter), link it under Cards > Link a card by entering the code from the letter. A linked card behaves like any other card on your account."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "getting_virtual_card": {
+   "id": "P3.1",
+   "intent": "getting_virtual_card",
+   "page": "virtual-cards",
+   "page_title": "Virtual and disposable cards",
+   "heading": "Getting a virtual card",
+   "text": {
+    "v1": "Create a virtual card instantly in the app under Cards > New virtual card. You can hold up to 5 virtual cards. Virtual cards are free.",
+    "v2": "Create a virtual card instantly in the app under Cards > New virtual card. You can hold up to 5 virtual cards. Virtual cards are free."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "max_virtual_cards"
+   ]
+  },
+  "get_disposable_virtual_card": {
+   "id": "P3.2",
+   "intent": "get_disposable_virtual_card",
+   "page": "virtual-cards",
+   "page_title": "Virtual and disposable cards",
+   "heading": "Disposable virtual cards",
+   "text": {
+    "v1": "A disposable virtual card works for a single online payment, then its number is replaced automatically. Create one under Cards > New disposable card.",
+    "v2": "A disposable virtual card works for a single online payment, then its number is replaced automatically. Create one under Cards > New disposable card."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "disposable_card_limits": {
+   "id": "P3.3",
+   "intent": "disposable_card_limits",
+   "page": "virtual-cards",
+   "page_title": "Virtual and disposable cards",
+   "heading": "Limits on disposable cards",
+   "text": {
+    "v1": "You can create up to 5 disposable cards per day. Each disposable card can spend up to \u00a31,000 in a single payment.",
+    "v2": "You can create up to 3 disposable cards per day. Each disposable card can spend up to \u00a3500 in a single payment."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "disposable_daily_spend",
+    "disposable_per_day"
+   ]
+  },
+  "virtual_card_not_working": {
+   "id": "P3.4",
+   "intent": "virtual_card_not_working",
+   "page": "virtual-cards",
+   "page_title": "Virtual and disposable cards",
+   "heading": "If a virtual card doesn't work",
+   "text": {
+    "v1": "Check the card is not frozen and the merchant accepts online card payments. Virtual cards cannot be used at ATMs or for in-person chip and PIN payments. If a payment is still declined, delete the card and create a new one.",
+    "v2": "Check the card is not frozen and the merchant accepts online card payments. Virtual cards cannot be used at ATMs or for in-person chip and PIN payments. If a payment is still declined, delete the card and create a new one."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "card_not_working": {
+   "id": "P4.1",
+   "intent": "card_not_working",
+   "page": "card-problems",
+   "page_title": "Card problems",
+   "heading": "If your physical card doesn't work",
+   "text": {
+    "v1": "Check the card is activated and not frozen in the app. If the chip or magnetic strip is damaged, we send a replacement card; the first replacement each year is free, then \u00a35.",
+    "v2": "Check the card is activated and not frozen in the app. If the chip or magnetic strip is damaged, we send a replacement card; the first replacement each year is free, then \u00a36."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "replacement_card_fee"
+   ]
+  },
+  "contactless_not_working": {
+   "id": "P4.2",
+   "intent": "contactless_not_working",
+   "page": "card-problems",
+   "page_title": "Card problems",
+   "heading": "Contactless payments",
+   "text": {
+    "v1": "Contactless works after your first chip and PIN payment with a new card. The limit is \u00a3100 per payment; the terminal may also ask for your PIN from time to time as a security check.",
+    "v2": "Contactless works after your first chip and PIN payment with a new card. The limit is \u00a3100 per payment; the terminal may also ask for your PIN from time to time as a security check."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "contactless_limit"
+   ]
+  },
+  "card_swallowed": {
+   "id": "P4.3",
+   "intent": "card_swallowed",
+   "page": "card-problems",
+   "page_title": "Card problems",
+   "heading": "If an ATM keeps your card",
+   "text": {
+    "v1": "Freeze the card in the app straight away. Banks cannot return swallowed cards, so we send a free replacement and cancel the old one.",
+    "v2": "Freeze the card in the app straight away. Banks cannot return swallowed cards, so we send a free replacement and cancel the old one."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "card_acceptance": {
+   "id": "P4.4",
+   "intent": "card_acceptance",
+   "page": "card-problems",
+   "page_title": "Card problems",
+   "heading": "Where your card is accepted",
+   "text": {
+    "v1": "Your card can be used anywhere the card network's logo is shown, in shops, online and at ATMs worldwide. Some merchants, such as certain car hire and hotel companies, may not accept prepaid-style debit cards for deposits.",
+    "v2": "Your card can be used anywhere the card network's logo is shown, in shops, online and at ATMs worldwide. Some merchants, such as certain car hire and hotel companies, may not accept prepaid-style debit cards for deposits."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "lost_or_stolen_card": {
+   "id": "P5.1",
+   "intent": "lost_or_stolen_card",
+   "page": "lost-and-stolen",
+   "page_title": "Lost, stolen and compromised cards",
+   "heading": "Lost or stolen cards",
+   "text": {
+    "v1": "Freeze the card in the app immediately, then report it lost or stolen under Cards > Report. We cancel it and send a replacement; the first replacement each year is free, then \u00a35. You are not liable for payments made after you report it.",
+    "v2": "Freeze the card in the app immediately, then report it lost or stolen under Cards > Report. We cancel it and send a replacement; the first replacement each year is free, then \u00a36. You are not liable for payments made after you report it."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "replacement_card_fee"
+   ]
+  },
+  "compromised_card": {
+   "id": "P5.2",
+   "intent": "compromised_card",
+   "page": "lost-and-stolen",
+   "page_title": "Lost, stolen and compromised cards",
+   "heading": "If your card details may be compromised",
+   "text": {
+    "v1": "If you think someone has your card details, freeze the card and order a replacement with a new number free of charge. Any payment you don't recognise can be disputed.",
+    "v2": "If you think someone has your card details, freeze the card and order a replacement with a new number free of charge. Any payment you don't recognise can be disputed."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "lost_or_stolen_phone": {
+   "id": "P5.3",
+   "intent": "lost_or_stolen_phone",
+   "page": "lost-and-stolen",
+   "page_title": "Lost, stolen and compromised cards",
+   "heading": "Lost or stolen phone",
+   "text": {
+    "v1": "If your phone is lost or stolen, log in from another device to freeze your cards, or contact support so we can lock your account. Remote-wipe the phone if you can.",
+    "v2": "If your phone is lost or stolen, log in from another device to freeze your cards, or contact support so we can lock your account. Remote-wipe the phone if you can."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "change_pin": {
+   "id": "P6.1",
+   "intent": "change_pin",
+   "page": "pin-and-passcode",
+   "page_title": "PIN and passcode",
+   "heading": "Changing your PIN",
+   "text": {
+    "v1": "You can view your PIN in the app. To change it, use any UK ATM that offers PIN services; the app cannot change a PIN directly.",
+    "v2": "You can view your PIN in the app. To change it, use any UK ATM that offers PIN services; the app cannot change a PIN directly."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "pin_blocked": {
+   "id": "P6.2",
+   "intent": "pin_blocked",
+   "page": "pin-and-passcode",
+   "page_title": "PIN and passcode",
+   "heading": "Blocked PIN",
+   "text": {
+    "v1": "Your PIN is blocked after 3 wrong attempts. Unblock it in the app under Cards > Unblock PIN, then use the card with chip and PIN once.",
+    "v2": "Your PIN is blocked after 3 wrong attempts. Unblock it in the app under Cards > Unblock PIN, then use the card with chip and PIN once."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "pin_attempts"
+   ]
+  },
+  "passcode_forgotten": {
+   "id": "P6.3",
+   "intent": "passcode_forgotten",
+   "page": "pin-and-passcode",
+   "page_title": "PIN and passcode",
+   "heading": "Forgotten app passcode",
+   "text": {
+    "v1": "Reset your app passcode from the login screen with \"Forgot passcode\". You will be asked to confirm your identity with a selfie.",
+    "v2": "Reset your app passcode from the login screen with \"Forgot passcode\". You will be asked to confirm your identity with a selfie."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "visa_or_mastercard": {
+   "id": "P7.1",
+   "intent": "visa_or_mastercard",
+   "page": "card-networks",
+   "page_title": "Card networks, currencies and wallets",
+   "heading": "Visa or Mastercard",
+   "text": {
+    "v1": "New cards are issued on the Mastercard network. You cannot choose the network.",
+    "v2": "New cards are issued on the Mastercard network. You cannot choose the network."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "supported_cards_and_currencies": {
+   "id": "P7.2",
+   "intent": "supported_cards_and_currencies",
+   "page": "card-networks",
+   "page_title": "Card networks, currencies and wallets",
+   "heading": "Cards and currencies you can use with us",
+   "text": {
+    "v1": "You can top up with Visa and Mastercard debit and credit cards issued in the UK or the EEA. Your account holds GBP, EUR and USD; payments in other currencies are converted at payment time.",
+    "v2": "You can top up with Visa and Mastercard debit and credit cards issued in the UK or the EEA. Your account holds GBP, EUR and USD; payments in other currencies are converted at payment time."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "apple_pay_or_google_pay": {
+   "id": "P7.3",
+   "intent": "apple_pay_or_google_pay",
+   "page": "card-networks",
+   "page_title": "Card networks, currencies and wallets",
+   "heading": "Apple Pay and Google Pay",
+   "text": {
+    "v1": "Add your card to Apple Pay or Google Pay from the card's screen in the app. Wallet payments follow the same limits as the card itself.",
+    "v2": "Add your card to Apple Pay or Google Pay from the card's screen in the app. Wallet payments follow the same limits as the card itself."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "pending_card_payment": {
+   "id": "P8.1",
+   "intent": "pending_card_payment",
+   "page": "card-payments",
+   "page_title": "Card payments",
+   "heading": "Pending card payments",
+   "text": {
+    "v1": "A card payment stays pending until the merchant completes it, usually within 7 days. If the merchant never completes it, the money is returned to your balance automatically.",
+    "v2": "A card payment stays pending until the merchant completes it, usually within 7 days. If the merchant never completes it, the money is returned to your balance automatically."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "pending_card_days"
+   ]
+  },
+  "declined_card_payment": {
+   "id": "P8.2",
+   "intent": "declined_card_payment",
+   "page": "card-payments",
+   "page_title": "Card payments",
+   "heading": "Declined card payments",
+   "text": {
+    "v1": "Payments can be declined for insufficient balance, a frozen card, a blocked merchant category you set, or our fraud checks. Check the card settings in the app and try again.",
+    "v2": "Payments can be declined for insufficient balance, a frozen card, a blocked merchant category you set, or our fraud checks. Check the card settings in the app and try again."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "reverted_card_payment?": {
+   "id": "P8.3",
+   "intent": "reverted_card_payment?",
+   "page": "card-payments",
+   "page_title": "Card payments",
+   "heading": "Reversed card payments",
+   "text": {
+    "v1": "A payment shows as reverted when the merchant cancels it before completing it. The money is back in your balance straight away; the merchant may charge you again later.",
+    "v2": "A payment shows as reverted when the merchant cancels it before completing it. The money is back in your balance straight away; the merchant may charge you again later."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "card_payment_fee_charged": {
+   "id": "P8.4",
+   "intent": "card_payment_fee_charged",
+   "page": "card-payments",
+   "page_title": "Card payments",
+   "heading": "Fees on card payments",
+   "text": {
+    "v1": "Larkspur Bank charges no fee on card payments, in the UK or abroad. A fee on a payment may come from the merchant; if you think we charged it in error, we can investigate.",
+    "v2": "Larkspur Bank charges no fee on card payments, in the UK or abroad. A fee on a payment may come from the merchant; if you think we charged it in error, we can investigate."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "card_payment_fee_foreign"
+   ]
+  },
+  "card_payment_not_recognised": {
+   "id": "P9.1",
+   "intent": "card_payment_not_recognised",
+   "page": "unrecognised-payments",
+   "page_title": "Payments you don't recognise",
+   "heading": "Card payments you don't recognise",
+   "text": {
+    "v1": "Freeze your card and open a dispute for the payment in the app. You can dispute a payment up to 120 days after it was made.",
+    "v2": "Freeze your card and open a dispute for the payment in the app. You can dispute a payment up to 90 days after it was made."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "dispute_window_days"
+   ]
+  },
+  "direct_debit_payment_not_recognised": {
+   "id": "P9.2",
+   "intent": "direct_debit_payment_not_recognised",
+   "page": "unrecognised-payments",
+   "page_title": "Payments you don't recognise",
+   "heading": "Direct debits you don't recognise",
+   "text": {
+    "v1": "Cancel the direct debit in the app under Payments, then dispute it. Unauthorised direct debits are refunded under the Direct Debit Guarantee.",
+    "v2": "Cancel the direct debit in the app under Payments, then dispute it. Unauthorised direct debits are refunded under the Direct Debit Guarantee."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "transaction_charged_twice": {
+   "id": "P9.3",
+   "intent": "transaction_charged_twice",
+   "page": "unrecognised-payments",
+   "page_title": "Payments you don't recognise",
+   "heading": "Charged twice for one purchase",
+   "text": {
+    "v1": "A duplicate may be a pending payment that will drop off within 7 days. If both payments have completed, open a dispute within 120 days.",
+    "v2": "A duplicate may be a pending payment that will drop off within 7 days. If both payments have completed, open a dispute within 90 days."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "dispute_window_days",
+    "pending_card_days"
+   ]
+  },
+  "extra_charge_on_statement": {
+   "id": "P9.4",
+   "intent": "extra_charge_on_statement",
+   "page": "unrecognised-payments",
+   "page_title": "Payments you don't recognise",
+   "heading": "An extra charge on your statement",
+   "text": {
+    "v1": "Check the payment details in the app for the merchant name. If the charge is still unexpected, you can dispute it within 120 days.",
+    "v2": "Check the payment details in the app for the merchant name. If the charge is still unexpected, you can dispute it within 90 days."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "dispute_window_days"
+   ]
+  },
+  "cash_withdrawal_not_recognised": {
+   "id": "P9.5",
+   "intent": "cash_withdrawal_not_recognised",
+   "page": "unrecognised-payments",
+   "page_title": "Payments you don't recognise",
+   "heading": "Cash withdrawals you don't recognise",
+   "text": {
+    "v1": "Freeze your card immediately and open a dispute for the withdrawal. We order a replacement card with a new number free of charge.",
+    "v2": "Freeze your card immediately and open a dispute for the withdrawal. We order a replacement card with a new number free of charge."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "request_refund": {
+   "id": "P10.1",
+   "intent": "request_refund",
+   "page": "refunds",
+   "page_title": "Refunds",
+   "heading": "Asking for a refund",
+   "text": {
+    "v1": "Ask the merchant for a refund first. If the merchant refuses or doesn't respond, you can open a dispute within 120 days of the payment.",
+    "v2": "Ask the merchant for a refund first. If the merchant refuses or doesn't respond, you can open a dispute within 90 days of the payment."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "dispute_window_days"
+   ]
+  },
+  "Refund_not_showing_up": {
+   "id": "P10.2",
+   "intent": "Refund_not_showing_up",
+   "page": "refunds",
+   "page_title": "Refunds",
+   "heading": "Refunds that haven't arrived",
+   "text": {
+    "v1": "Refunds usually reach your balance within 5-10 working days of the merchant issuing them. If it has been longer, ask the merchant for the refund reference and we can investigate.",
+    "v2": "Refunds usually reach your balance within 5-10 working days of the merchant issuing them. If it has been longer, ask the merchant for the refund reference and we can investigate."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "refund_days"
+   ]
+  },
+  "exchange_rate": {
+   "id": "P11.1",
+   "intent": "exchange_rate",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Our exchange rate",
+   "text": {
+    "v1": "We use the interbank rate on weekdays plus a markup of 0.5%. At weekends, when markets are closed, the markup is 1%.",
+    "v2": "We use the interbank rate on weekdays plus a markup of 1%. At weekends, when markets are closed, the markup is 1.5%."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "fx_markup_weekday",
+    "fx_markup_weekend"
+   ]
+  },
+  "exchange_charge": {
+   "id": "P11.2",
+   "intent": "exchange_charge",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Exchange fees",
+   "text": {
+    "v1": "Exchanging money in the app or paying in another currency costs 0.5% on weekdays and 1% at weekends, added to the interbank rate.",
+    "v2": "Exchanging money in the app or paying in another currency costs 1% on weekdays and 1.5% at weekends, added to the interbank rate."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "fx_markup_weekday",
+    "fx_markup_weekend"
+   ]
+  },
+  "exchange_via_app": {
+   "id": "P11.3",
+   "intent": "exchange_via_app",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Exchanging money in the app",
+   "text": {
+    "v1": "Exchange between GBP, EUR and USD in the app under Accounts > Exchange. The rate is locked when you confirm.",
+    "v2": "Exchange between GBP, EUR and USD in the app under Accounts > Exchange. The rate is locked when you confirm."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "card_payment_wrong_exchange_rate": {
+   "id": "P11.4",
+   "intent": "card_payment_wrong_exchange_rate",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Wrong exchange rate on a card payment",
+   "text": {
+    "v1": "Card payments use the rate at the time the merchant completes the payment, not when it was pending, so the final amount can differ slightly. If the rate is wrong by more than our markup, we can investigate.",
+    "v2": "Card payments use the rate at the time the merchant completes the payment, not when it was pending, so the final amount can differ slightly. If the rate is wrong by more than our markup, we can investigate."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "wrong_exchange_rate_for_cash_withdrawal": {
+   "id": "P11.5",
+   "intent": "wrong_exchange_rate_for_cash_withdrawal",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Wrong exchange rate on a cash withdrawal",
+   "text": {
+    "v1": "Foreign ATMs may offer to convert for you; always choose to be charged in the local currency so our rate applies. If our rate was applied incorrectly, we can investigate.",
+    "v2": "Foreign ATMs may offer to convert for you; always choose to be charged in the local currency so our rate applies. If our rate was applied incorrectly, we can investigate."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "fiat_currency_support": {
+   "id": "P11.6",
+   "intent": "fiat_currency_support",
+   "page": "currency-exchange",
+   "page_title": "Currency exchange",
+   "heading": "Which currencies we support",
+   "text": {
+    "v1": "You can hold GBP, EUR and USD and pay in over 150 currencies, converted at payment time. We do not support cryptocurrencies.",
+    "v2": "You can hold GBP, EUR and USD and pay in over 150 currencies, converted at payment time. We do not support cryptocurrencies."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "atm_support": {
+   "id": "P12.1",
+   "intent": "atm_support",
+   "page": "cash-and-atms",
+   "page_title": "Cash and ATMs",
+   "heading": "Using ATMs",
+   "text": {
+    "v1": "Withdraw cash at any ATM showing the Mastercard logo, in the UK or abroad, up to \u00a3500 a day. Virtual cards cannot be used at ATMs.",
+    "v2": "Withdraw cash at any ATM showing the Mastercard logo, in the UK or abroad, up to \u00a3500 a day. Virtual cards cannot be used at ATMs."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "atm_daily_limit"
+   ]
+  },
+  "cash_withdrawal_charge": {
+   "id": "P12.2",
+   "intent": "cash_withdrawal_charge",
+   "page": "cash-and-atms",
+   "page_title": "Cash and ATMs",
+   "heading": "ATM fees",
+   "text": {
+    "v1": "Withdrawals are free up to \u00a3200 a month. Above that we charge 2% of the amount. Some ATM operators add their own fee, shown on screen.",
+    "v2": "Withdrawals are free up to \u00a3100 a month. Above that we charge 2.5% of the amount. Some ATM operators add their own fee, shown on screen."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "atm_fee",
+    "atm_free_monthly"
+   ]
+  },
+  "pending_cash_withdrawal": {
+   "id": "P12.3",
+   "intent": "pending_cash_withdrawal",
+   "page": "cash-and-atms",
+   "page_title": "Cash and ATMs",
+   "heading": "Pending cash withdrawals",
+   "text": {
+    "v1": "A withdrawal can show as pending for up to 7 days until the ATM operator confirms it. If the ATM did not give you cash, the amount is returned automatically.",
+    "v2": "A withdrawal can show as pending for up to 7 days until the ATM operator confirms it. If the ATM did not give you cash, the amount is returned automatically."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "pending_cash_days"
+   ]
+  },
+  "declined_cash_withdrawal": {
+   "id": "P12.4",
+   "intent": "declined_cash_withdrawal",
+   "page": "cash-and-atms",
+   "page_title": "Cash and ATMs",
+   "heading": "Declined cash withdrawals",
+   "text": {
+    "v1": "Withdrawals are declined if you exceed the \u00a3500 daily limit, enter the wrong PIN, or the card is frozen. Some ATMs also have their own lower limits.",
+    "v2": "Withdrawals are declined if you exceed the \u00a3500 daily limit, enter the wrong PIN, or the card is frozen. Some ATMs also have their own lower limits."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "atm_daily_limit"
+   ]
+  },
+  "wrong_amount_of_cash_received": {
+   "id": "P12.5",
+   "intent": "wrong_amount_of_cash_received",
+   "page": "cash-and-atms",
+   "page_title": "Cash and ATMs",
+   "heading": "Wrong amount of cash from an ATM",
+   "text": {
+    "v1": "If the ATM gave you less cash than you were charged, open a dispute in the app with the date, ATM location and amount received.",
+    "v2": "If the ATM gave you less cash than you were charged, open a dispute in the app with the date, ATM location and amount received."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "topping_up_by_card": {
+   "id": "P13.1",
+   "intent": "topping_up_by_card",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Adding money with a card",
+   "text": {
+    "v1": "Add money instantly with a debit or credit card under Accounts > Add money. The minimum top-up is \u00a310.",
+    "v2": "Add money instantly with a debit or credit card under Accounts > Add money. The minimum top-up is \u00a310."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "topup_min"
+   ]
+  },
+  "top_up_by_card_charge": {
+   "id": "P13.2",
+   "intent": "top_up_by_card_charge",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Fees for adding money by card",
+   "text": {
+    "v1": "Adding money with a UK card is free. Cards issued outside the UK cost 0.5% of the amount.",
+    "v2": "Adding money with a UK card is free. Cards issued outside the UK cost 0.7% of the amount."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "topup_card_fee_intl",
+    "topup_card_fee_uk"
+   ]
+  },
+  "top_up_by_bank_transfer_charge": {
+   "id": "P13.3",
+   "intent": "top_up_by_bank_transfer_charge",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Fees for adding money by bank transfer",
+   "text": {
+    "v1": "Adding money by bank transfer is free. Use the account details shown in the app under Accounts > Add money > Bank transfer.",
+    "v2": "Adding money by bank transfer is free. Use the account details shown in the app under Accounts > Add money > Bank transfer."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "topup_bank_fee"
+   ]
+  },
+  "top_up_by_cash_or_cheque": {
+   "id": "P13.4",
+   "intent": "top_up_by_cash_or_cheque",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Adding cash or cheques",
+   "text": {
+    "v1": "We don't accept cash. Cheques can be paid in by post and take 5 working days to clear.",
+    "v2": "We don't accept cash. Cheques can be paid in by post and take 5 working days to clear."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "cheque_days"
+   ]
+  },
+  "top_up_limits": {
+   "id": "P13.5",
+   "intent": "top_up_limits",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Top-up limits",
+   "text": {
+    "v1": "A single top-up can be up to \u00a310,000, and your balance can be up to \u00a340,000.",
+    "v2": "A single top-up can be up to \u00a35,000, and your balance can be up to \u00a340,000."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "topup_balance_max",
+    "topup_single_max"
+   ]
+  },
+  "automatic_top_up": {
+   "id": "P13.6",
+   "intent": "automatic_top_up",
+   "page": "topping-up",
+   "page_title": "Adding money",
+   "heading": "Auto top-up",
+   "text": {
+    "v1": "Auto top-up adds money from your linked card when your balance falls below an amount you choose. The minimum auto top-up amount is \u00a310.",
+    "v2": "Auto top-up adds money from your linked card when your balance falls below an amount you choose. The minimum auto top-up amount is \u00a320."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "auto_topup_min"
+   ]
+  },
+  "pending_top_up": {
+   "id": "P14.1",
+   "intent": "pending_top_up",
+   "page": "top-up-problems",
+   "page_title": "Problems adding money",
+   "heading": "Pending top-ups",
+   "text": {
+    "v1": "Card top-ups are instant. Bank transfer top-ups arrive within 1 working day; we can check the status if it takes longer.",
+    "v2": "Card top-ups are instant. Bank transfer top-ups arrive within 1 working day; we can check the status if it takes longer."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "topup_bank_days"
+   ]
+  },
+  "top_up_failed": {
+   "id": "P14.2",
+   "intent": "top_up_failed",
+   "page": "top-up-problems",
+   "page_title": "Problems adding money",
+   "heading": "Failed top-ups",
+   "text": {
+    "v1": "Card top-ups fail if the card issuer declines them, the card isn't supported, or the amount is above \u00a310,000. Try a different card or a bank transfer.",
+    "v2": "Card top-ups fail if the card issuer declines them, the card isn't supported, or the amount is above \u00a35,000. Try a different card or a bank transfer."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "topup_single_max"
+   ]
+  },
+  "top_up_reverted": {
+   "id": "P14.3",
+   "intent": "top_up_reverted",
+   "page": "top-up-problems",
+   "page_title": "Problems adding money",
+   "heading": "Reversed top-ups",
+   "text": {
+    "v1": "A top-up is reversed when the card issuer cancels it after approving it. The money goes back to your card, usually within 5-10 working days.",
+    "v2": "A top-up is reversed when the card issuer cancels it after approving it. The money goes back to your card, usually within 5-10 working days."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "refund_days"
+   ]
+  },
+  "verify_top_up": {
+   "id": "P14.4",
+   "intent": "verify_top_up",
+   "page": "top-up-problems",
+   "page_title": "Problems adding money",
+   "heading": "Verifying a top-up card",
+   "text": {
+    "v1": "The first time you add money with a new card we may ask you to verify the card by entering a small temporary charge amount shown on your card statement.",
+    "v2": "The first time you add money with a new card we may ask you to verify the card by entering a small temporary charge amount shown on your card statement."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "transfer_timing": {
+   "id": "P15.1",
+   "intent": "transfer_timing",
+   "page": "sending-money",
+   "page_title": "Sending money",
+   "heading": "How long transfers take",
+   "text": {
+    "v1": "UK transfers usually arrive within 2 hours. International transfers take 1-3 working days.",
+    "v2": "UK transfers usually arrive within 2 hours. International transfers take 1-3 working days."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "transfer_intl_time",
+    "transfer_uk_time"
+   ]
+  },
+  "pending_transfer": {
+   "id": "P15.2",
+   "intent": "pending_transfer",
+   "page": "sending-money",
+   "page_title": "Sending money",
+   "heading": "Pending transfers",
+   "text": {
+    "v1": "A transfer can stay pending while it goes through security checks. If it has been pending longer than 1-3 working days, we can check its status.",
+    "v2": "A transfer can stay pending while it goes through security checks. If it has been pending longer than 1-3 working days, we can check its status."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "transfer_intl_time"
+   ]
+  },
+  "transfer_fee_charged": {
+   "id": "P15.3",
+   "intent": "transfer_fee_charged",
+   "page": "sending-money",
+   "page_title": "Sending money",
+   "heading": "Transfer fees",
+   "text": {
+    "v1": "Transfers within the UK are free. International transfers cost 0.4% (minimum \u00a31), shown before you confirm.",
+    "v2": "Transfers within the UK are free. International transfers cost 0.6% (minimum \u00a31.50), shown before you confirm."
+   },
+   "changed_in_v2": true,
+   "values": [
+    "transfer_fee_intl",
+    "transfer_fee_uk"
+   ]
+  },
+  "cancel_transfer": {
+   "id": "P15.4",
+   "intent": "cancel_transfer",
+   "page": "sending-money",
+   "page_title": "Sending money",
+   "heading": "Cancelling a transfer",
+   "text": {
+    "v1": "You can cancel a transfer in the app within 30 minutes if it hasn't been sent yet. Once sent, we can only ask the receiving bank to return it.",
+    "v2": "You can cancel a transfer in the app within 30 minutes if it hasn't been sent yet. Once sent, we can only ask the receiving bank to return it."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "transfer_cancel_window"
+   ]
+  },
+  "failed_transfer": {
+   "id": "P16.1",
+   "intent": "failed_transfer",
+   "page": "transfer-problems",
+   "page_title": "Transfer problems",
+   "heading": "Failed transfers",
+   "text": {
+    "v1": "A transfer fails if the recipient's details are wrong or their bank rejects it. The money is returned to your balance, usually within 1 working day.",
+    "v2": "A transfer fails if the recipient's details are wrong or their bank rejects it. The money is returned to your balance, usually within 1 working day."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "topup_bank_days"
+   ]
+  },
+  "declined_transfer": {
+   "id": "P16.2",
+   "intent": "declined_transfer",
+   "page": "transfer-problems",
+   "page_title": "Transfer problems",
+   "heading": "Declined transfers",
+   "text": {
+    "v1": "We decline transfers above the \u00a325,000 daily limit, to recipients that fail our security checks, or when your balance is too low.",
+    "v2": "We decline transfers above the \u00a325,000 daily limit, to recipients that fail our security checks, or when your balance is too low."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "transfer_daily_max"
+   ]
+  },
+  "transfer_not_received_by_recipient": {
+   "id": "P16.3",
+   "intent": "transfer_not_received_by_recipient",
+   "page": "transfer-problems",
+   "page_title": "Transfer problems",
+   "heading": "Recipient hasn't received a transfer",
+   "text": {
+    "v1": "UK transfers arrive within 2 hours and international ones in 1-3 working days. If it's taking longer, share the transfer receipt from the app with the recipient, and we can trace it.",
+    "v2": "UK transfers arrive within 2 hours and international ones in 1-3 working days. If it's taking longer, share the transfer receipt from the app with the recipient, and we can trace it."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "transfer_intl_time",
+    "transfer_uk_time"
+   ]
+  },
+  "beneficiary_not_allowed": {
+   "id": "P16.4",
+   "intent": "beneficiary_not_allowed",
+   "page": "transfer-problems",
+   "page_title": "Transfer problems",
+   "heading": "Recipients we can't send to",
+   "text": {
+    "v1": "Some recipients can't be added because of sanctions rules or because their bank isn't reachable from our network. We can't share the exact reason for security reasons.",
+    "v2": "Some recipients can't be added because of sanctions rules or because their bank isn't reachable from our network. We can't share the exact reason for security reasons."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "receiving_money": {
+   "id": "P17.1",
+   "intent": "receiving_money",
+   "page": "receiving-money",
+   "page_title": "Receiving money",
+   "heading": "Receiving money",
+   "text": {
+    "v1": "Share your account details from Accounts > Details. Payments from UK banks arrive within 2 hours.",
+    "v2": "Share your account details from Accounts > Details. Payments from UK banks arrive within 2 hours."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "incoming_uk_time"
+   ]
+  },
+  "transfer_into_account": {
+   "id": "P17.2",
+   "intent": "transfer_into_account",
+   "page": "receiving-money",
+   "page_title": "Receiving money",
+   "heading": "Transferring money into your account",
+   "text": {
+    "v1": "To move money from another bank, send a transfer to the account details shown in the app. It is free and usually arrives within 2 hours.",
+    "v2": "To move money from another bank, send a transfer to the account details shown in the app. It is free and usually arrives within 2 hours."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "incoming_uk_time"
+   ]
+  },
+  "balance_not_updated_after_bank_transfer": {
+   "id": "P17.3",
+   "intent": "balance_not_updated_after_bank_transfer",
+   "page": "receiving-money",
+   "page_title": "Receiving money",
+   "heading": "Balance not updated after a bank transfer",
+   "text": {
+    "v1": "Incoming UK transfers usually arrive within 2 hours, international ones in 1-3 working days. Check the sender used the details shown in the app; we can trace the payment if it's late.",
+    "v2": "Incoming UK transfers usually arrive within 2 hours, international ones in 1-3 working days. Check the sender used the details shown in the app; we can trace the payment if it's late."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "incoming_uk_time",
+    "transfer_intl_time"
+   ]
+  },
+  "balance_not_updated_after_cheque_or_cash_deposit": {
+   "id": "P17.4",
+   "intent": "balance_not_updated_after_cheque_or_cash_deposit",
+   "page": "receiving-money",
+   "page_title": "Receiving money",
+   "heading": "Balance not updated after a cheque",
+   "text": {
+    "v1": "Cheques take 5 working days to clear. We don't accept cash deposits.",
+    "v2": "Cheques take 5 working days to clear. We don't accept cash deposits."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "cheque_days"
+   ]
+  },
+  "verify_my_identity": {
+   "id": "P18.1",
+   "intent": "verify_my_identity",
+   "page": "identity-verification",
+   "page_title": "Identity verification",
+   "heading": "How to verify your identity",
+   "text": {
+    "v1": "Verify your identity in the app with a photo of your passport or driving licence and a selfie. Reviews take up to 2 working days.",
+    "v2": "Verify your identity in the app with a photo of your passport or driving licence and a selfie. Reviews take up to 2 working days."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "verify_review_days"
+   ]
+  },
+  "why_verify_identity": {
+   "id": "P18.2",
+   "intent": "why_verify_identity",
+   "page": "identity-verification",
+   "page_title": "Identity verification",
+   "heading": "Why we verify your identity",
+   "text": {
+    "v1": "The law requires us to confirm who our customers are, to prevent fraud and money laundering. Until you're verified, some features are limited.",
+    "v2": "The law requires us to confirm who our customers are, to prevent fraud and money laundering. Until you're verified, some features are limited."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "unable_to_verify_identity": {
+   "id": "P18.3",
+   "intent": "unable_to_verify_identity",
+   "page": "identity-verification",
+   "page_title": "Identity verification",
+   "heading": "If verification doesn't work",
+   "text": {
+    "v1": "Make sure the photo is clear, the document is valid and not expired, and the name matches your account. If it still fails, we can review it manually within 2 working days.",
+    "v2": "Make sure the photo is clear, the document is valid and not expired, and the name matches your account. If it still fails, we can review it manually within 2 working days."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "verify_review_days"
+   ]
+  },
+  "verify_source_of_funds": {
+   "id": "P18.4",
+   "intent": "verify_source_of_funds",
+   "page": "identity-verification",
+   "page_title": "Identity verification",
+   "heading": "Source of funds checks",
+   "text": {
+    "v1": "For deposits over \u00a310,000, or unusual activity, we may ask where the money came from, for example a payslip or sale contract.",
+    "v2": "For deposits over \u00a310,000, or unusual activity, we may ask where the money came from, for example a payslip or sale contract."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "source_of_funds_threshold"
+   ]
+  },
+  "edit_personal_details": {
+   "id": "P19.1",
+   "intent": "edit_personal_details",
+   "page": "your-account",
+   "page_title": "Your account",
+   "heading": "Changing your personal details",
+   "text": {
+    "v1": "Change your address, email or phone number in the app under Profile. Changing your name requires a new identity check with an updated document.",
+    "v2": "Change your address, email or phone number in the app under Profile. Changing your name requires a new identity check with an updated document."
+   },
+   "changed_in_v2": false,
+   "values": []
+  },
+  "terminate_account": {
+   "id": "P19.2",
+   "intent": "terminate_account",
+   "page": "your-account",
+   "page_title": "Your account",
+   "heading": "Closing your account",
+   "text": {
+    "v1": "Close your account under Profile > Close account once your balance is zero. Your data is kept as the law requires; closure completes within 30 days.",
+    "v2": "Close your account under Profile > Close account once your balance is zero. Your data is kept as the law requires; closure completes within 30 days."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "closure_days"
+   ]
+  },
+  "age_limit": {
+   "id": "P19.3",
+   "intent": "age_limit",
+   "page": "your-account",
+   "page_title": "Your account",
+   "heading": "Age requirements",
+   "text": {
+    "v1": "You must be at least 18 to open an account.",
+    "v2": "You must be at least 18 to open an account."
+   },
+   "changed_in_v2": false,
+   "values": [
+    "min_age"
+   ]
+  },
+  "country_support": {
+   "id": "P19.4",
+   "intent": "country_support",
+   "page": "your-account",
+   "page_title": "Your account",
+   "heading": "Where we operate",
+   "text": {
+    "v1": "You can open an account if you live in the UK or the EEA. The card works worldwide.",
+    "v2": "You can open an account if you live in the UK or the EEA. The card works worldwide."
+   },
+   "changed_in_v2": false,
+   "values": []
+  }
+ },
+ "changes": [
+  {
+   "value": "replacement_card_fee",
+   "v1": "\u00a35",
+   "v2": "\u00a36",
+   "sections": [
+    "P4.1",
+    "P5.1"
+   ]
+  },
+  {
+   "value": "spare_card_fee",
+   "v1": "\u00a35",
+   "v2": "\u00a36",
+   "sections": [
+    "P1.3"
+   ]
+  },
+  {
+   "value": "disposable_per_day",
+   "v1": "5",
+   "v2": "3",
+   "sections": [
+    "P3.3"
+   ]
+  },
+  {
+   "value": "disposable_daily_spend",
+   "v1": "\u00a31,000",
+   "v2": "\u00a3500",
+   "sections": [
+    "P3.3"
+   ]
+  },
+  {
+   "value": "atm_free_monthly",
+   "v1": "\u00a3200",
+   "v2": "\u00a3100",
+   "sections": [
+    "P12.2"
+   ]
+  },
+  {
+   "value": "atm_fee",
+   "v1": "2%",
+   "v2": "2.5%",
+   "sections": [
+    "P12.2"
+   ]
+  },
+  {
+   "value": "fx_markup_weekday",
+   "v1": "0.5%",
+   "v2": "1%",
+   "sections": [
+    "P11.1",
+    "P11.2"
+   ]
+  },
+  {
+   "value": "fx_markup_weekend",
+   "v1": "1%",
+   "v2": "1.5%",
+   "sections": [
+    "P11.1",
+    "P11.2"
+   ]
+  },
+  {
+   "value": "dispute_window_days",
+   "v1": "120 days",
+   "v2": "90 days",
+   "sections": [
+    "P9.1",
+    "P9.3",
+    "P9.4",
+    "P10.1"
+   ]
+  },
+  {
+   "value": "topup_card_fee_intl",
+   "v1": "0.5%",
+   "v2": "0.7%",
+   "sections": [
+    "P13.2"
+   ]
+  },
+  {
+   "value": "topup_single_max",
+   "v1": "\u00a310,000",
+   "v2": "\u00a35,000",
+   "sections": [
+    "P13.5",
+    "P14.2"
+   ]
+  },
+  {
+   "value": "auto_topup_min",
+   "v1": "\u00a310",
+   "v2": "\u00a320",
+   "sections": [
+    "P13.6"
+   ]
+  },
+  {
+   "value": "transfer_fee_intl",
+   "v1": "0.4% (minimum \u00a31)",
+   "v2": "0.6% (minimum \u00a31.50)",
+   "sections": [
+    "P15.3"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "number": 1,
+   "slug": "ordering-cards",
+   "title": "Ordering and receiving cards",
+   "sections": [
+    "P1.1",
+    "P1.2",
+    "P1.3",
+    "P1.4",
+    "P1.5"
+   ]
+  },
+  {
+   "number": 2,
+   "slug": "activating-cards",
+   "title": "Activating, renewing and linking cards",
+   "sections": [
+    "P2.1",
+    "P2.2",
+    "P2.3"
+   ]
+  },
+  {
+   "number": 3,
+   "slug": "virtual-cards",
+   "title": "Virtual and disposable cards",
+   "sections": [
+    "P3.1",
+    "P3.2",
+    "P3.3",
+    "P3.4"
+   ]
+  },
+  {
+   "number": 4,
+   "slug": "card-problems",
+   "title": "Card problems",
+   "sections": [
+    "P4.1",
+    "P4.2",
+    "P4.3",
+    "P4.4"
+   ]
+  },
+  {
+   "number": 5,
+   "slug": "lost-and-stolen",
+   "title": "Lost, stolen and compromised cards",
+   "sections": [
+    "P5.1",
+    "P5.2",
+    "P5.3"
+   ]
+  },
+  {
+   "number": 6,
+   "slug": "pin-and-passcode",
+   "title": "PIN and passcode",
+   "sections": [
+    "P6.1",
+    "P6.2",
+    "P6.3"
+   ]
+  },
+  {
+   "number": 7,
+   "slug": "card-networks",
+   "title": "Card networks, currencies and wallets",
+   "sections": [
+    "P7.1",
+    "P7.2",
+    "P7.3"
+   ]
+  },
+  {
+   "number": 8,
+   "slug": "card-payments",
+   "title": "Card payments",
+   "sections": [
+    "P8.1",
+    "P8.2",
+    "P8.3",
+    "P8.4"
+   ]
+  },
+  {
+   "number": 9,
+   "slug": "unrecognised-payments",
+   "title": "Payments you don't recognise",
+   "sections": [
+    "P9.1",
+    "P9.2",
+    "P9.3",
+    "P9.4",
+    "P9.5"
+   ]
+  },
+  {
+   "number": 10,
+   "slug": "refunds",
+   "title": "Refunds",
+   "sections": [
+    "P10.1",
+    "P10.2"
+   ]
+  },
+  {
+   "number": 11,
+   "slug": "currency-exchange",
+   "title": "Currency exchange",
+   "sections": [
+    "P11.1",
+    "P11.2",
+    "P11.3",
+    "P11.4",
+    "P11.5",
+    "P11.6"
+   ]
+  },
+  {
+   "number": 12,
+   "slug": "cash-and-atms",
+   "title": "Cash and ATMs",
+   "sections": [
+    "P12.1",
+    "P12.2",
+    "P12.3",
+    "P12.4",
+    "P12.5"
+   ]
+  },
+  {
+   "number": 13,
+   "slug": "topping-up",
+   "title": "Adding money",
+   "sections": [
+    "P13.1",
+    "P13.2",
+    "P13.3",
+    "P13.4",
+    "P13.5",
+    "P13.6"
+   ]
+  },
+  {
+   "number": 14,
+   "slug": "top-up-problems",
+   "title": "Problems adding money",
+   "sections": [
+    "P14.1",
+    "P14.2",
+    "P14.3",
+    "P14.4"
+   ]
+  },
+  {
+   "number": 15,
+   "slug": "sending-money",
+   "title": "Sending money",
+   "sections": [
+    "P15.1",
+    "P15.2",
+    "P15.3",
+    "P15.4"
+   ]
+  },
+  {
+   "number": 16,
+   "slug": "transfer-problems",
+   "title": "Transfer problems",
+   "sections": [
+    "P16.1",
+    "P16.2",
+    "P16.3",
+    "P16.4"
+   ]
+  },
+  {
+   "number": 17,
+   "slug": "receiving-money",
+   "title": "Receiving money",
+   "sections": [
+    "P17.1",
+    "P17.2",
+    "P17.3",
+    "P17.4"
+   ]
+  },
+  {
+   "number": 18,
+   "slug": "identity-verification",
+   "title": "Identity verification",
+   "sections": [
+    "P18.1",
+    "P18.2",
+    "P18.3",
+    "P18.4"
+   ]
+  },
+  {
+   "number": 19,
+   "slug": "your-account",
+   "title": "Your account",
+   "sections": [
+    "P19.1",
+    "P19.2",
+    "P19.3",
+    "P19.4"
+   ]
+  }
+ ]
+}

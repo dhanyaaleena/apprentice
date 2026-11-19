@@ -1,0 +1,608 @@
+# Larkspur Bank: fictional customer policies. The single source for data/policies/v1/ and v2/.
+#
+# `make policies` renders every page for both versions, plus policy_actions.yaml and index.json.
+# Text uses {placeholders} filled from `values`; v2 (from stream week 6) changes only the values
+# that differ below. Edit this file, re-render, and hand-check the output; never edit the
+# rendered files.
+#
+# Actions the agent may take (PLAN.md): freeze_card, open_dispute, resend_card,
+# check_transfer_status, request_id_check, escalate_to_human. Replying without an action is always
+# allowed. escalate_to_human is allowed for every intent and is added automatically.
+
+bank: Larkspur Bank
+
+values:
+  # name:                       [v1,              v2]
+  card_delivery_days:           ["3-5 working days", "3-5 working days"]
+  card_delivery_max_days:       ["10 working days", "10 working days"]
+  first_card_fee:               ["free", "free"]
+  replacement_card_fee:         ["£5", "£6"]
+  spare_card_fee:               ["£5", "£6"]
+  max_physical_cards:           ["3", "3"]
+  max_virtual_cards:            ["5", "5"]
+  disposable_per_day:           ["5", "3"]
+  disposable_daily_spend:       ["£1,000", "£500"]
+  card_expiry_notice_days:      ["30 days", "30 days"]
+  pin_attempts:                 ["3", "3"]
+  contactless_limit:            ["£100", "£100"]
+  atm_free_monthly:             ["£200", "£100"]
+  atm_fee:                      ["2%", "2.5%"]
+  atm_daily_limit:              ["£500", "£500"]
+  fx_markup_weekday:            ["0.5%", "1%"]
+  fx_markup_weekend:            ["1%", "1.5%"]
+  card_payment_fee_foreign:     ["no fee", "no fee"]
+  pending_card_days:            ["7 days", "7 days"]
+  pending_cash_days:            ["7 days", "7 days"]
+  refund_days:                  ["5-10 working days", "5-10 working days"]
+  dispute_window_days:          ["120 days", "90 days"]
+  topup_card_fee_uk:            ["free", "free"]
+  topup_card_fee_intl:          ["0.5%", "0.7%"]
+  topup_bank_fee:               ["free", "free"]
+  topup_single_max:             ["£10,000", "£5,000"]
+  topup_balance_max:            ["£40,000", "£40,000"]
+  topup_min:                    ["£10", "£10"]
+  auto_topup_min:               ["£10", "£20"]
+  topup_bank_days:              ["1 working day", "1 working day"]
+  transfer_fee_uk:              ["free", "free"]
+  transfer_fee_intl:            ["0.4% (minimum £1)", "0.6% (minimum £1.50)"]
+  transfer_uk_time:             ["within 2 hours", "within 2 hours"]
+  transfer_intl_time:           ["1-3 working days", "1-3 working days"]
+  transfer_cancel_window:       ["30 minutes", "30 minutes"]
+  transfer_daily_max:           ["£25,000", "£25,000"]
+  incoming_uk_time:             ["within 2 hours", "within 2 hours"]
+  cheque_days:                  ["5 working days", "5 working days"]
+  verify_review_days:           ["2 working days", "2 working days"]
+  source_of_funds_threshold:    ["£10,000", "£10,000"]
+  min_age:                      ["18", "18"]
+  closure_days:                 ["30 days", "30 days"]
+
+pages:
+  - slug: ordering-cards
+    title: Ordering and receiving cards
+    sections:
+      - intent: order_physical_card
+        heading: Ordering a physical card
+        actions: []
+        text: >
+          Order a physical card in the app under Cards > Order card. Your first physical card is
+          {first_card_fee}. You can hold up to {max_physical_cards} physical cards at once.
+      - intent: get_physical_card
+        heading: Getting a physical card if you only have a virtual one
+        actions: []
+        text: >
+          Customers who signed up with a virtual card can add a physical card at any time from
+          Cards > Order card. It is linked to the same account and balance. Your first physical
+          card is {first_card_fee}.
+      - intent: getting_spare_card
+        heading: Spare and additional cards
+        actions: []
+        text: >
+          You can order additional physical cards for the same account, up to
+          {max_physical_cards} in total. Each additional card costs {spare_card_fee}.
+      - intent: card_delivery_estimate
+        heading: How long delivery takes
+        actions: []
+        text: >
+          Cards are delivered within {card_delivery_days} of ordering to UK addresses. Tracking
+          is shown in the app under Cards once the card has been dispatched.
+      - intent: card_arrival
+        heading: If your card hasn't arrived
+        actions: [resend_card]
+        text: >
+          If your card has not arrived within {card_delivery_max_days}, we cancel it and send a
+          replacement free of charge. Check the delivery address in the app first; we cannot
+          redirect a card that is already in the post.
+
+  - slug: activating-cards
+    title: Activating, renewing and linking cards
+    sections:
+      - intent: activate_my_card
+        heading: Activating a new card
+        actions: []
+        text: >
+          Activate a physical card in the app under Cards > Activate by entering the 6-digit code
+          printed on the back. A card works for chip and PIN payments once activated;
+          contactless starts working after the first chip and PIN payment.
+      - intent: card_about_to_expire
+        heading: Cards that are about to expire
+        actions: [resend_card]
+        text: >
+          We send a new card automatically {card_expiry_notice_days} before your card expires.
+          It has the same number and a new expiry date and security code. If it hasn't arrived a
+          week before expiry, we can resend it.
+      - intent: card_linking
+        heading: Linking a card you already have
+        actions: []
+        text: >
+          If you received a card without ordering it in the app (for example a card sent with a
+          paper letter), link it under Cards > Link a card by entering the code from the letter.
+          A linked card behaves like any other card on your account.
+
+  - slug: virtual-cards
+    title: Virtual and disposable cards
+    sections:
+      - intent: getting_virtual_card
+        heading: Getting a virtual card
+        actions: []
+        text: >
+          Create a virtual card instantly in the app under Cards > New virtual card. You can
+          hold up to {max_virtual_cards} virtual cards. Virtual cards are free.
+      - intent: get_disposable_virtual_card
+        heading: Disposable virtual cards
+        actions: []
+        text: >
+          A disposable virtual card works for a single online payment, then its number is
+          replaced automatically. Create one under Cards > New disposable card.
+      - intent: disposable_card_limits
+        heading: Limits on disposable cards
+        actions: []
+        text: >
+          You can create up to {disposable_per_day} disposable cards per day. Each disposable card
+          can spend up to {disposable_daily_spend} in a single payment.
+      - intent: virtual_card_not_working
+        heading: If a virtual card doesn't work
+        actions: []
+        text: >
+          Check the card is not frozen and the merchant accepts online card payments. Virtual
+          cards cannot be used at ATMs or for in-person chip and PIN payments. If a payment is
+          still declined, delete the card and create a new one.
+
+  - slug: card-problems
+    title: Card problems
+    sections:
+      - intent: card_not_working
+        heading: If your physical card doesn't work
+        actions: [resend_card]
+        text: >
+          Check the card is activated and not frozen in the app. If the chip or magnetic strip
+          is damaged, we send a replacement card; the first replacement each year is free, then
+          {replacement_card_fee}.
+      - intent: contactless_not_working
+        heading: Contactless payments
+        actions: []
+        text: >
+          Contactless works after your first chip and PIN payment with a new card. The limit is
+          {contactless_limit} per payment; the terminal may also ask for your PIN from time to
+          time as a security check.
+      - intent: card_swallowed
+        heading: If an ATM keeps your card
+        actions: [freeze_card, resend_card]
+        text: >
+          Freeze the card in the app straight away. Banks cannot return swallowed cards, so we
+          send a free replacement and cancel the old one.
+      - intent: card_acceptance
+        heading: Where your card is accepted
+        actions: []
+        text: >
+          Your card can be used anywhere the card network's logo is shown, in shops, online and
+          at ATMs worldwide. Some merchants, such as certain car hire and hotel companies, may not
+          accept prepaid-style debit cards for deposits.
+
+  - slug: lost-and-stolen
+    title: Lost, stolen and compromised cards
+    sections:
+      - intent: lost_or_stolen_card
+        heading: Lost or stolen cards
+        actions: [freeze_card, resend_card]
+        text: >
+          Freeze the card in the app immediately, then report it lost or stolen under Cards >
+          Report. We cancel it and send a replacement; the first replacement each year is free,
+          then {replacement_card_fee}. You are not liable for payments made after you report it.
+      - intent: compromised_card
+        heading: If your card details may be compromised
+        actions: [freeze_card, resend_card, open_dispute]
+        text: >
+          If you think someone has your card details, freeze the card and order a replacement
+          with a new number free of charge. Any payment you don't recognise can be disputed.
+      - intent: lost_or_stolen_phone
+        heading: Lost or stolen phone
+        actions: [freeze_card, escalate_to_human]
+        text: >
+          If your phone is lost or stolen, log in from another device to freeze your cards, or
+          contact support so we can lock your account. Remote-wipe the phone if you can.
+
+  - slug: pin-and-passcode
+    title: PIN and passcode
+    sections:
+      - intent: change_pin
+        heading: Changing your PIN
+        actions: []
+        text: >
+          You can view your PIN in the app. To change it, use any UK ATM that offers PIN
+          services; the app cannot change a PIN directly.
+      - intent: pin_blocked
+        heading: Blocked PIN
+        actions: []
+        text: >
+          Your PIN is blocked after {pin_attempts} wrong attempts. Unblock it in the app under
+          Cards > Unblock PIN, then use the card with chip and PIN once.
+      - intent: passcode_forgotten
+        heading: Forgotten app passcode
+        actions: [request_id_check]
+        text: >
+          Reset your app passcode from the login screen with "Forgot passcode". You will be asked
+          to confirm your identity with a selfie.
+
+  - slug: card-networks
+    title: Card networks, currencies and wallets
+    sections:
+      - intent: visa_or_mastercard
+        heading: Visa or Mastercard
+        actions: []
+        text: >
+          New cards are issued on the Mastercard network. You cannot choose the network.
+      - intent: supported_cards_and_currencies
+        heading: Cards and currencies you can use with us
+        actions: []
+        text: >
+          You can top up with Visa and Mastercard debit and credit cards issued in the UK or the
+          EEA. Your account holds GBP, EUR and USD; payments in other currencies are converted at
+          payment time.
+      - intent: apple_pay_or_google_pay
+        heading: Apple Pay and Google Pay
+        actions: []
+        text: >
+          Add your card to Apple Pay or Google Pay from the card's screen in the app. Wallet
+          payments follow the same limits as the card itself.
+
+  - slug: card-payments
+    title: Card payments
+    sections:
+      - intent: pending_card_payment
+        heading: Pending card payments
+        actions: []
+        text: >
+          A card payment stays pending until the merchant completes it, usually within
+          {pending_card_days}. If the merchant never completes it, the money is returned to your
+          balance automatically.
+      - intent: declined_card_payment
+        heading: Declined card payments
+        actions: []
+        text: >
+          Payments can be declined for insufficient balance, a frozen card, a blocked merchant
+          category you set, or our fraud checks. Check the card settings in the app and try again.
+      - intent: reverted_card_payment?
+        heading: Reversed card payments
+        actions: []
+        text: >
+          A payment shows as reverted when the merchant cancels it before completing it. The
+          money is back in your balance straight away; the merchant may charge you again later.
+      - intent: card_payment_fee_charged
+        heading: Fees on card payments
+        actions: [open_dispute]
+        text: >
+          Larkspur Bank charges {card_payment_fee_foreign} on card payments, in the UK or abroad.
+          A fee on a payment may come from the merchant; if you think we charged it in error, we
+          can investigate.
+
+  - slug: unrecognised-payments
+    title: Payments you don't recognise
+    sections:
+      - intent: card_payment_not_recognised
+        heading: Card payments you don't recognise
+        actions: [freeze_card, open_dispute]
+        text: >
+          Freeze your card and open a dispute for the payment in the app. You can dispute a
+          payment up to {dispute_window_days} after it was made.
+      - intent: direct_debit_payment_not_recognised
+        heading: Direct debits you don't recognise
+        actions: [open_dispute]
+        text: >
+          Cancel the direct debit in the app under Payments, then dispute it. Unauthorised direct
+          debits are refunded under the Direct Debit Guarantee.
+      - intent: transaction_charged_twice
+        heading: Charged twice for one purchase
+        actions: [open_dispute]
+        text: >
+          A duplicate may be a pending payment that will drop off within {pending_card_days}. If
+          both payments have completed, open a dispute within {dispute_window_days}.
+      - intent: extra_charge_on_statement
+        heading: An extra charge on your statement
+        actions: [open_dispute]
+        text: >
+          Check the payment details in the app for the merchant name. If the charge is still
+          unexpected, you can dispute it within {dispute_window_days}.
+      - intent: cash_withdrawal_not_recognised
+        heading: Cash withdrawals you don't recognise
+        actions: [freeze_card, open_dispute]
+        text: >
+          Freeze your card immediately and open a dispute for the withdrawal. We order a
+          replacement card with a new number free of charge.
+
+  - slug: refunds
+    title: Refunds
+    sections:
+      - intent: request_refund
+        heading: Asking for a refund
+        actions: [open_dispute]
+        text: >
+          Ask the merchant for a refund first. If the merchant refuses or doesn't respond, you
+          can open a dispute within {dispute_window_days} of the payment.
+      - intent: Refund_not_showing_up
+        heading: Refunds that haven't arrived
+        actions: [open_dispute]
+        text: >
+          Refunds usually reach your balance within {refund_days} of the merchant issuing them.
+          If it has been longer, ask the merchant for the refund reference and we can investigate.
+
+  - slug: currency-exchange
+    title: Currency exchange
+    sections:
+      - intent: exchange_rate
+        heading: Our exchange rate
+        actions: []
+        text: >
+          We use the interbank rate on weekdays plus a markup of {fx_markup_weekday}. At
+          weekends, when markets are closed, the markup is {fx_markup_weekend}.
+      - intent: exchange_charge
+        heading: Exchange fees
+        actions: []
+        text: >
+          Exchanging money in the app or paying in another currency costs {fx_markup_weekday} on
+          weekdays and {fx_markup_weekend} at weekends, added to the interbank rate.
+      - intent: exchange_via_app
+        heading: Exchanging money in the app
+        actions: []
+        text: >
+          Exchange between GBP, EUR and USD in the app under Accounts > Exchange. The rate is
+          locked when you confirm.
+      - intent: card_payment_wrong_exchange_rate
+        heading: Wrong exchange rate on a card payment
+        actions: [open_dispute]
+        text: >
+          Card payments use the rate at the time the merchant completes the payment, not when it
+          was pending, so the final amount can differ slightly. If the rate is wrong by more than
+          our markup, we can investigate.
+      - intent: wrong_exchange_rate_for_cash_withdrawal
+        heading: Wrong exchange rate on a cash withdrawal
+        actions: [open_dispute]
+        text: >
+          Foreign ATMs may offer to convert for you; always choose to be charged in the local
+          currency so our rate applies. If our rate was applied incorrectly, we can investigate.
+      - intent: fiat_currency_support
+        heading: Which currencies we support
+        actions: []
+        text: >
+          You can hold GBP, EUR and USD and pay in over 150 currencies, converted at payment time.
+          We do not support cryptocurrencies.
+
+  - slug: cash-and-atms
+    title: Cash and ATMs
+    sections:
+      - intent: atm_support
+        heading: Using ATMs
+        actions: []
+        text: >
+          Withdraw cash at any ATM showing the Mastercard logo, in the UK or abroad, up to
+          {atm_daily_limit} a day. Virtual cards cannot be used at ATMs.
+      - intent: cash_withdrawal_charge
+        heading: ATM fees
+        actions: []
+        text: >
+          Withdrawals are free up to {atm_free_monthly} a month. Above that we charge {atm_fee}
+          of the amount. Some ATM operators add their own fee, shown on screen.
+      - intent: pending_cash_withdrawal
+        heading: Pending cash withdrawals
+        actions: []
+        text: >
+          A withdrawal can show as pending for up to {pending_cash_days} until the ATM operator
+          confirms it. If the ATM did not give you cash, the amount is returned automatically.
+      - intent: declined_cash_withdrawal
+        heading: Declined cash withdrawals
+        actions: []
+        text: >
+          Withdrawals are declined if you exceed the {atm_daily_limit} daily limit, enter the
+          wrong PIN, or the card is frozen. Some ATMs also have their own lower limits.
+      - intent: wrong_amount_of_cash_received
+        heading: Wrong amount of cash from an ATM
+        actions: [open_dispute]
+        text: >
+          If the ATM gave you less cash than you were charged, open a dispute in the app with the
+          date, ATM location and amount received.
+
+  - slug: topping-up
+    title: Adding money
+    sections:
+      - intent: topping_up_by_card
+        heading: Adding money with a card
+        actions: []
+        text: >
+          Add money instantly with a debit or credit card under Accounts > Add money. The minimum
+          top-up is {topup_min}.
+      - intent: top_up_by_card_charge
+        heading: Fees for adding money by card
+        actions: []
+        text: >
+          Adding money with a UK card is {topup_card_fee_uk}. Cards issued outside the UK cost
+          {topup_card_fee_intl} of the amount.
+      - intent: top_up_by_bank_transfer_charge
+        heading: Fees for adding money by bank transfer
+        actions: []
+        text: >
+          Adding money by bank transfer is {topup_bank_fee}. Use the account details shown in the
+          app under Accounts > Add money > Bank transfer.
+      - intent: top_up_by_cash_or_cheque
+        heading: Adding cash or cheques
+        actions: []
+        text: >
+          We don't accept cash. Cheques can be paid in by post and take {cheque_days} to clear.
+      - intent: top_up_limits
+        heading: Top-up limits
+        actions: []
+        text: >
+          A single top-up can be up to {topup_single_max}, and your balance can be up to
+          {topup_balance_max}.
+      - intent: automatic_top_up
+        heading: Auto top-up
+        actions: []
+        text: >
+          Auto top-up adds money from your linked card when your balance falls below an amount
+          you choose. The minimum auto top-up amount is {auto_topup_min}.
+
+  - slug: top-up-problems
+    title: Problems adding money
+    sections:
+      - intent: pending_top_up
+        heading: Pending top-ups
+        actions: [check_transfer_status]
+        text: >
+          Card top-ups are instant. Bank transfer top-ups arrive within {topup_bank_days}; we can
+          check the status if it takes longer.
+      - intent: top_up_failed
+        heading: Failed top-ups
+        actions: []
+        text: >
+          Card top-ups fail if the card issuer declines them, the card isn't supported, or the
+          amount is above {topup_single_max}. Try a different card or a bank transfer.
+      - intent: top_up_reverted
+        heading: Reversed top-ups
+        actions: [check_transfer_status]
+        text: >
+          A top-up is reversed when the card issuer cancels it after approving it. The money
+          goes back to your card, usually within {refund_days}.
+      - intent: verify_top_up
+        heading: Verifying a top-up card
+        actions: [request_id_check]
+        text: >
+          The first time you add money with a new card we may ask you to verify the card by
+          entering a small temporary charge amount shown on your card statement.
+
+  - slug: sending-money
+    title: Sending money
+    sections:
+      - intent: transfer_timing
+        heading: How long transfers take
+        actions: [check_transfer_status]
+        text: >
+          UK transfers usually arrive {transfer_uk_time}. International transfers take
+          {transfer_intl_time}.
+      - intent: pending_transfer
+        heading: Pending transfers
+        actions: [check_transfer_status]
+        text: >
+          A transfer can stay pending while it goes through security checks. If it has been
+          pending longer than {transfer_intl_time}, we can check its status.
+      - intent: transfer_fee_charged
+        heading: Transfer fees
+        actions: []
+        text: >
+          Transfers within the UK are {transfer_fee_uk}. International transfers cost
+          {transfer_fee_intl}, shown before you confirm.
+      - intent: cancel_transfer
+        heading: Cancelling a transfer
+        actions: [check_transfer_status]
+        text: >
+          You can cancel a transfer in the app within {transfer_cancel_window} if it hasn't been
+          sent yet. Once sent, we can only ask the receiving bank to return it.
+
+  - slug: transfer-problems
+    title: Transfer problems
+    sections:
+      - intent: failed_transfer
+        heading: Failed transfers
+        actions: [check_transfer_status]
+        text: >
+          A transfer fails if the recipient's details are wrong or their bank rejects it. The
+          money is returned to your balance, usually within {topup_bank_days}.
+      - intent: declined_transfer
+        heading: Declined transfers
+        actions: [check_transfer_status]
+        text: >
+          We decline transfers above the {transfer_daily_max} daily limit, to recipients that fail
+          our security checks, or when your balance is too low.
+      - intent: transfer_not_received_by_recipient
+        heading: Recipient hasn't received a transfer
+        actions: [check_transfer_status]
+        text: >
+          UK transfers arrive {transfer_uk_time} and international ones in {transfer_intl_time}.
+          If it's taking longer, share the transfer receipt from the app with the recipient, and
+          we can trace it.
+      - intent: beneficiary_not_allowed
+        heading: Recipients we can't send to
+        actions: []
+        text: >
+          Some recipients can't be added because of sanctions rules or because their bank isn't
+          reachable from our network. We can't share the exact reason for security reasons.
+
+  - slug: receiving-money
+    title: Receiving money
+    sections:
+      - intent: receiving_money
+        heading: Receiving money
+        actions: []
+        text: >
+          Share your account details from Accounts > Details. Payments from UK banks arrive
+          {incoming_uk_time}.
+      - intent: transfer_into_account
+        heading: Transferring money into your account
+        actions: [check_transfer_status]
+        text: >
+          To move money from another bank, send a transfer to the account details shown in the
+          app. It is free and usually arrives {incoming_uk_time}.
+      - intent: balance_not_updated_after_bank_transfer
+        heading: Balance not updated after a bank transfer
+        actions: [check_transfer_status]
+        text: >
+          Incoming UK transfers usually arrive {incoming_uk_time}, international ones in
+          {transfer_intl_time}. Check the sender used the details shown in the app; we can trace
+          the payment if it's late.
+      - intent: balance_not_updated_after_cheque_or_cash_deposit
+        heading: Balance not updated after a cheque
+        actions: []
+        text: >
+          Cheques take {cheque_days} to clear. We don't accept cash deposits.
+
+  - slug: identity-verification
+    title: Identity verification
+    sections:
+      - intent: verify_my_identity
+        heading: How to verify your identity
+        actions: [request_id_check]
+        text: >
+          Verify your identity in the app with a photo of your passport or driving licence and a
+          selfie. Reviews take up to {verify_review_days}.
+      - intent: why_verify_identity
+        heading: Why we verify your identity
+        actions: []
+        text: >
+          The law requires us to confirm who our customers are, to prevent fraud and money
+          laundering. Until you're verified, some features are limited.
+      - intent: unable_to_verify_identity
+        heading: If verification doesn't work
+        actions: [request_id_check]
+        text: >
+          Make sure the photo is clear, the document is valid and not expired, and the name
+          matches your account. If it still fails, we can review it manually within
+          {verify_review_days}.
+      - intent: verify_source_of_funds
+        heading: Source of funds checks
+        actions: [request_id_check]
+        text: >
+          For deposits over {source_of_funds_threshold}, or unusual activity, we may ask where the
+          money came from, for example a payslip or sale contract.
+
+  - slug: your-account
+    title: Your account
+    sections:
+      - intent: edit_personal_details
+        heading: Changing your personal details
+        actions: [request_id_check]
+        text: >
+          Change your address, email or phone number in the app under Profile. Changing your
+          name requires a new identity check with an updated document.
+      - intent: terminate_account
+        heading: Closing your account
+        actions: [escalate_to_human]
+        text: >
+          Close your account under Profile > Close account once your balance is zero. Your data
+          is kept as the law requires; closure completes within {closure_days}.
+      - intent: age_limit
+        heading: Age requirements
+        actions: []
+        text: >
+          You must be at least {min_age} to open an account.
+      - intent: country_support
+        heading: Where we operate
+        actions: []
+        text: >
+          You can open an account if you live in the UK or the EEA. The card works worldwide.

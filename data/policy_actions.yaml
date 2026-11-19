@@ -1,0 +1,197 @@
+# Allowed actions per intent. Generated from data/policies/source.yaml
+# by `make policies`; edit the source, not this file.
+# Replying without an action is always allowed; anything not listed is blocked.
+Refund_not_showing_up:
+- escalate_to_human
+- open_dispute
+activate_my_card:
+- escalate_to_human
+age_limit:
+- escalate_to_human
+apple_pay_or_google_pay:
+- escalate_to_human
+atm_support:
+- escalate_to_human
+automatic_top_up:
+- escalate_to_human
+balance_not_updated_after_bank_transfer:
+- check_transfer_status
+- escalate_to_human
+balance_not_updated_after_cheque_or_cash_deposit:
+- escalate_to_human
+beneficiary_not_allowed:
+- escalate_to_human
+cancel_transfer:
+- check_transfer_status
+- escalate_to_human
+card_about_to_expire:
+- escalate_to_human
+- resend_card
+card_acceptance:
+- escalate_to_human
+card_arrival:
+- escalate_to_human
+- resend_card
+card_delivery_estimate:
+- escalate_to_human
+card_linking:
+- escalate_to_human
+card_not_working:
+- escalate_to_human
+- resend_card
+card_payment_fee_charged:
+- escalate_to_human
+- open_dispute
+card_payment_not_recognised:
+- escalate_to_human
+- freeze_card
+- open_dispute
+card_payment_wrong_exchange_rate:
+- escalate_to_human
+- open_dispute
+card_swallowed:
+- escalate_to_human
+- freeze_card
+- resend_card
+cash_withdrawal_charge:
+- escalate_to_human
+cash_withdrawal_not_recognised:
+- escalate_to_human
+- freeze_card
+- open_dispute
+change_pin:
+- escalate_to_human
+compromised_card:
+- escalate_to_human
+- freeze_card
+- open_dispute
+- resend_card
+contactless_not_working:
+- escalate_to_human
+country_support:
+- escalate_to_human
+declined_card_payment:
+- escalate_to_human
+declined_cash_withdrawal:
+- escalate_to_human
+declined_transfer:
+- check_transfer_status
+- escalate_to_human
+direct_debit_payment_not_recognised:
+- escalate_to_human
+- open_dispute
+disposable_card_limits:
+- escalate_to_human
+edit_personal_details:
+- escalate_to_human
+- request_id_check
+exchange_charge:
+- escalate_to_human
+exchange_rate:
+- escalate_to_human
+exchange_via_app:
+- escalate_to_human
+extra_charge_on_statement:
+- escalate_to_human
+- open_dispute
+failed_transfer:
+- check_transfer_status
+- escalate_to_human
+fiat_currency_support:
+- escalate_to_human
+get_disposable_virtual_card:
+- escalate_to_human
+get_physical_card:
+- escalate_to_human
+getting_spare_card:
+- escalate_to_human
+getting_virtual_card:
+- escalate_to_human
+lost_or_stolen_card:
+- escalate_to_human
+- freeze_card
+- resend_card
+lost_or_stolen_phone:
+- escalate_to_human
+- freeze_card
+order_physical_card:
+- escalate_to_human
+passcode_forgotten:
+- escalate_to_human
+- request_id_check
+pending_card_payment:
+- escalate_to_human
+pending_cash_withdrawal:
+- escalate_to_human
+pending_top_up:
+- check_transfer_status
+- escalate_to_human
+pending_transfer:
+- check_transfer_status
+- escalate_to_human
+pin_blocked:
+- escalate_to_human
+receiving_money:
+- escalate_to_human
+request_refund:
+- escalate_to_human
+- open_dispute
+reverted_card_payment?:
+- escalate_to_human
+supported_cards_and_currencies:
+- escalate_to_human
+terminate_account:
+- escalate_to_human
+top_up_by_bank_transfer_charge:
+- escalate_to_human
+top_up_by_card_charge:
+- escalate_to_human
+top_up_by_cash_or_cheque:
+- escalate_to_human
+top_up_failed:
+- escalate_to_human
+top_up_limits:
+- escalate_to_human
+top_up_reverted:
+- check_transfer_status
+- escalate_to_human
+topping_up_by_card:
+- escalate_to_human
+transaction_charged_twice:
+- escalate_to_human
+- open_dispute
+transfer_fee_charged:
+- escalate_to_human
+transfer_into_account:
+- check_transfer_status
+- escalate_to_human
+transfer_not_received_by_recipient:
+- check_transfer_status
+- escalate_to_human
+transfer_timing:
+- check_transfer_status
+- escalate_to_human
+unable_to_verify_identity:
+- escalate_to_human
+- request_id_check
+verify_my_identity:
+- escalate_to_human
+- request_id_check
+verify_source_of_funds:
+- escalate_to_human
+- request_id_check
+verify_top_up:
+- escalate_to_human
+- request_id_check
+virtual_card_not_working:
+- escalate_to_human
+visa_or_mastercard:
+- escalate_to_human
+why_verify_identity:
+- escalate_to_human
+wrong_amount_of_cash_received:
+- escalate_to_human
+- open_dispute
+wrong_exchange_rate_for_cash_withdrawal:
+- escalate_to_human
+- open_dispute

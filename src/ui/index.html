@@ -97,6 +97,19 @@
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
   .seg button { font: inherit; border: 0; padding: 6px 12px; background: var(--panel); color: var(--ink); cursor: pointer; }
   .seg button.on { background: var(--accent); color: #fff; }
+  .pol-layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+  .pol-pages { padding: 8px; position: sticky; top: 8px; max-height: 80vh; overflow-y: auto; }
+  .pol-pages button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0;
+    color: var(--ink); padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  .pol-pages button.on { background: var(--accent-soft); font-weight: 600; }
+  .pol-pages button .sub { font-weight: 400; }
+  .pol-sec { border-top: 1px solid var(--line); padding: 12px 0; }
+  .pol-sec h3 { margin: 0 0 6px; font-size: 14.5px; }
+  .pol-sec p { margin: 6px 0; }
+  .pol-sec .v { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
+  .chip.act { cursor: default; font-size: 12px; padding: 2px 8px; }
+  @media (max-width: 760px) { .pol-layout { grid-template-columns: 1fr; } .pol-pages { position: static; max-height: none; } }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; font-size: 12.5px;
     background: var(--bg); cursor: pointer; color: var(--ink); font-family: inherit; }
@@ -147,6 +160,7 @@
   <button data-tab="costs" class="on">Costs</button>
   <button data-tab="review">Review</button>
   <button data-tab="dataset">Dataset</button>
+  <button data-tab="policies">Policies</button>
   <button data-tab="storage">Stored calls</button>
   <button data-tab="progress">Build progress</button>
 </nav>
@@ -215,6 +229,31 @@
   </section>
 </main>
 
+<main id="tab-policies" class="hidden">
+  <section class="panel" id="pol-note" style="display:none"></section>
+  <section class="panel">
+    <h2 id="pol-title">Bank policies</h2>
+    <p class="sub" style="margin:0">The fictional bank's rules. The agent must answer from these and cite the section
+      (like <b>[P12.2]</b>). <b>v1</b> applies in weeks 1–5; <b>v2</b> changes some fees and limits from week
+      <span id="pol-v2week">6</span>, and replies must follow the new numbers. Each section also lists the actions the
+      agent is allowed to take for that kind of request; anything else is blocked.</p>
+  </section>
+  <section class="pol-layout">
+    <nav class="panel pol-pages" id="pol-pages" aria-label="Policy pages"></nav>
+    <div class="panel">
+      <div class="filters">
+        <span class="seg" id="pol-version"><button data-v="v1" class="on">v1</button><button data-v="v2">v2</button><button data-v="both">Compare</button></span>
+        <input id="pol-q" type="search" placeholder="Find an intent or word…" aria-label="Search policies">
+      </div>
+      <div id="pol-page"></div>
+    </div>
+  </section>
+  <section class="two">
+    <div class="panel"><h2>What changes in v2</h2><div class="scroll" id="pol-changes"></div></div>
+    <div class="panel"><h2>The six actions</h2><div class="scroll" id="pol-actions"></div></div>
+  </section>
+</main>
+
 <main id="tab-storage" class="hidden">
   <section class="two" id="storage-where"></section>
   <section class="panel">
@@ -256,7 +295,8 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["costs", "review", "dataset", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "review") loadReview();
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
@@ -506,6 +546,85 @@ document.addEventListener("keydown", (e) => {
   else if (rv.item && !rv.decided && rv.item.source === "agent" && !rv.picking && k === "c") $("rv-correct")?.click();
   else if (rv.item && !rv.decided && k === "s") skipTicket();
   else if (rv.item && !rv.decided && rv.chosen && k === "enter") { e.preventDefault(); saveReview(); }
+});
+
+// ---- Policies ----------------------------------------------------------------------------
+let pol = null, polPage = 1, polVersion = "v1";
+
+async function loadPolicies() {
+  if (!pol) pol = await (await fetch("/api/policies", { cache: "no-store" })).json();
+  const note = $("pol-note");
+  note.style.display = pol.ready ? "none" : "";
+  if (!pol.ready) { note.innerHTML = `<div class="sub">${esc(pol.reason)}</div>`; return; }
+  $("pol-title").textContent = `${pol.bank} policies · ${pol.pages.length} pages · ${pol.n_intents} intents`;
+  if (pol.policy_v2_week) $("pol-v2week").textContent = pol.policy_v2_week;
+  $("pol-changes").innerHTML = `<table><tr><th>What</th><th>v1</th><th>v2</th><th>Sections</th></tr>` +
+    pol.changes.map((c) => `<tr><td>${esc(c.value.replaceAll("_", " "))}</td><td>${esc(c.v1)}</td><td><mark>${esc(c.v2)}</mark></td>
+      <td>${c.sections.map((s) => `<a href="#" data-sec="${s}">${s}</a>`).join(", ")}</td></tr>`).join("") + `</table>`;
+  $("pol-changes").querySelectorAll("a[data-sec]").forEach((a) => a.onclick = (e) => { e.preventDefault(); goToSection(a.dataset.sec, "both"); });
+  $("pol-actions").innerHTML = `<table><tr><th>Action</th><th>What it does</th><th class="num">Intents</th></tr>` +
+    pol.actions.map((a) => `<tr><td><code class="path">${a.name}</code></td><td style="white-space:normal">${esc(a.help)}</td>
+      <td class="num">${pol.pages.flatMap((p) => p.sections).filter((s) => s.actions.includes(a.name)).length}</td></tr>`).join("") + `</table>`;
+  drawPolPages();
+  drawPolPage();
+}
+
+function drawPolPages() {
+  const q = $("pol-q").value.trim().toLowerCase();
+  const match = (s) => !q || s.intent.toLowerCase().includes(q) || s.heading.toLowerCase().includes(q) || s.text.v1.toLowerCase().includes(q);
+  $("pol-pages").innerHTML = pol.pages.map((p) => {
+    const hits = p.sections.filter(match).length;
+    if (q && !hits) return "";
+    const changed = p.sections.some((s) => s.changed_in_v2);
+    return `<button data-p="${p.number}" class="${p.number === polPage ? "on" : ""}">${p.number}. ${esc(p.title)}
+      <div class="sub">${p.sections.length} intents${changed ? " · changes in v2" : ""}${q ? ` · ${hits} match` : ""}</div></button>`;
+  }).join("") || `<div class="empty">No matches</div>`;
+  $("pol-pages").querySelectorAll("button").forEach((b) => b.onclick = () => { polPage = +b.dataset.p; drawPolPages(); drawPolPage(); });
+}
+
+function highlight(text, section, version) {
+  let out = esc(text);
+  for (const c of pol.changes) {
+    if (!c.sections.includes(section.id)) continue;
+    const v = esc(version === "v1" ? c.v1 : c.v2);
+    out = out.split(v).join(`<mark>${v}</mark>`);
+  }
+  return out;
+}
+
+function drawPolPage() {
+  const page = pol.pages.find((p) => p.number === polPage) || pol.pages[0];
+  const sec = (s) => {
+    const body = polVersion === "both"
+      ? (s.changed_in_v2
+          ? `<p><span class="v">v1</span><br>${highlight(s.text.v1, s, "v1")}</p><p><span class="v">v2 · from week ${pol.policy_v2_week ?? 6}</span><br>${highlight(s.text.v2, s, "v2")}</p>`
+          : `<p>${esc(s.text.v1)}</p><p class="sub">Same in v1 and v2.</p>`)
+      : `<p>${polVersion === "v2" ? highlight(s.text.v2, s, "v2") : esc(s.text.v1)}</p>`;
+    return `<div class="pol-sec" id="sec-${s.id}"><h3>${s.id} ${esc(s.heading)}</h3>
+      <div class="chips"><span class="chip" title="Banking77 intent">${esc(s.intent)}</span>${s.changed_in_v2 ? '<span class="chip drift">changes in v2</span>' : ""}</div>
+      ${body}
+      <div class="chips"><span class="sub">Allowed actions:</span>${s.actions.map((a) => `<span class="chip act">${a}</span>`).join("")}</div></div>`;
+  };
+  $("pol-page").innerHTML = `<h2>${page.number}. ${esc(page.title)}</h2>` + page.sections.map(sec).join("");
+}
+
+function goToSection(id, version) {
+  polPage = +id.slice(1).split(".")[0];
+  if (version) setPolVersion(version);
+  drawPolPages(); drawPolPage();
+  document.getElementById("sec-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function setPolVersion(v) {
+  polVersion = v;
+  $("pol-version").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+}
+$("pol-version").querySelectorAll("button").forEach((b) => b.onclick = () => { setPolVersion(b.dataset.v); drawPolPage(); });
+$("pol-q").addEventListener("input", () => {
+  if (!pol?.ready) return;
+  drawPolPages();
+  const first = $("pol-pages").querySelector("button");
+  if (first && !$("pol-pages").querySelector("button.on")) { polPage = +first.dataset.p; drawPolPages(); drawPolPage(); }
 });
 
 let dsLoaded = false, dsOffset = 0, dsTimer;

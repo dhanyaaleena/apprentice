@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test smoke ui data splits review-seed simulate eval train rollback report
+.PHONY: setup lint fmt test smoke ui data splits policies review-seed simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -32,6 +32,9 @@ data:  ## Day 2: download Banking77 (checksum-pinned) into data/raw/
 
 splits:  ## Day 2: build data/splits/splits.json and check it against PLAN.md
 	$(UV) run python -m sim.splits
+
+policies:  ## Day 3: render data/policies/v1, v2, index.json and data/policy_actions.yaml
+	$(UV) run python -m policy.build
 
 N ?= 20
 review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20

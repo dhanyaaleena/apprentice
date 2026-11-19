@@ -189,8 +189,8 @@ Done when: the split script is deterministic and its counts match the Scope tabl
 
 **Day 3: policies and actions**
 
-- [ ] Write policy docs v1 and v2
-- [ ] Allowed-actions table per intent
+- [x] Write policy docs v1 and v2
+- [x] Allowed-actions table per intent
 
 Done when: a test confirms all 77 intents map to a policy section and at least one allowed action.
 
