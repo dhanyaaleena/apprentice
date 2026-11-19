@@ -1,0 +1,196 @@
+"""LLMClient tests. A fake SDK stands in for the API: no test here makes a network call."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from llm.client import CostLedger, LLMClient, ResponseCache, Usage, request_hash
+from llm.config import ModelPrice, ModelsConfig, load_models_config
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+class FakeMessage:
+    def __init__(self, data: dict[str, Any]):
+        self._data = data
+
+    def to_dict(self) -> dict[str, Any]:
+        return self._data
+
+
+class FakeEndpoint:
+    def __init__(self, sdk: FakeSDK):
+        self.sdk = sdk
+
+    def create(self, **params: Any) -> FakeMessage:
+        self.sdk.requests.append(params)
+        return FakeMessage(self.sdk.next_response(params))
+
+
+class FakeSDK:
+    def __init__(self, served_model: str | None = None, usage: dict[str, int] | None = None):
+        self.requests: list[dict[str, Any]] = []
+        self.served_model = served_model
+        self.usage = usage or {"input_tokens": 1000, "output_tokens": 200}
+        self.messages = FakeEndpoint(self)
+        self.beta = SimpleNamespace(messages=FakeEndpoint(self))
+
+    def next_response(self, params: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "model": self.served_model or params["model"],
+            "stop_reason": "end_turn",
+            "content": [
+                {"type": "thinking", "thinking": ""},
+                {"type": "text", "text": "card_arrival"},
+            ],
+            "usage": self.usage,
+        }
+
+
+def make_config(tmp_path: Path) -> ModelsConfig:
+    return ModelsConfig(
+        roles={"agent": "big", "cheap_reply": "small", "judge": "judge"},
+        models={
+            "big": ModelPrice(input=2.0, output=10.0, cache_write=2.5, cache_read=0.1),
+            "small": ModelPrice(input=0.1, output=0.5, cache_write=0.125, cache_read=0.01),
+            "judge": ModelPrice(
+                input=4.0, output=20.0, cache_write=5.0, cache_read=0.2, fallbacks="default"
+            ),
+        },
+        cache_dir=tmp_path / "cache",
+    )
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> LLMClient:
+    config = make_config(tmp_path)
+    return LLMClient(config, sdk=FakeSDK(), cache=ResponseCache(config.cache_dir))
+
+
+def test_cost_is_computed_from_config_prices():
+    usage = Usage(
+        input_tokens=1000,
+        output_tokens=200,
+        cache_creation_input_tokens=400,
+        cache_read_input_tokens=5000,
+    )
+    price = ModelPrice(input=2.0, output=10.0, cache_write=2.5, cache_read=0.1)
+    # 1000*2 + 200*10 + 400*2.5 + 5000*0.1 = 5500 per 1M tokens
+    assert usage.cost_usd(price) == pytest.approx(0.0055)
+
+
+def test_result_reports_tokens_cost_and_text(client: LLMClient):
+    r = client.complete("where is my card?", role="agent", max_tokens=256)
+    assert r.text == "card_arrival"  # thinking blocks are skipped
+    assert r.usage.input_tokens == 1000 and r.usage.output_tokens == 200
+    assert r.cost_usd == pytest.approx((1000 * 2.0 + 200 * 10.0) / 1e6)
+    assert r.model == r.requested_model == "big"
+    assert not r.cached
+
+
+def test_repeated_call_hits_cache_and_keeps_list_cost(client: LLMClient):
+    first = client.complete("where is my card?", role="agent", max_tokens=256)
+    second = client.complete("where is my card?", role="agent", max_tokens=256)
+    assert len(client.sdk.requests) == 1
+    assert second.cached and not first.cached
+    # Metrics must not change on replay: cost and latency are the original call's.
+    assert second.cost_usd == first.cost_usd
+    assert second.latency_s == first.latency_s
+    ledger = client.ledger
+    assert (ledger.calls, ledger.api_calls, ledger.cache_hits) == (2, 1, 1)
+    assert ledger.cost_usd == pytest.approx(2 * first.cost_usd)
+    assert ledger.spent_usd == pytest.approx(first.cost_usd)
+
+
+def test_cache_survives_a_new_client(tmp_path: Path):
+    config = make_config(tmp_path)
+    LLMClient(config, sdk=FakeSDK(), cache=ResponseCache(config.cache_dir)).complete(
+        "hi", role="agent"
+    )
+    sdk = FakeSDK()
+    r = LLMClient(config, sdk=sdk, cache=ResponseCache(config.cache_dir)).complete(
+        "hi", role="agent"
+    )
+    assert r.cached and sdk.requests == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"messages": "something else"},
+        {"role": "cheap_reply"},
+        {"max_tokens": 512},
+        {"system": "be brief"},
+        {"effort": "high"},
+    ],
+)
+def test_any_request_change_misses_the_cache(client: LLMClient, change: dict[str, Any]):
+    base = {"messages": "where is my card?", "role": "agent", "max_tokens": 256}
+    client.complete(**base)
+    client.complete(**{**base, **change})
+    assert len(client.sdk.requests) == 2
+
+
+def test_hash_ignores_dict_key_order():
+    a = {"model": "m", "max_tokens": 1, "messages": [{"role": "user", "content": "x"}]}
+    b = {"messages": [{"content": "x", "role": "user"}], "max_tokens": 1, "model": "m"}
+    assert request_hash(a) == request_hash(b)
+
+
+def test_without_cache_every_call_reaches_the_api(tmp_path: Path):
+    client = LLMClient(make_config(tmp_path), sdk=FakeSDK(), cache=None)
+    client.complete("hi", role="agent")
+    client.complete("hi", role="agent")
+    assert len(client.sdk.requests) == 2
+
+
+def test_effort_goes_into_output_config(client: LLMClient):
+    client.complete("hi", role="agent", effort="low")
+    assert client.sdk.requests[0]["output_config"] == {"effort": "low"}
+
+
+def test_fallback_models_use_the_beta_endpoint(client: LLMClient):
+    client.complete("hi", role="judge")
+    sent = client.sdk.requests[0]
+    assert sent["fallbacks"] == "default"
+    assert sent["betas"] == ["server-side-fallback-2026-07-01"]
+
+
+def test_fallback_is_priced_at_the_serving_model(tmp_path: Path):
+    config = make_config(tmp_path)
+    client = LLMClient(config, sdk=FakeSDK(served_model="big"), cache=None)
+    r = client.complete("hi", role="judge")
+    assert r.requested_model == "judge" and r.model == "big"
+    assert r.cost_usd == pytest.approx((1000 * 2.0 + 200 * 10.0) / 1e6)
+
+
+def test_role_or_model_but_not_both(client: LLMClient):
+    with pytest.raises(ValueError):
+        client.complete("hi")
+    with pytest.raises(ValueError):
+        client.complete("hi", role="agent", model="big")
+    with pytest.raises(KeyError):
+        client.complete("hi", role="nope")
+
+
+def test_ledger_appends_one_jsonl_line_per_call(tmp_path: Path):
+    config = make_config(tmp_path)
+    ledger = CostLedger(path=tmp_path / "calls.jsonl")
+    client = LLMClient(config, sdk=FakeSDK(), cache=ResponseCache(config.cache_dir), ledger=ledger)
+    client.complete("hi", role="agent")
+    client.complete("hi", role="agent")
+    lines = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert [x["cached"] for x in lines] == [False, True]
+    assert all(x["role"] == "agent" and x["cost_usd"] > 0 for x in lines)
+
+
+def test_repo_models_config_is_valid():
+    config = load_models_config(REPO / "config" / "models.yaml")
+    assert config.model_for("judge") != config.model_for("agent")
+    for role in ("agent", "cheap_reply", "rule_writer", "judge"):
+        assert config.model_for(role) in config.models

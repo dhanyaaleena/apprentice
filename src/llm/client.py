@@ -1,0 +1,263 @@
+"""The one way this project calls a model.
+
+- Response cache: every request is keyed by a SHA-256 of its canonical JSON. A repeat request is
+  answered from disk, so rerunning an arm or a seed costs nothing.
+- Retries: delegated to the Anthropic SDK (`max_retries`), which backs off on 408/409/429/5xx and
+  connection errors.
+- Accounting: every result carries tokens, cost and latency. `cost_usd` is what the call costs at
+  list price whether or not it came from the cache, so experiment metrics (cost per 1,000 tickets,
+  latency) don't change when a run is replayed. `CostLedger.spent_usd` is the money actually spent.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import tempfile
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+from llm.config import ModelPrice, ModelsConfig, load_models_config
+
+log = logging.getLogger(__name__)
+
+CACHE_FORMAT = 1  # bump to invalidate every cached response
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+@dataclass(frozen=True)
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_creation_input_tokens: int = 0
+    cache_read_input_tokens: int = 0
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any] | None) -> Usage:
+        d = d or {}
+        return cls(**{k: int(d.get(k) or 0) for k in cls.__dataclass_fields__})
+
+    def cost_usd(self, price: ModelPrice) -> float:
+        return (
+            self.input_tokens * price.input
+            + self.output_tokens * price.output
+            + self.cache_creation_input_tokens * price.cache_write
+            + self.cache_read_input_tokens * price.cache_read
+        ) / 1_000_000
+
+
+@dataclass(frozen=True)
+class LLMResult:
+    text: str
+    model: str  # the model that served the request (differs from the requested one after a fallback)
+    requested_model: str
+    stop_reason: str | None
+    usage: Usage
+    cost_usd: float  # list-price cost of the original API call
+    latency_s: float  # wall time of the original API call
+    cached: bool  # True if answered from the local response cache
+    request_hash: str
+    response: dict[str, Any] = field(repr=False)
+
+    def trace_fields(self) -> dict[str, Any]:
+        """The fields a per-ticket trace records about a model call."""
+        return {
+            "model": self.model,
+            "requested_model": self.requested_model,
+            "stop_reason": self.stop_reason,
+            **asdict(self.usage),
+            "cost_usd": self.cost_usd,
+            "latency_s": self.latency_s,
+            "cached": self.cached,
+            "request_hash": self.request_hash,
+        }
+
+
+class ResponseCache:
+    """One JSON file per request hash: <dir>/<hash[:2]>/<hash>.json, written atomically."""
+
+    def __init__(self, directory: Path | str):
+        self.dir = Path(directory)
+
+    def _path(self, key: str) -> Path:
+        return self.dir / key[:2] / f"{key}.json"
+
+    def get(self, key: str) -> dict[str, Any] | None:
+        path = self._path(key)
+        if not path.exists():
+            return None
+        return json.loads(path.read_text())
+
+    def put(self, key: str, entry: dict[str, Any]) -> None:
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+        with os.fdopen(fd, "w") as f:
+            json.dump(entry, f)
+        os.replace(tmp, path)
+
+
+@dataclass
+class CostLedger:
+    """Running totals for a process, optionally appended to a JSONL file per call."""
+
+    path: Path | None = None
+    calls: int = 0
+    api_calls: int = 0
+    cache_hits: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0  # list-price cost of every call, cached or not
+    spent_usd: float = 0.0  # cost of calls that actually reached the API
+
+    def record(self, result: LLMResult, role: str | None = None) -> None:
+        self.calls += 1
+        self.input_tokens += result.usage.input_tokens
+        self.output_tokens += result.usage.output_tokens
+        self.cost_usd += result.cost_usd
+        if result.cached:
+            self.cache_hits += 1
+        else:
+            self.api_calls += 1
+            self.spent_usd += result.cost_usd
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a") as f:
+                f.write(json.dumps({"role": role, **result.trace_fields()}) + "\n")
+
+    def summary(self) -> dict[str, Any]:
+        d = asdict(self)
+        d.pop("path")
+        return d
+
+
+def request_hash(params: dict[str, Any]) -> str:
+    canonical = json.dumps(
+        {"format": CACHE_FORMAT, **params}, sort_keys=True, separators=(",", ":"), default=str
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _text_of(response: dict[str, Any]) -> str:
+    return "".join(b.get("text", "") for b in response.get("content", []) if b.get("type") == "text")
+
+
+class LLMClient:
+    def __init__(
+        self,
+        config: ModelsConfig,
+        *,
+        sdk: Any = None,
+        cache: ResponseCache | None = None,
+        ledger: CostLedger | None = None,
+    ):
+        self.config = config
+        self.cache = cache
+        self.ledger = ledger if ledger is not None else CostLedger()
+        self._sdk = sdk
+
+    @classmethod
+    def from_config(
+        cls,
+        path: Path | str = "config/models.yaml",
+        *,
+        use_cache: bool = True,
+        ledger_path: Path | str | None = None,
+    ) -> LLMClient:
+        config = load_models_config(path)
+        return cls(
+            config,
+            cache=ResponseCache(config.cache_dir) if use_cache else None,
+            ledger=CostLedger(path=Path(ledger_path) if ledger_path else None),
+        )
+
+    @property
+    def sdk(self) -> Any:
+        if self._sdk is None:  # created lazily so tests and cache hits never need credentials
+            import anthropic
+
+            self._sdk = anthropic.Anthropic(
+                max_retries=self.config.max_retries, timeout=self.config.timeout_seconds
+            )
+        return self._sdk
+
+    def complete(
+        self,
+        messages: str | list[dict[str, Any]],
+        *,
+        role: str | None = None,
+        model: str | None = None,
+        system: str | list[dict[str, Any]] | None = None,
+        max_tokens: int = 16000,
+        effort: str | None = None,
+        **extra: Any,
+    ) -> LLMResult:
+        """Send one Messages request. Pass `role` (from config/models.yaml) or an explicit `model`."""
+        if (role is None) == (model is None):
+            raise ValueError("pass exactly one of role= or model=")
+        model_id = model or self.config.model_for(role)  # type: ignore[arg-type]
+        price = self.config.price(model_id)
+
+        if isinstance(messages, str):
+            messages = [{"role": "user", "content": messages}]
+        params: dict[str, Any] = {"model": model_id, "max_tokens": max_tokens, "messages": messages}
+        if system is not None:
+            params["system"] = system
+        if effort is not None:
+            params["output_config"] = {**extra.pop("output_config", {}), "effort": effort}
+        params.update(extra)
+        key = request_hash({**params, "fallbacks": price.fallbacks})
+
+        entry = self.cache.get(key) if self.cache else None
+        cached = entry is not None
+        if entry is None:
+            entry = self._call_api(params, price)
+            if self.cache:
+                self.cache.put(key, entry)
+
+        response = entry["response"]
+        served = response.get("model") or model_id
+        usage = Usage.from_dict(response.get("usage"))
+        # After a refusal fallback the top-level usage is priced at the serving model's rates.
+        served_price = self.config.models.get(served, price)
+        result = LLMResult(
+            text=_text_of(response),
+            model=served,
+            requested_model=model_id,
+            stop_reason=response.get("stop_reason"),
+            usage=usage,
+            cost_usd=usage.cost_usd(served_price),
+            latency_s=float(entry["latency_s"]),
+            cached=cached,
+            request_hash=key,
+            response=response,
+        )
+        self.ledger.record(result, role=role)
+        log.info(
+            "%s %s in=%d out=%d cost=$%.6f latency=%.2fs%s",
+            role or "-",
+            served,
+            usage.input_tokens,
+            usage.output_tokens,
+            result.cost_usd,
+            result.latency_s,
+            " (cache hit)" if cached else "",
+        )
+        if result.stop_reason == "refusal":
+            log.warning("request %s was refused: %s", key[:12], response.get("stop_details"))
+        return result
+
+    def _call_api(self, params: dict[str, Any], price: ModelPrice) -> dict[str, Any]:
+        start = time.perf_counter()
+        if price.fallbacks:
+            message = self.sdk.beta.messages.create(
+                **params, betas=[FALLBACK_BETA], fallbacks=price.fallbacks
+            )
+        else:
+            message = self.sdk.messages.create(**params)
+        latency = time.perf_counter() - start
+        return {"latency_s": latency, "response": message.to_dict()}

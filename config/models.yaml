@@ -1,0 +1,44 @@
+# Model IDs per role and prices in USD per 1M tokens.
+# Every cost number in this project is computed from this file.
+#
+# Roles (PLAN.md, "Scope and data" -> Models):
+#   agent        the large model: classifies, drafts replies, labels unreviewed tickets
+#   cheap_reply  drafts the reply when the small model is confident (Core 2 routing)
+#   rule_writer  turns repeated mix-ups into one-line rules (Core 1)
+#   judge        grades answer quality; must not be the agent model
+#
+# Day 4/6: swap `agent` for the cheapest model that reaches ~85% on dev.
+
+roles:
+  agent: claude-sonnet-5-5
+  cheap_reply: claude-haiku-5-5
+  rule_writer: claude-sonnet-5-5
+  judge: claude-opus-5-5
+
+# cache_write is the 5-minute-TTL prompt-cache write price (1.25x input).
+# fallbacks: server-side refusal fallback mode sent with the request, or null.
+models:
+  claude-opus-5-5:
+    input: 4.00
+    output: 20.00
+    cache_write: 5.00
+    cache_read: 0.20
+    fallbacks: default
+  claude-sonnet-5-5:
+    input: 2.00
+    output: 10.00
+    cache_write: 2.50
+    cache_read: 0.10
+    fallbacks: default
+  claude-haiku-5-5:
+    # Prompts over 100K tokens cost $0.50 / $2.50; this project never sends one.
+    input: 0.10
+    output: 0.50
+    cache_write: 0.125
+    cache_read: 0.01
+    fallbacks: null
+
+client:
+  max_retries: 5        # the SDK retries 408/409/429/5xx and connection errors with backoff
+  timeout_seconds: 120
+  cache_dir: .cache/llm # response cache keyed by a hash of the request

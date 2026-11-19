@@ -1,0 +1,39 @@
+# Run settings. Values come from PLAN.md; change them here, never in code.
+
+seeds: [0, 1, 2]           # main arms; ablations use the first seed only
+
+stream:
+  shuffle_seed: 42
+  weeks: 8
+  tickets_per_week: 1000
+  dev_size: 2003
+  drift_intents: 10        # held out of weeks 1-4, appear from week 5
+  drift_intents_week: 5
+  policy_v2_week: 6
+
+eval:
+  weekly_sample: 1000
+  canary_size: 200
+
+review:
+  random_rate: 0.20        # plus every low-confidence ticket
+  weekly_cap: 300
+
+fast_loop:
+  candidate_every: 100     # reviewed tickets per candidate memory version
+  gate_regression_max: 300
+  gate_keep_rate: 0.98
+  gate_canary_max_drop: 0.01
+  rule_min_confusions: 3
+  max_rules: 40
+  max_examples: 5
+
+slow_loop:
+  pseudo_label_min_conf: 0.90
+  calibration_holdout: 0.20
+  routed_accuracy_max_gap: 0.005
+  per_intent_max_drop: 0.10
+
+judge:
+  replies_per_week: 100
+  validation_hand_checked: 50
