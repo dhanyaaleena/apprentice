@@ -175,15 +175,15 @@ learning-support-agent/
 
 **Day 1: repo and model client**
 
-- [ ] uv, ruff, pytest, config files, Makefile skeleton
-- [ ] Model client with caching, retries, token and cost accounting
+- [x] uv, ruff, pytest, config files, Makefile skeleton
+- [x] Model client with caching, retries, token and cost accounting
 
 Done when: a test call logs tokens and cost, and repeating it hits the cache.
 
 **Day 2: data and splits**
 
-- [ ] Load Banking77; write stream weeks, dev, eval and canary splits; hold out the 10 drift intents
-- [ ] Commit the split IDs
+- [x] Load Banking77; write stream weeks, dev, eval and canary splits; hold out the 10 drift intents
+- [x] Commit the split IDs
 
 Done when: the split script is deterministic and its counts match the Scope table.
 

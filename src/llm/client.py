@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from llm.config import ModelPrice, ModelsConfig, load_models_config
+from llm.store import DEFAULT_DB, CallStore
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ class Usage:
 @dataclass(frozen=True)
 class LLMResult:
     text: str
-    model: str  # the model that served the request (differs from the requested one after a fallback)
+    model: str  # the model that served the request; differs from requested_model after a fallback
     requested_model: str
     stop_reason: str | None
     usage: Usage
@@ -62,10 +63,13 @@ class LLMResult:
     cached: bool  # True if answered from the local response cache
     request_hash: str
     response: dict[str, Any] = field(repr=False)
+    request: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def trace_fields(self) -> dict[str, Any]:
         """The fields a per-ticket trace records about a model call."""
         return {
+            "prompt_preview": _preview(_prompt_text(self.request)),
+            "reply_preview": _preview(self.text),
             "model": self.model,
             "requested_model": self.requested_model,
             "stop_reason": self.stop_reason,
@@ -103,9 +107,10 @@ class ResponseCache:
 
 @dataclass
 class CostLedger:
-    """Running totals for a process, optionally appended to a JSONL file per call."""
+    """Running totals for a process; with a store, every call is also saved to SQLite."""
 
-    path: Path | None = None
+    store: CallStore | None = None
+    run_id: str = "adhoc"
     calls: int = 0
     api_calls: int = 0
     cache_hits: int = 0
@@ -124,14 +129,12 @@ class CostLedger:
         else:
             self.api_calls += 1
             self.spent_usd += result.cost_usd
-        if self.path is not None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a") as f:
-                f.write(json.dumps({"role": role, **result.trace_fields()}) + "\n")
+        if self.store is not None:
+            self.store.record(result, run_id=self.run_id, role=role)
 
     def summary(self) -> dict[str, Any]:
         d = asdict(self)
-        d.pop("path")
+        d.pop("store")
         return d
 
 
@@ -142,8 +145,30 @@ def request_hash(params: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+PREVIEW_CHARS = 200
+
+
+def _preview(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= PREVIEW_CHARS else text[: PREVIEW_CHARS - 1] + "…"
+
+
+def _prompt_text(request: dict[str, Any]) -> str:
+    """The text of the last user message, which is what changes from call to call."""
+    for message in reversed(request.get("messages", [])):
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            return content
+        return " ".join(b.get("text", "") for b in content or [] if isinstance(b, dict))
+    return ""
+
+
 def _text_of(response: dict[str, Any]) -> str:
-    return "".join(b.get("text", "") for b in response.get("content", []) if b.get("type") == "text")
+    return "".join(
+        b.get("text", "") for b in response.get("content", []) if b.get("type") == "text"
+    )
 
 
 class LLMClient:
@@ -166,13 +191,15 @@ class LLMClient:
         path: Path | str = "config/models.yaml",
         *,
         use_cache: bool = True,
-        ledger_path: Path | str | None = None,
+        run_id: str = "adhoc",
+        db_path: Path | str | None = DEFAULT_DB,
     ) -> LLMClient:
+        """`run_id` groups this process's calls in the call store; `db_path=None` disables it."""
         config = load_models_config(path)
         return cls(
             config,
             cache=ResponseCache(config.cache_dir) if use_cache else None,
-            ledger=CostLedger(path=Path(ledger_path) if ledger_path else None),
+            ledger=CostLedger(store=CallStore(db_path) if db_path else None, run_id=run_id),
         )
 
     @property
@@ -196,7 +223,7 @@ class LLMClient:
         effort: str | None = None,
         **extra: Any,
     ) -> LLMResult:
-        """Send one Messages request. Pass `role` (from config/models.yaml) or an explicit `model`."""
+        """Send one Messages request. Pass `role` (see config/models.yaml) or explicit `model`."""
         if (role is None) == (model is None):
             raise ValueError("pass exactly one of role= or model=")
         model_id = model or self.config.model_for(role)  # type: ignore[arg-type]
@@ -216,8 +243,12 @@ class LLMClient:
         cached = entry is not None
         if entry is None:
             entry = self._call_api(params, price)
+            entry["request"] = params
             if self.cache:
                 self.cache.put(key, entry)
+        elif "request" not in entry and self.cache:
+            entry["request"] = params  # backfill entries cached before requests were stored
+            self.cache.put(key, entry)
 
         response = entry["response"]
         served = response.get("model") or model_id
@@ -235,6 +266,7 @@ class LLMClient:
             cached=cached,
             request_hash=key,
             response=response,
+            request=params,
         )
         self.ledger.record(result, role=role)
         log.info(

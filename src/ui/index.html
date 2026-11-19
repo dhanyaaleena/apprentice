@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5d6673; --line: #e3e6ea;
+    --accent: #2f6fdb; --accent-soft: #e4edfb; --good: #1f8a5b; --good-soft: #dff3ea;
+    --warn: #b7791f; --bar: #2f6fdb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --panel: #171b21; --ink: #e7eaee; --muted: #9aa4b1; --line: #262c34;
+      --accent: #6ea0ff; --accent-soft: #1d2a40; --good: #4cc58e; --good-soft: #143326;
+      --warn: #e0a84a; --bar: #6ea0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  header { padding: 20px 24px 8px; display: flex; flex-wrap: wrap; gap: 8px 16px;
+    align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 8px 24px 40px; display: grid; gap: 16px; max-width: 1280px; }
+  nav { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  nav button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .k { color: var(--muted); font-size: 12px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; }
+  .scroll { overflow-x: auto; }
+  .barcell { width: 30%; }
+  .bar { height: 8px; background: var(--accent-soft); border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--bar); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; }
+  .tag.hit { background: var(--good-soft); color: var(--good); }
+  .tag.api { background: var(--accent-soft); color: var(--accent); }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .progress { height: 10px; background: var(--accent-soft); border-radius: 5px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; background: var(--good); }
+  .phase { margin-top: 18px; }
+  .phase-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .day { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .day.done { border-color: var(--good); background: var(--good-soft); }
+  .day.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .day .t { font-weight: 600; }
+  .day ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  .day li.x { color: var(--good); }
+  .day .dw { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .hidden { display: none; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .filters input, .filters select, .pager button { font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  .filters input { flex: 1 1 240px; }
+  .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+  .pager button:disabled { opacity: .4; }
+  code.path { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg);
+    padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  .where p { margin: 6px 0; color: var(--muted); }
+  .copy { font: inherit; font-size: 12px; background: none; border: 1px solid var(--line);
+    color: var(--muted); border-radius: 5px; padding: 1px 7px; cursor: pointer; margin-left: 6px; }
+  .rv-msg { font-size: 19px; line-height: 1.4; margin: 10px 0 16px; padding: 14px 16px; background: var(--bg);
+    border-radius: 8px; border-left: 4px solid var(--accent); }
+  .rv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .btn { font: inherit; border-radius: 7px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .guess { display: grid; grid-template-columns: minmax(160px, 260px) 1fr 52px; gap: 8px; align-items: center;
+    margin: 4px 0; font-size: 13.5px; }
+  .picker { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .picker input { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; font: inherit;
+    background: var(--bg); color: var(--ink); border-radius: 8px 8px 0 0; }
+  .picker ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  .picker li { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .picker li:hover, .picker li.sel { background: var(--accent-soft); }
+  .picker li .ex { color: var(--muted); font-size: 12px; }
+  .result { margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); }
+  .result.ok { background: var(--good-soft); border-color: var(--good); }
+  .result.no { background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: var(--warn); }
+  textarea.note { width: 100%; min-height: 54px; font: inherit; padding: 8px 10px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-top: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { font: inherit; border: 0; padding: 6px 12px; background: var(--panel); color: var(--ink); cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; font-size: 12.5px;
+    background: var(--bg); cursor: pointer; color: var(--ink); font-family: inherit; }
+  .chip.drift, .tag.drift { border-color: var(--warn); color: var(--warn); }
+  .tag.drift { border: 1px solid; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table.heat td.c { text-align: center; padding: 3px 6px; font-size: 12px; min-width: 44px; }
+  table.heat td.n { cursor: pointer; } table.heat td.n:hover { text-decoration: underline; }
+  table.heat tr.drift td.n { color: var(--warn); }
+  table.heat th.c { text-align: center; }
+  td.wrap { white-space: normal; min-width: 280px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--accent-soft); }
+  td.preview { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+  #drawer { position: fixed; inset: 0 0 0 auto; width: min(720px, 100vw); background: var(--panel);
+    border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.15); overflow-y: auto;
+    padding: 20px; z-index: 10; }
+  #drawer .close { float: right; background: none; border: 1px solid var(--line); color: var(--ink);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  .msg { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  .msg .who { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+    margin-bottom: 4px; }
+  .msg.assistant { background: var(--accent-soft); }
+  .msg pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;
+    margin: 12px 0; }
+  .meta div { font-size: 12px; color: var(--muted); }
+  .meta b { display: block; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); }
+  details pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--bg);
+    padding: 10px; border-radius: 6px; }
+  @media (max-width: 520px) {
+    header, main { padding-left: 16px; padding-right: 16px; } nav { padding: 0 8px; }
+    .two { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Self-learning support agent</h1>
+    <div class="sub" id="where">Loading…</div>
+  </div>
+  <div class="sub" id="updated"></div>
+</header>
+<nav>
+  <button data-tab="costs" class="on">Costs</button>
+  <button data-tab="review">Review</button>
+  <button data-tab="dataset">Dataset</button>
+  <button data-tab="storage">Stored calls</button>
+  <button data-tab="progress">Build progress</button>
+</nav>
+
+<main id="tab-costs">
+  <section class="kpis" id="kpis"></section>
+  <section class="panel">
+    <h2>Money spent over time</h2>
+    <div id="timeline"></div>
+  </section>
+  <section class="two">
+    <div class="panel"><h2>By model</h2><div class="scroll" id="by-model"></div></div>
+    <div class="panel"><h2>By role</h2><div class="scroll" id="by-role"></div></div>
+  </section>
+  <section class="panel"><h2>Runs</h2><div class="scroll" id="by-run"></div></section>
+  <section class="panel"><h2>Recent calls <span class="sub">· click a row to see the full question and answer</span></h2>
+    <div class="scroll" id="recent"></div></section>
+</main>
+
+<main id="tab-review" class="hidden">
+  <section class="kpis" id="rv-kpis"></section>
+  <section class="panel" id="rv-card"></section>
+  <section class="two">
+    <div class="panel"><h2>Where you and the dataset disagree</h2><div class="scroll" id="rv-confusions"></div></div>
+    <div class="panel"><h2>How reviewing works</h2>
+      <p class="sub" style="margin:0 0 8px"><b>Practice tickets</b> (now): read the customer's message and pick the intent. Then you see the
+        dataset's own label. It's hidden until you decide so it can't influence you.</p>
+      <p class="sub" style="margin:0 0 8px"><b>Agent tickets</b> (from Day 4): the agent's top 3 guesses, its reply and action appear. Approve
+        it if it's right, or correct the intent, and say whether the reply follows policy.</p>
+      <p class="sub" style="margin:0">Shortcuts: <b>A</b> approve · <b>C</b> correct · <b>S</b> skip · <b>Enter</b> save / next.
+        Practice tickets come from the dev set, which is never used for learning.</p>
+    </div>
+  </section>
+  <section class="panel"><h2>Your reviews</h2><div class="scroll" id="rv-history"></div></section>
+</main>
+
+<main id="tab-dataset" class="hidden">
+  <section class="panel" id="ds-note" style="display:none"></section>
+  <section class="kpis" id="ds-kpis"></section>
+  <section class="panel">
+    <h2>Tickets per week <span class="sub">· the stream the agent answers, one week at a time</span></h2>
+    <div id="ds-weeks"></div>
+  </section>
+  <section class="panel">
+    <h2>Drift intents <span class="sub" id="ds-drift-when"></span></h2>
+    <div id="ds-drift"></div>
+  </section>
+  <section class="panel">
+    <h2>Intents by week <span class="sub">· darker = more tickets; click an intent to browse its tickets</span></h2>
+    <p class="sub" style="margin:0 0 10px">Each number is how many customer messages of that intent are in that week (out of 1,000).
+      <b>·</b> means none. <b style="color:var(--warn)">Drift</b> intents are new kinds of request, held back until week 5
+      like a product launch, so they're empty in weeks 1–4. <b>Dev</b> is the tuning set (all intents, never learned from).
+      <b>Eval</b> is the locked test set: Banking77 has exactly 40 messages per intent, so every intent counts equally.</p>
+    <div class="scroll" id="ds-heat"></div>
+  </section>
+  <section class="panel">
+    <h2>Browse tickets</h2>
+    <div class="filters">
+      <select id="ds-split" aria-label="Split"></select>
+      <select id="ds-intent" aria-label="Intent"><option value="">All intents</option></select>
+      <input id="ds-q" type="search" placeholder="Search message text…" aria-label="Search tickets">
+      <span class="sub" id="ds-count"></span>
+    </div>
+    <div class="scroll" id="ds-tickets"></div>
+    <div class="pager"><button id="ds-prev">← Previous</button><span class="sub" id="ds-page"></span><button id="ds-next">Next →</button></div>
+  </section>
+</main>
+
+<main id="tab-storage" class="hidden">
+  <section class="two" id="storage-where"></section>
+  <section class="panel">
+    <h2>Every stored call <span class="sub">· click a row to see the full prompt and response</span></h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search prompts and answers…" aria-label="Search calls">
+      <select id="run" aria-label="Filter by run"><option value="">All runs</option></select>
+      <span class="sub" id="count"></span>
+    </div>
+    <div class="scroll" id="all-calls"></div>
+    <div class="pager"><button id="prev">← Newer</button><span class="sub" id="page"></span><button id="next">Older →</button></div>
+  </section>
+  <section class="panel">
+    <h2>What each field means</h2>
+    <div class="scroll" id="columns"></div>
+  </section>
+</main>
+
+<main id="tab-progress" class="hidden">
+  <section class="panel">
+    <h2>Overall</h2>
+    <div class="progress"><i id="overall-bar" style="width:0"></i></div>
+    <div class="sub" id="overall-text" style="margin-top:6px"></div>
+  </section>
+  <section class="panel" id="phases"></section>
+</main>
+
+<aside id="drawer" class="hidden" aria-label="Call details"></aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const usd = (x) => x == null ? "–" : (x < 0.01 && x > 0 ? "$" + x.toFixed(5) : "$" + x.toFixed(2));
+const int = (x) => (x ?? 0).toLocaleString();
+const pct = (x) => (100 * (x ?? 0)).toFixed(0) + "%";
+const secs = (x) => x == null ? "–" : x.toFixed(2) + "s";
+const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
+
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  for (const t of ["costs", "review", "dataset", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  if (b.dataset.tab === "review") loadReview();
+  if (b.dataset.tab === "storage") loadStorage();
+  if (b.dataset.tab === "dataset") loadDataset();
+  try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
+}));
+
+function kpis(t) {
+  const cards = [
+    ["Money spent", usd(t.spent_usd), "API calls only"],
+    ["List-price cost", usd(t.cost_usd), "incl. cache hits; used for metrics"],
+    ["Calls", int(t.calls), `${int(t.api_calls)} to the API`],
+    ["Cache hit rate", pct(t.cache_hit_rate), `${int(t.cache_hits)} free calls`],
+    ["Tokens in / out", `${int(t.input_tokens)} / ${int(t.output_tokens)}`, ""],
+    ["Latency p50 / p90", `${secs(t.p50_latency_s)} / ${secs(t.p90_latency_s)}`, "API calls"],
+  ];
+  $("kpis").innerHTML = cards.map(([k, v, s]) =>
+    `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${s}</div></div>`).join("");
+}
+
+function groupTable(rows, key, label) {
+  if (!rows.length) return `<div class="empty">No calls yet</div>`;
+  const max = Math.max(...rows.map((r) => r.spent_usd), 1e-12);
+  return `<table><tr><th>${label}</th><th class="num">Calls</th><th class="num">Cache hits</th>
+    <th class="num">Tokens in / out</th><th class="num">Spent</th><th class="barcell"></th></tr>` +
+    rows.map((r) => `<tr><td>${esc(r[key])}</td><td class="num">${int(r.calls)}</td>
+      <td class="num">${pct(r.cache_hit_rate)}</td>
+      <td class="num">${int(r.input_tokens)} / ${int(r.output_tokens)}</td>
+      <td class="num">${usd(r.spent_usd)}</td>
+      <td class="barcell"><div class="bar"><i style="width:${(100 * r.spent_usd / max).toFixed(1)}%"></i></div></td></tr>`).join("") +
+    `</table>`;
+}
+
+function timeline(points) {
+  if (points.length < 1) { $("timeline").innerHTML = `<div class="empty">No API calls yet</div>`; return; }
+  const W = 900, H = 200, L = 56, R = 12, T = 10, B = 26;
+  const pts = points.length === 1 ? [{ ...points[0], spent_usd: 0 }, points[0]] : points;
+  const max = Math.max(...pts.map((p) => p.spent_usd)) || 1;
+  const x = (i) => L + (W - L - R) * (i / (pts.length - 1));
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.spent_usd).toFixed(1)}`).join("");
+  const ticks = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}"
+      stroke="var(--line)"/><text x="${L - 6}" y="${y(max * f) + 4}" text-anchor="end">${usd(max * f)}</text>`).join("");
+  $("timeline").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"
+      aria-label="Cumulative money spent: ${usd(max)} over ${points.length} API calls">
+    ${ticks}<path d="${path} L${x(pts.length - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="var(--accent-soft)"/>
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <text x="${L}" y="${H - 6}">first call</text>
+    <text x="${W - R}" y="${H - 6}" text-anchor="end">${points.length} API calls · ${usd(max)}</text></svg>`;
+}
+
+function recent(rows) { $("recent").innerHTML = callTable(rows); bindRows($("recent")); }
+
+function bindRows(el) {
+  el.querySelectorAll("tr.click").forEach((tr) => tr.addEventListener("click", () => openCall(tr.dataset.id)));
+}
+
+const bytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+async function loadStorage() {
+  const s = await (await fetch("/api/storage", { cache: "no-store" })).json();
+  const db = s.database, c = s.cache;
+  const copy = (p) => `<button class="copy" data-copy="${esc(p)}">copy path</button>`;
+  $("storage-where").innerHTML = `
+    <div class="panel where"><h2>Call database</h2>
+      <code class="path">${esc(db.absolute_path)}</code>${copy(db.absolute_path)}
+      <p>One SQLite file. Every model call is a row: the full prompt, the full response, tokens, cost,
+        time taken and whether it came from the cache.</p>
+      <div class="meta"><div>Calls stored<b>${int(db.rows)}</b></div><div>Size on disk<b>${bytes(db.bytes)}</b></div>
+        <div>Runs<b>${db.run_ids.length ? db.run_ids.map(esc).join(", ") : "–"}</b></div></div>
+      <p>Private: in <code class="path">.gitignore</code>, never pushed to GitHub.</p></div>
+    <div class="panel where"><h2>Response cache</h2>
+      <code class="path">${esc(c.absolute_path)}</code>${copy(c.absolute_path)}
+      <p>One JSON file per unique request (prompt + response). When the exact same request is made
+        again, the answer is read from here instead of paying for another API call.</p>
+      <div class="meta"><div>Cached answers<b>${int(c.files)}</b></div><div>Size on disk<b>${bytes(c.bytes)}</b></div></div>
+      <p>Also private and gitignored. Deleting it only means future repeats cost money again.</p></div>`;
+  $("storage-where").querySelectorAll(".copy").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "copied"; } catch (e) { b.textContent = "copy failed"; }
+    setTimeout(() => (b.textContent = "copy path"), 1500);
+  }));
+  $("columns").innerHTML = `<table><tr><th>Field</th><th>Meaning</th></tr>` +
+    s.columns.map((col) => `<tr><td><code class="path">${esc(col.name)}</code></td><td style="white-space:normal">${esc(col.meaning)}</td></tr>`).join("") + `</table>`;
+  const sel = $("run"), current = sel.value;
+  sel.innerHTML = `<option value="">All runs</option>` + db.run_ids.map((r) => `<option ${r === current ? "selected" : ""}>${esc(r)}</option>`).join("");
+  loadCalls();
+}
+
+// ---- Review ------------------------------------------------------------------------------
+let intents = null, rv = { item: null, picking: false, chosen: null, replyOk: null, decided: null, filter: "" };
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Dashboard": "1" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function loadReview() {
+  if (!intents) {
+    const r = await fetch("/api/intents", { cache: "no-store" });
+    intents = r.ok ? (await r.json()).intents : [];
+  }
+  const s = await (await fetch("/api/review", { cache: "no-store" })).json();
+  reviewStats(s.stats);
+  reviewHistory(s.history, s.stats);
+  if (!rv.decided) { rv = { item: s.next, picking: false, chosen: null, replyOk: null, decided: null, filter: "" }; renderCard(); }
+}
+
+function reviewStats(st) {
+  const cards = [
+    ["Waiting for you", int(st.pending), st.pending_agent ? `${int(st.pending_agent)} agent · ${int(st.pending_practice)} practice` : "practice tickets"],
+    ["Reviewed", int(st.reviewed), st.skipped ? `${int(st.skipped)} skipped` : ""],
+    ["You agree with the dataset", st.agreement_rate == null ? "–" : pct(st.agreement_rate), `${int(st.agree)} of ${int(st.reviewed)}`],
+    ["Agent answers", `${int(st.approved)} ✓ · ${int(st.corrected)} ✎`, "approved · corrected"],
+  ];
+  $("rv-kpis").innerHTML = cards.map(([k, v, sub]) =>
+    `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
+}
+
+function renderCard() {
+  const el = $("rv-card"), it = rv.item;
+  if (!it) {
+    el.innerHTML = `<h2>Nothing waiting for review</h2>
+      <p class="sub">Agent tickets arrive here once the agent runs (Day 4 onward). Until then, practise on real customer
+        messages: you pick the intent, then see the dataset's label.</p>
+      <div class="rv-row"><button class="btn primary" id="rv-add">Add 10 practice tickets</button><span class="sub" id="rv-err"></span></div>`;
+    $("rv-add").onclick = async () => {
+      try { await post("/api/review/practice", { n: 10 }); loadReview(); } catch (e) { $("rv-err").textContent = e.message; }
+    };
+    return;
+  }
+  const why = { practice: "practice ticket", low_confidence: "picked because the agent was unsure", random: "picked at random (20% sample)" }[it.selected_reason] || it.selected_reason;
+  const agent = it.source === "agent";
+  let html = `<div class="sub">${esc(it.ticket_id)} · ${esc(it.run_id)} · ${esc(why)}</div>
+    <div class="rv-msg">${esc(it.message)}</div>`;
+  if (agent) {
+    html += `<h2>Agent's answer</h2>` + (it.agent_top3 || []).map((g, i) => `<div class="guess"><span>${i === 0 ? "<b>" : ""}${esc(g.intent)}${i === 0 ? "</b>" : ""}</span>
+        <div class="bar"><i style="width:${(100 * g.score).toFixed(0)}%"></i></div><span class="sub">${pct(g.score)}</span></div>`).join("") +
+      (it.agent_reply ? `<div class="msg assistant" style="margin-top:10px"><div class="who">reply</div><pre>${esc(it.agent_reply)}</pre></div>` : "") +
+      (it.agent_action ? `<div class="sub">Action: <b>${esc(it.agent_action)}</b></div>` : "");
+  }
+  if (rv.decided) {
+    const d = rv.decided, ok = d.agrees_with_dataset;
+    html += `<div class="result ${ok ? "ok" : "no"}">
+      ${ok ? "✓ You agree with the dataset" : "✗ The dataset says something else"}:
+      you said <b>${esc(d.reviewer_intent)}</b>${ok ? "" : `, dataset label is <b>${esc(d.gold_intent)}</b>`}.
+      ${d.agent_was_right == null ? "" : `<br>The agent was ${d.agent_was_right ? "<b>right</b>" : "<b>wrong</b>"} (it said ${esc(d.agent_intent)}).`}
+      ${ok ? "" : `<div class="sub" style="margin-top:4px">Banking77 has some noisy labels, so you may be right. Your answer is kept either way.</div>`}
+      </div><div class="rv-row"><button class="btn primary" id="rv-next">Next ticket →</button></div>`;
+    el.innerHTML = html;
+    $("rv-next").onclick = nextTicket;
+    $("rv-next").focus();
+    return;
+  }
+  if (agent && !rv.picking) {
+    html += `<div class="rv-row"><button class="btn good" id="rv-approve">✓ Agent is right (A)</button>
+      <button class="btn" id="rv-correct">✎ Correct it (C)</button><button class="btn" id="rv-skip">Skip (S)</button></div>`;
+    el.innerHTML = html;
+    $("rv-approve").onclick = () => { rv.chosen = it.agent_intent; rv.picking = true; renderCard(); };
+    $("rv-correct").onclick = () => { rv.picking = true; renderCard(); };
+    $("rv-skip").onclick = skipTicket;
+    return;
+  }
+  html += `<h2 style="margin-top:6px">${agent ? "What's the right intent?" : "What does the customer want?"}</h2>
+    <div class="picker"><input id="rv-filter" placeholder="Type to filter the 77 intents…" value="${esc(rv.filter)}" autocomplete="off">
+    <ul id="rv-list"></ul></div>`;
+  if (agent) html += `<div class="rv-row"><span class="sub">Does the reply follow the bank's policy?</span>
+      <span class="seg">${[["yes", true], ["no", false], ["not sure", null]].map(([l, v]) =>
+        `<button data-v="${v}" class="${rv.replyOk === v ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
+  html += `<textarea class="note" id="rv-note" placeholder="Optional note (why, or anything odd about this ticket)"></textarea>
+    <div class="rv-row"><button class="btn primary" id="rv-save" ${rv.chosen ? "" : "disabled"}>Save${rv.chosen ? ": " + esc(rv.chosen) : ""} (Enter)</button>
+    <button class="btn" id="rv-skip">Skip (S)</button><span class="sub" id="rv-err"></span></div>`;
+  el.innerHTML = html;
+  drawList();
+  const f = $("rv-filter");
+  f.oninput = () => { rv.filter = f.value; drawList(); };
+  f.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); if (rv.chosen) saveReview(); else { const first = filtered()[0]; if (first) choose(first.intent); } }
+  };
+  if (!rv.chosen) f.focus();
+  el.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { rv.replyOk = JSON.parse(b.dataset.v); renderCard(); });
+  $("rv-save").onclick = saveReview;
+  $("rv-skip").onclick = skipTicket;
+}
+
+function filtered() {
+  const q = rv.filter.trim().toLowerCase().replace(/\s+/g, "_");
+  return (intents || []).filter((x) => !q || x.intent.toLowerCase().includes(q) || x.examples.some((e) => e.toLowerCase().includes(rv.filter.trim().toLowerCase())));
+}
+
+function drawList() {
+  const list = $("rv-list");
+  if (!list) return;
+  const rows = filtered();
+  list.innerHTML = rows.length ? rows.map((x) => `<li data-i="${esc(x.intent)}" class="${x.intent === rv.chosen ? "sel" : ""}">
+      <b>${esc(x.intent)}</b>${x.drift ? ' <span class="tag drift">drift</span>' : ""}
+      <div class="ex">e.g. ${esc(x.examples[0] || "")}</div></li>`).join("") : `<li class="sub">No intent matches</li>`;
+  list.querySelectorAll("li[data-i]").forEach((li) => li.onclick = () => choose(li.dataset.i));
+}
+
+function choose(intent) {
+  rv.chosen = intent;
+  const note = $("rv-note")?.value;
+  renderCard();
+  if (note) $("rv-note").value = note;
+  $("rv-save")?.focus();
+}
+
+async function saveReview() {
+  if (!rv.chosen || !rv.item) return;
+  try {
+    const r = await post(`/api/review/${rv.item.id}`, { reviewer_intent: rv.chosen, reply_ok: rv.replyOk, note: $("rv-note")?.value || "" });
+    rv.decided = r.decided;
+    renderCard();
+    const s = await (await fetch("/api/review", { cache: "no-store" })).json();
+    reviewStats(s.stats); reviewHistory(s.history, s.stats);
+  } catch (e) { $("rv-err").textContent = e.message; }
+}
+
+async function skipTicket() {
+  if (!rv.item) return;
+  await post(`/api/review/${rv.item.id}/skip`, {});
+  nextTicket();
+}
+
+function nextTicket() { rv.decided = null; loadReview(); }
+
+function reviewHistory(rows, st) {
+  $("rv-confusions").innerHTML = st.top_disagreements.length
+    ? `<table><tr><th>You said</th><th>Dataset says</th><th class="num">Times</th></tr>` +
+      st.top_disagreements.map((c) => `<tr><td>${esc(c.reviewer_intent)}</td><td>${esc(c.gold_intent)}</td><td class="num">${c.n}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">No disagreements yet</div>`;
+  $("rv-history").innerHTML = rows.length
+    ? `<table><tr><th>When</th><th>Ticket</th><th>Message</th><th>You said</th><th>Dataset</th><th>Agent</th><th>Note</th></tr>` +
+      rows.map((d) => `<tr><td>${when(d.reviewed_ts)}</td><td>${esc(d.ticket_id)}</td><td class="preview" title="${esc(d.message)}">${esc(d.message)}</td>
+        <td>${esc(d.reviewer_intent)} ${d.agrees_with_dataset ? '<span class="tag hit">agree</span>' : '<span class="tag drift">differs</span>'}</td>
+        <td>${esc(d.gold_intent)}</td><td>${d.agent_intent ? esc(d.agent_intent) + (d.agent_was_right ? " ✓" : " ✗") : "–"}</td>
+        <td class="preview" title="${esc(d.note)}">${esc(d.note || "")}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">You haven't reviewed anything yet</div>`;
+}
+
+document.addEventListener("keydown", (e) => {
+  if ($("tab-review").classList.contains("hidden") || ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (rv.decided && (k === "enter" || k === "n")) { e.preventDefault(); nextTicket(); }
+  else if (rv.item && !rv.decided && rv.item.source === "agent" && !rv.picking && k === "a") $("rv-approve")?.click();
+  else if (rv.item && !rv.decided && rv.item.source === "agent" && !rv.picking && k === "c") $("rv-correct")?.click();
+  else if (rv.item && !rv.decided && k === "s") skipTicket();
+  else if (rv.item && !rv.decided && rv.chosen && k === "enter") { e.preventDefault(); saveReview(); }
+});
+
+let dsLoaded = false, dsOffset = 0, dsTimer;
+
+async function loadDataset() {
+  if (dsLoaded) return;
+  const d = await (await fetch("/api/dataset", { cache: "no-store" })).json();
+  const note = $("ds-note");
+  note.style.display = d.reason ? "" : "none";
+  note.innerHTML = d.reason ? `<div class="sub">${esc(d.reason)}</div>` : "";
+  if (!d.ready) return;
+  dsLoaded = true;
+  const s = d.sizes;
+  const cards = [
+    ["Stream", int(s.stream), `${s.weeks} weeks × ${int(s.stream / s.weeks)} tickets`],
+    ["Dev", int(s.dev), "prompt work + tuning; never learned from"],
+    ["Canary", int(s.canary), "fixed dev subset for the learning gate"],
+    ["Eval", int(s.eval_full), `${int(s.eval_weekly)} scored every week; never seen by any loop`],
+    ["Intents", d.n_intents ?? "–", `${d.drift_intents.length} arrive late (drift)`],
+  ];
+  $("ds-kpis").innerHTML = cards.map(([k, v, sub]) =>
+    `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
+
+  $("ds-drift-when").textContent = `· missing from weeks 1–${d.drift_week - 1}, they appear from week ${d.drift_week}, like a new product launch. Policy docs v2 take effect in week ${d.policy_v2_week}.`;
+  $("ds-drift").innerHTML = `<div class="chips">${d.drift_intents.map((n) =>
+    `<button class="chip drift" data-intent="${esc(n)}">${esc(n)}</button>`).join("")}</div>`;
+  $("ds-drift").querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => browseIntent(c.dataset.intent)));
+
+  if (d.weeks) weekChart(d);
+  if (d.intents) heatmap(d);
+
+  $("ds-split").innerHTML = d.splits.map((x) => `<option value="${x.key}">${esc(x.label)}</option>`).join("");
+  if (d.intents) $("ds-intent").innerHTML = `<option value="">All intents</option>` +
+    d.intents.map((x) => `<option value="${esc(x.intent)}">${esc(x.intent)}${x.drift ? " (drift)" : ""}</option>`).join("");
+  loadTickets();
+}
+
+function weekChart(d) {
+  const W = 900, H = 220, L = 44, R = 12, T = 12, B = 34, n = d.weeks.length;
+  const max = Math.max(...d.weeks.map((w) => w.tickets));
+  const bw = (W - L - R) / n, y = (v) => T + (H - T - B) * (1 - v / max);
+  const bars = d.weeks.map((w, i) => {
+    const x = L + i * bw + bw * 0.15, wd = bw * 0.7, reg = w.tickets - w.drift_tickets;
+    return `<rect x="${x}" y="${y(reg)}" width="${wd}" height="${y(0) - y(reg)}" fill="var(--accent)" rx="2"><title>Week ${w.week}: ${reg} regular tickets</title></rect>
+      ${w.drift_tickets ? `<rect x="${x}" y="${y(w.tickets)}" width="${wd}" height="${y(reg) - y(w.tickets)}" fill="var(--warn)" rx="2"><title>Week ${w.week}: ${w.drift_tickets} drift tickets</title></rect>
+        <text x="${x + wd / 2}" y="${y(w.tickets) - 4}" text-anchor="middle">${w.drift_tickets} new</text>` : ""}
+      <text x="${x + wd / 2}" y="${H - 18}" text-anchor="middle">Week ${w.week}</text>
+      <text x="${x + wd / 2}" y="${H - 5}" text-anchor="middle">${w.intents} intents</text>`;
+  }).join("");
+  const mark = (week, label) => { const x = L + (week - 1) * bw; return `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="${x + 4}" y="${T + 10}">${label}</text>`; };
+  $("ds-weeks").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tickets per week, with drift tickets from week ${d.drift_week}">
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+    <text x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">0</text>
+    ${bars}${mark(d.drift_week, "new intents")}${d.policy_v2_week !== d.drift_week ? mark(d.policy_v2_week, "policy v2") : ""}</svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>regular intents</span><span><i style="background:var(--warn)"></i>drift intents (new from week ${d.drift_week})</span></div>`;
+}
+
+function heatmap(d) {
+  const cols = d.intent_columns.map((c) => c.startsWith("week") ? "W" + c.slice(4) : c === "dev" ? "Dev" : "Eval");
+  const maxes = d.intent_columns.map((_, j) => Math.max(...d.intents.map((r) => r.counts[j]), 1));
+  $("ds-heat").innerHTML = `<table class="heat"><tr><th>Intent</th>${cols.map((c) => `<th class="c">${c}</th>`).join("")}</tr>` +
+    d.intents.map((r) => `<tr class="${r.drift ? "drift" : ""}"><td class="n" data-intent="${esc(r.intent)}">${esc(r.intent)}${r.drift ? ' <span class="tag drift">drift</span>' : ""}</td>` +
+      r.counts.map((v, j) => `<td class="c" style="background: color-mix(in srgb, var(--accent) ${Math.round(70 * v / maxes[j])}%, transparent)">${v || "·"}</td>`).join("") + `</tr>`).join("") +
+    `</table>`;
+  $("ds-heat").querySelectorAll("td.n").forEach((td) => td.addEventListener("click", () => browseIntent(td.dataset.intent)));
+}
+
+function browseIntent(intent) {
+  $("ds-intent").value = intent;
+  dsOffset = 0;
+  loadTickets();
+  $("ds-tickets").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function loadTickets() {
+  const p = new URLSearchParams({ split: $("ds-split").value || "week1", intent: $("ds-intent").value, q: $("ds-q").value, offset: dsOffset, limit: PAGE });
+  const r = await (await fetch(`/api/tickets?${p}`, { cache: "no-store" })).json();
+  $("ds-tickets").innerHTML = !r.rows?.length ? `<div class="empty">No tickets match</div>` :
+    `<table><tr><th>Ticket</th><th>Customer message</th><th>True intent</th></tr>` +
+    r.rows.map((t) => `<tr><td>${esc(t.id)}</td><td class="wrap">${esc(t.text)}</td>
+      <td>${esc(t.intent)}${t.drift ? ' <span class="tag drift">drift</span>' : ""}</td></tr>`).join("") + `</table>`;
+  $("ds-count").textContent = `${int(r.total)} ticket${r.total === 1 ? "" : "s"}`;
+  const last = Math.min(r.offset + r.rows.length, r.total);
+  $("ds-page").textContent = r.total ? `${r.offset + 1}–${last} of ${int(r.total)}` : "";
+  $("ds-prev").disabled = r.offset === 0;
+  $("ds-next").disabled = last >= r.total;
+}
+$("ds-split").addEventListener("change", () => { dsOffset = 0; loadTickets(); });
+$("ds-intent").addEventListener("change", () => { dsOffset = 0; loadTickets(); });
+$("ds-q").addEventListener("input", () => { clearTimeout(dsTimer); dsTimer = setTimeout(() => { dsOffset = 0; loadTickets(); }, 250); });
+$("ds-prev").addEventListener("click", () => { dsOffset = Math.max(0, dsOffset - PAGE); loadTickets(); });
+$("ds-next").addEventListener("click", () => { dsOffset += PAGE; loadTickets(); });
+
+const PAGE = 50;
+let offset = 0, searchTimer;
+
+async function loadCalls() {
+  const params = new URLSearchParams({ q: $("q").value, run: $("run").value, offset, limit: PAGE });
+  const r = await (await fetch(`/api/calls?${params}`, { cache: "no-store" })).json();
+  $("all-calls").innerHTML = callTable(r.rows, "No calls match");
+  bindRows($("all-calls"));
+  $("count").textContent = `${int(r.total)} call${r.total === 1 ? "" : "s"}`;
+  const last = Math.min(r.offset + r.rows.length, r.total);
+  $("page").textContent = r.total ? `${r.offset + 1}–${last} of ${int(r.total)}` : "";
+  $("prev").disabled = r.offset === 0;
+  $("next").disabled = last >= r.total;
+}
+$("q").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { offset = 0; loadCalls(); }, 250); });
+$("run").addEventListener("change", () => { offset = 0; loadCalls(); });
+$("prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); loadCalls(); });
+$("next").addEventListener("click", () => { offset += PAGE; loadCalls(); });
+
+function callTable(rows, emptyText = "No calls yet") {
+  if (!rows.length) return `<div class="empty">${emptyText}</div>`;
+  return `<table><tr><th>When</th><th>Run</th><th>Role</th><th>Question</th><th>Answer</th>
+    <th class="num">In / out</th><th class="num">Cost</th><th class="num">Latency</th><th>Source</th></tr>` +
+    rows.map((c) => `<tr class="click" data-id="${c.id}"><td>${when(c.ts)}</td><td>${esc(c.run_id)}</td>
+      <td>${esc(c.role)}</td><td class="preview" title="${esc(c.prompt_preview)}">${esc(c.prompt_preview)}</td>
+      <td class="preview" title="${esc(c.reply_preview)}">${esc(c.reply_preview)}</td>
+      <td class="num">${int(c.input_tokens)} / ${int(c.output_tokens)}</td>
+      <td class="num">${usd(c.cost_usd)}</td><td class="num">${secs(c.latency_s)}</td>
+      <td>${c.cached ? '<span class="tag hit">cache</span>' : '<span class="tag api">API</span>'}</td></tr>`).join("") +
+    `</table>`;
+}
+
+const blockText = (content) => typeof content === "string" ? content
+  : (content || []).map((b) => b.text ?? (b.type === "thinking" ? "" : JSON.stringify(b))).join("\n");
+
+async function openCall(id) {
+  const d = await (await fetch(`/api/call/${id}`, { cache: "no-store" })).json();
+  const req = d.request || {}, res = d.response || {};
+  const system = req.system ? `<div class="msg"><div class="who">system</div><pre>${esc(blockText(req.system))}</pre></div>` : "";
+  const msgs = (req.messages || []).map((m) => `<div class="msg ${m.role}"><div class="who">${esc(m.role)}</div>
+    <pre>${esc(blockText(m.content))}</pre></div>`).join("");
+  const thinking = (res.content || []).filter((b) => b.type === "thinking" && b.thinking).map((b) => b.thinking).join("\n");
+  const reply = (res.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  $("drawer").innerHTML = `<button class="close" id="close">Close</button>
+    <h2>Call #${d.id} · ${esc(d.run_id)} · ${esc(d.role)}</h2>
+    <div class="sub">${when(d.ts)} · ${esc(d.model)}${d.model !== d.requested_model ? ` (asked for ${esc(d.requested_model)})` : ""}
+      · ${d.cached ? "answered from the local cache" : "sent to the API"}</div>
+    <div class="meta">
+      <div>Tokens in<b>${int(d.input_tokens)}</b></div><div>Tokens out<b>${int(d.output_tokens)}</b></div>
+      <div>Cost<b>${usd(d.cost_usd)}</b></div><div>Latency<b>${secs(d.latency_s)}</b></div>
+      <div>Stop reason<b>${esc(d.stop_reason)}</b></div>
+      <div>Settings<b>max ${int(req.max_tokens)}${req.output_config?.effort ? " · effort " + esc(req.output_config.effort) : ""}</b></div>
+    </div>
+    <h2>What we sent</h2>${system}${msgs || '<div class="empty">Request not recorded for this call</div>'}
+    <h2 style="margin-top:16px">What came back</h2>
+    ${thinking ? `<div class="msg"><div class="who">thinking</div><pre>${esc(thinking)}</pre></div>` : ""}
+    <div class="msg assistant"><div class="who">assistant</div><pre>${esc(reply)}</pre></div>
+    <details><summary>Raw request and response JSON</summary><pre>${esc(JSON.stringify({ request: req, response: res }, null, 2))}</pre></details>`;
+  $("drawer").classList.remove("hidden");
+  $("close").onclick = () => $("drawer").classList.add("hidden");
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("drawer").classList.add("hidden"); });
+
+function plan(p) {
+  const share = p.items_total ? p.items_done / p.items_total : 0;
+  $("overall-bar").style.width = (100 * share).toFixed(1) + "%";
+  $("overall-text").textContent = `${p.items_done} of ${p.items_total} checklist items done` +
+    (p.current_day ? ` · next up: Day ${p.current_day}` : " · all done");
+  $("where").textContent = p.current_day ? `Working on Day ${p.current_day} of 28` : "All 28 days complete";
+  $("phases").innerHTML = p.phases.map((ph) => `<div class="phase">
+    <div class="phase-head"><h2 style="margin:0">Phase ${ph.number}: ${esc(ph.name)}</h2>
+      <span class="sub">days ${esc(ph.days)} · ${ph.items_done}/${ph.items_total}</span></div>
+    <div class="days">${ph.day_list.map((d) => `<div class="day ${d.complete ? "done" : ""} ${d.number === p.current_day ? "now" : ""}">
+      <div class="t">Day ${d.number}: ${esc(d.title)}</div>
+      <ul>${d.items.map((i) => `<li class="${i.done ? "x" : ""}">${i.done ? "✓ " : ""}${esc(i.text)}</li>`).join("")}</ul>
+      ${d.done_when ? `<div class="dw"><b>Done when:</b> ${esc(d.done_when)}</div>` : ""}</div>`).join("")}</div></div>`).join("");
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch("/api/state", { cache: "no-store" })).json();
+    kpis(s.costs.totals);
+    timeline(s.costs.timeline);
+    $("by-model").innerHTML = groupTable(s.costs.by_model, "model", "Model");
+    $("by-role").innerHTML = groupTable(s.costs.by_role, "role", "Role");
+    $("by-run").innerHTML = groupTable(s.costs.by_run, "run_id", "Run");
+    recent(s.costs.recent);
+    plan(s.plan);
+    $("updated").textContent = "Updated " + new Date().toLocaleTimeString() + " · refreshes every 5s";
+  } catch (e) {
+    $("updated").textContent = "Can't reach the dashboard server. Is `make ui` running?";
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+try { const t = localStorage.getItem("tab"); if (t) document.querySelector(`nav button[data-tab="${t}"]`)?.click(); } catch (e) {}
+</script>
+</body>
+</html>

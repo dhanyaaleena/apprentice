@@ -1,6 +1,6 @@
 """Day 1 check: a test call logs tokens and cost, and repeating it hits the cache.
 
-    make smoke
+make smoke
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ PROMPT = (
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    client = LLMClient.from_config(ledger_path="runs/smoke/calls.jsonl")
+    client = LLMClient.from_config(run_id="smoke")
 
     first = client.complete(PROMPT, role="agent", max_tokens=1024, effort="low")
     second = client.complete(PROMPT, role="agent", max_tokens=1024, effort="low")

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -11,6 +10,7 @@ import pytest
 
 from llm.client import CostLedger, LLMClient, ResponseCache, Usage, request_hash
 from llm.config import ModelPrice, ModelsConfig, load_models_config
+from llm.store import CallStore
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -178,15 +178,36 @@ def test_role_or_model_but_not_both(client: LLMClient):
         client.complete("hi", role="nope")
 
 
-def test_ledger_appends_one_jsonl_line_per_call(tmp_path: Path):
+def test_every_call_is_stored_with_its_question_and_answer(tmp_path: Path):
     config = make_config(tmp_path)
-    ledger = CostLedger(path=tmp_path / "calls.jsonl")
+    store = CallStore(tmp_path / "calls.db")
+    ledger = CostLedger(store=store, run_id="r1")
     client = LLMClient(config, sdk=FakeSDK(), cache=ResponseCache(config.cache_dir), ledger=ledger)
-    client.complete("hi", role="agent")
-    client.complete("hi", role="agent")
-    lines = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
-    assert [x["cached"] for x in lines] == [False, True]
-    assert all(x["role"] == "agent" and x["cost_usd"] > 0 for x in lines)
+    client.complete("where is my card?", role="agent", system="be brief")
+    client.complete("where is my card?", role="agent", system="be brief")
+
+    rows = store.recent()
+    assert [r["cached"] for r in rows] == [1, 0]  # newest first
+    assert all(r["run_id"] == "r1" and r["role"] == "agent" for r in rows)
+    assert rows[0]["prompt_preview"] == "where is my card?"
+    assert rows[0]["reply_preview"] == "card_arrival"
+
+    detail = store.detail(rows[1]["id"])
+    assert detail["request"]["system"] == "be brief"
+    assert detail["request"]["messages"][0]["content"] == "where is my card?"
+    assert detail["response"]["content"][-1]["text"] == "card_arrival"
+
+
+def test_cache_entry_keeps_the_request(tmp_path: Path):
+    config = make_config(tmp_path)
+    cache = ResponseCache(config.cache_dir)
+    r = LLMClient(config, sdk=FakeSDK(), cache=cache).complete("hi", role="agent")
+    assert cache.get(r.request_hash)["request"]["messages"] == [{"role": "user", "content": "hi"}]
+
+
+def test_long_prompts_are_shortened_in_the_preview(client: LLMClient):
+    r = client.complete("x" * 1000, role="agent")
+    assert len(r.trace_fields()["prompt_preview"]) == 200
 
 
 def test_repo_models_config_is_valid():

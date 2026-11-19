@@ -1,24 +1,44 @@
-.PHONY: setup lint fmt test smoke simulate eval train rollback report
+.PHONY: setup lint fmt test smoke ui data splits review-seed simulate eval train rollback report
+
+# Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
+-include .env
+export
+
+# Use uv from PATH, or the pip --user install if PATH doesn't have it.
+UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/Library/Python/3.12/bin/uv)
 
 ARM ?= frozen
 V ?=
 
 setup:  ## install dependencies into .venv
-	uv sync
+	$(UV) sync
 
 lint:
-	uv run ruff check .
-	uv run ruff format --check .
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
 
 fmt:
-	uv run ruff format .
-	uv run ruff check --fix .
+	$(UV) run ruff format .
+	$(UV) run ruff check --fix .
 
 test:  ## unit tests; never call a model API
-	uv run pytest
+	$(UV) run pytest
 
 smoke:  ## Day 1 check: one real API call, then the same call again from the cache
-	uv run python -m llm.smoke
+	$(UV) run python -m llm.smoke
+
+data:  ## Day 2: download Banking77 (checksum-pinned) into data/raw/
+	$(UV) run python -c "from sim.banking77 import download; download()"
+
+splits:  ## Day 2: build data/splits/splits.json and check it against PLAN.md
+	$(UV) run python -m sim.splits
+
+N ?= 20
+review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20
+	$(UV) run python -m review.practice --n $(N)
+
+ui:  ## local dashboard: costs from runs/, progress from PLAN.md
+	$(UV) run python -m ui.server
 
 simulate:  ## Day 7
 	@echo "simulate: not implemented yet (PLAN.md Day 7)"; exit 1

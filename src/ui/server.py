@@ -1,0 +1,149 @@
+"""Local dashboard: `make ui`, then open http://localhost:8765.
+
+Standard library only. Serves one page and one JSON endpoint (/api/state) that the page polls,
+so the numbers update while a run is writing its files. Binds to 127.0.0.1 only.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from ui import review_api
+from ui.data import call_detail, dashboard_state, search_calls, storage_info
+from ui.dataset import browse_tickets, dataset_overview
+
+ROOT = Path.cwd()
+INDEX = Path(__file__).with_name("index.html")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 (http.server's naming)
+        url = urlsplit(self.path)
+        path, qs = url.path, parse_qs(url.query)
+
+        def arg(name: str, default: str = "") -> str:
+            return qs.get(name, [default])[0]
+
+        if path == "/":
+            self._send(200, "text/html; charset=utf-8", INDEX.read_bytes())
+        elif path == "/api/state":
+            self._json(dashboard_state(ROOT))
+        elif path == "/api/storage":
+            self._json(storage_info(ROOT))
+        elif path == "/api/dataset":
+            self._json(dataset_overview(ROOT))
+        elif path == "/api/tickets":
+            offset, limit = arg("offset", "0"), arg("limit", "50")
+            if not (offset.isdigit() and limit.isdigit()):
+                self._send(400, "application/json", b'{"error": "offset and limit are numbers"}')
+                return
+            try:
+                result = browse_tickets(
+                    ROOT,
+                    split=arg("split", "week1"),
+                    intent=arg("intent"),
+                    query=arg("q"),
+                    offset=int(offset),
+                    limit=int(limit),
+                )
+            except ValueError as e:
+                self._send(400, "application/json", json.dumps({"error": str(e)}).encode())
+                return
+            self._json(result)
+        elif path == "/api/calls":
+            offset, limit = arg("offset", "0"), arg("limit", "50")
+            if not (offset.isdigit() and limit.isdigit()):
+                self._send(400, "application/json", b'{"error": "offset and limit are numbers"}')
+                return
+            self._json(
+                search_calls(
+                    ROOT / "runs" / "calls.db",
+                    query=arg("q"),
+                    run_id=arg("run"),
+                    offset=int(offset),
+                    limit=int(limit),
+                )
+            )
+        elif path == "/api/review":
+            self._reply(*review_api.get_state(ROOT))
+        elif path == "/api/intents":
+            self._reply(*review_api.get_intents(ROOT))
+        elif path.startswith("/api/call/") and path.removeprefix("/api/call/").isdigit():
+            detail = call_detail(ROOT / "runs" / "calls.db", int(path.removeprefix("/api/call/")))
+            if detail is None:
+                self._send(404, "application/json", b'{"error": "no such call"}')
+            else:
+                self._send(200, "application/json", json.dumps(detail).encode())
+        else:
+            self._send(404, "text/plain", b"not found")
+
+    def do_POST(self) -> None:  # noqa: N802 (http.server's naming)
+        # Writes need a custom header and a JSON body. A browser won't send a custom header to
+        # this server from another site without a CORS preflight, which this server never allows,
+        # so only the dashboard page itself can write.
+        if self.headers.get("X-Dashboard") != "1" or not (
+            self.headers.get("Content-Type", "").startswith("application/json")
+        ):
+            self._send(403, "application/json", b'{"error": "writes only from the dashboard"}')
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 100_000:
+            self._send(413, "application/json", b'{"error": "body too large"}')
+            return
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            self._send(400, "application/json", b'{"error": "body is not JSON"}')
+            return
+        if not isinstance(body, dict):
+            self._send(400, "application/json", b'{"error": "body must be a JSON object"}')
+            return
+
+        parts = urlsplit(self.path).path.strip("/").split("/")
+        if parts == ["api", "review", "practice"]:
+            self._reply(*review_api.post_practice(ROOT, body))
+        elif len(parts) == 3 and parts[:2] == ["api", "review"] and parts[2].isdigit():
+            self._reply(*review_api.post_submit(ROOT, int(parts[2]), body))
+        elif (
+            len(parts) == 4
+            and parts[:2] == ["api", "review"]
+            and parts[2].isdigit()
+            and parts[3] == "skip"
+        ):
+            self._reply(*review_api.post_skip(ROOT, int(parts[2])))
+        else:
+            self._send(404, "application/json", b'{"error": "not found"}')
+
+    def _reply(self, status: int, data: object) -> None:
+        self._send(status, "application/json", json.dumps(data).encode())
+
+    def _json(self, data: object) -> None:
+        self._send(200, "application/json", json.dumps(data).encode())
+
+    def _send(self, status: int, content_type: str, body: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args: object) -> None:  # keep the terminal quiet while polling
+        pass
+
+
+def main() -> None:
+    port = int(os.environ.get("UI_PORT", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"Dashboard: http://localhost:{port}  (Ctrl+C to stop)")
+    with contextlib.suppress(KeyboardInterrupt):
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
