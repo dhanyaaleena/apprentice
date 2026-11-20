@@ -89,6 +89,7 @@
   td.preview { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-soft); }
   .barcell { width: 28%; }
+  #ag-confusions td, #rv-confusions td { white-space: normal; word-break: break-word; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .bar > i { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
 
@@ -254,7 +255,8 @@
       <div class="status" id="updated"><span class="dot"></span><span id="updated-text">Connecting…</span></div>
     </div>
     <nav class="tabs" aria-label="Sections">
-      <button data-tab="costs" class="on">Costs</button>
+      <button data-tab="agent" class="on">Agent</button>
+      <button data-tab="costs">Costs</button>
       <button data-tab="review">Review</button>
       <button data-tab="dataset">Dataset</button>
       <button data-tab="policies">Policies</button>
@@ -264,7 +266,34 @@
   </div>
 </header>
 
-<main id="tab-costs">
+<main id="tab-agent">
+  <div class="page-head"><h2>Agent</h2>
+    <p>Every ticket the agent has handled: the customer's message, the correct intent, the agent's top 3 guesses
+      with confidence, and what it cost. Click a ticket to see the full trace and the exact model call.</p></div>
+  <section class="panel" id="ag-empty" style="display:none"></section>
+  <div class="filters" id="ag-runbar"><span class="sub">Run</span><select id="ag-run" aria-label="Run"></select>
+    <span class="sub" id="ag-runmeta"></span></div>
+  <section class="kpis" id="ag-kpis"></section>
+  <section class="two">
+    <div class="panel"><h2>Most common mistakes<span class="sub">True intent → what the agent guessed. Click to see those tickets.</span></h2>
+      <div class="scroll" id="ag-confusions"></div></div>
+    <div class="panel"><h2>Confidence vs accuracy<span class="sub">When the agent says it's this sure, how often is it right? Day 6 calibrates these.</span></h2>
+      <div class="scroll" id="ag-buckets"></div></div>
+  </section>
+  <section class="panel">
+    <h2>Tickets</h2>
+    <div class="filters">
+      <span class="seg" id="ag-outcome" role="group" aria-label="Outcome"><button data-o="" class="on">All</button><button data-o="right">Right</button><button data-o="wrong">Wrong</button></span>
+      <select id="ag-intent" aria-label="Intent"><option value="">All intents</option></select>
+      <input id="ag-q" type="search" placeholder="Search messages…" aria-label="Search tickets">
+      <span class="sub" id="ag-count"></span>
+    </div>
+    <div class="scroll" id="ag-tickets"></div>
+    <div class="pager"><button id="ag-prev">← Previous</button><span class="sub" id="ag-page"></span><button id="ag-next">Next →</button></div>
+  </section>
+</main>
+
+<main id="tab-costs" class="hidden">
   <div class="page-head"><h2>Costs</h2><p>Every call to a model, what it cost and how long it took. Cache hits are free; their list price still counts toward experiment metrics.</p></div>
   <section class="kpis" id="kpis"></section>
   <section class="panel">
@@ -397,8 +426,9 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["agent", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
+  if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "review") loadReview();
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
@@ -842,6 +872,100 @@ $("ds-next").addEventListener("click", () => { dsOffset += PAGE; loadTickets(); 
 const PAGE = 50;
 let offset = 0, searchTimer;
 
+// ---- Agent -------------------------------------------------------------------------------
+let ag = { run: "", outcome: "", offset: 0, timer: null, loaded: false };
+
+async function loadAgent() {
+  const d = await (await fetch(`/api/agent?run=${encodeURIComponent(ag.run)}`, { cache: "no-store" })).json();
+  const empty = !d.run;
+  $("ag-empty").style.display = empty ? "" : "none";
+  for (const id of ["ag-runbar", "ag-kpis"]) $(id).style.display = empty ? "none" : "";
+  document.querySelectorAll("#tab-agent > section:not(#ag-empty):not(.kpis)").forEach((s) => s.style.display = empty ? "none" : "");
+  if (empty) { $("ag-empty").innerHTML = `<h2>No agent runs yet</h2><p class="sub">Run <code>make classify-dev</code> to classify the 200 dev tickets.</p>`; return; }
+  const r = d.run;
+  ag.run = r.run_id;
+  $("ag-run").innerHTML = d.runs.map((x) => `<option value="${esc(x.run_id)}" ${x.run_id === r.run_id ? "selected" : ""}>${esc(x.run_id)}</option>`).join("");
+  $("ag-runmeta").textContent = `${esc(r.model || "")} · prompt ${r.prompt_version || "–"} · ${when(r.finished)}`;
+  const cards = [
+    ["Accuracy", pct(r.accuracy), `first guess right on ${int(Math.round(r.accuracy * r.tickets))} of ${int(r.tickets)}`],
+    ["Right answer in top 3", pct(r.top3_accuracy), "a reviewer could pick it from the shortlist"],
+    ["Cost per 1,000 tickets", r.cost_per_1000 == null ? "–" : "$" + r.cost_per_1000.toFixed(2), `${usd(r.spent_usd)} actually spent`],
+    ["Latency p50 / p90", `${secs(r.p50_latency_s)} / ${secs(r.p90_latency_s)}`, "per ticket"],
+    ["Errors", int(r.errors), r.errors ? "tickets the agent couldn't answer" : "every ticket answered"],
+  ];
+  $("ag-kpis").innerHTML = cards.map(([k, v, sub]) =>
+    `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
+  $("ag-confusions").innerHTML = d.confusions.length
+    ? `<table><tr><th>True intent</th><th>Agent guessed</th><th class="num">Times</th></tr>` +
+      d.confusions.map((c) => `<tr class="click" data-i="${esc(c.gold_intent)}"><td>${esc(c.gold_intent)}</td><td>${esc(c.top_intent)}</td><td class="num">${c.n}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">No mistakes in this run</div>`;
+  $("ag-confusions").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
+    $("ag-intent").value = tr.dataset.i; setOutcome("wrong"); ag.offset = 0; loadTraces();
+    $("ag-tickets").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("ag-buckets").innerHTML = `<table><tr><th>Agent's confidence</th><th class="num">Tickets</th><th class="num">Actually right</th><th class="barcell"></th></tr>` +
+    d.buckets.map((b) => `<tr><td>${b.bucket.replace("-", " – ")}</td><td class="num">${int(b.tickets)}</td><td class="num">${pct(b.accuracy)}</td>
+      <td class="barcell"><div class="bar"><i style="width:${(100 * b.accuracy).toFixed(0)}%"></i></div></td></tr>`).join("") + `</table>`;
+  const cur = $("ag-intent").value;
+  $("ag-intent").innerHTML = `<option value="">All intents</option>` + d.intents.map((i) => `<option ${i === cur ? "selected" : ""}>${esc(i)}</option>`).join("");
+  ag.loaded = true;
+  loadTraces();
+}
+
+function setOutcome(o) {
+  ag.outcome = o;
+  $("ag-outcome").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.o === o));
+}
+
+async function loadTraces() {
+  const p = new URLSearchParams({ run: ag.run, outcome: ag.outcome, intent: $("ag-intent").value, q: $("ag-q").value, offset: ag.offset, limit: PAGE });
+  const r = await (await fetch(`/api/traces?${p}`, { cache: "no-store" })).json();
+  $("ag-tickets").innerHTML = !r.rows.length ? `<div class="empty">No tickets match</div>` :
+    `<table><tr><th></th><th>Customer message</th><th>True intent</th><th>Agent's first guess</th><th class="num">Confidence</th></tr>` +
+    r.rows.map((t) => `<tr class="click" data-id="${t.id}">
+      <td>${t.error ? '<span class="tag drift">error</span>' : t.correct ? '<span class="tag hit">✓</span>' : '<span class="tag drift">✗</span>'}</td>
+      <td class="preview" title="${esc(t.message)}">${esc(t.message)}</td><td>${esc(t.gold_intent)}</td>
+      <td>${t.correct ? esc(t.top_intent) : `<b>${esc(t.top_intent)}</b>`}</td><td class="num">${t.error ? "–" : pct(t.top_score)}</td></tr>`).join("") + `</table>`;
+  $("ag-tickets").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => openTrace(tr.dataset.id));
+  $("ag-count").textContent = plural(r.total, "ticket");
+  const last = Math.min(r.offset + r.rows.length, r.total);
+  $("ag-page").textContent = r.total ? `${r.offset + 1}–${last} of ${int(r.total)}` : "";
+  $("ag-prev").disabled = r.offset === 0;
+  $("ag-next").disabled = last >= r.total;
+}
+
+async function openTrace(id) {
+  const t = await (await fetch(`/api/trace/${id}`, { cache: "no-store" })).json();
+  const guesses = t.guesses.map((g, i) => `<div class="guess"><span>${g.intent === t.gold_intent ? "✓ " : ""}${i === 0 ? "<b>" : ""}${esc(g.intent)}${i === 0 ? "</b>" : ""}</span>
+    <div class="bar"><i style="width:${(100 * g.score).toFixed(0)}%;${g.intent === t.gold_intent ? "background:var(--good)" : ""}"></i></div><span class="sub">${pct(g.score)}</span></div>`).join("");
+  $("drawer").innerHTML = `<button class="close" id="close">Close</button>
+    <h2>Ticket <code>${esc(t.ticket_id)}</code></h2>
+    <div class="sub">${esc(t.run_id)} · ${esc(t.split)} · prompt ${esc(t.prompt_version || "–")} · ${when(t.ts)}</div>
+    <div class="rv-msg" style="margin-top:14px">${esc(t.message)}</div>
+    <div class="result ${t.correct ? "ok" : "no"}" style="margin:0 0 16px">${t.error ? `Error: ${esc(t.error)}` :
+      t.correct ? `✓ Right: the agent's first guess matches the true intent <b>${esc(t.gold_intent)}</b>.`
+      : `✗ Wrong: the true intent is <b>${esc(t.gold_intent)}</b>${t.in_top3 ? ", which was in its top 3" : ", which wasn't in its top 3"}.`}</div>
+    <h2>Agent's top 3 guesses</h2>${guesses || '<div class="empty">No guesses</div>'}
+    <div class="meta">
+      <div>Model<b>${esc(t.model || "–")}</b></div><div>Tokens in / out<b>${int(t.input_tokens)} / ${int(t.output_tokens)}</b></div>
+      <div>Cost<b>${usd(t.cost_usd)}</b></div><div>Latency<b>${secs(t.latency_s)}</b></div>
+      <div>Source<b>${t.cached ? "cache" : "API"}</b></div>
+    </div>
+    ${t.call_ids.length ? `<button class="btn" id="open-call">Open the model call (#${t.call_ids[0]}) →</button>` : ""}`;
+  $("drawer").classList.remove("hidden");
+  $("close").onclick = () => $("drawer").classList.add("hidden");
+  if (t.call_ids.length) $("open-call").onclick = () => openCall(t.call_ids[0]);
+}
+
+$("ag-run").addEventListener("change", () => { ag.run = $("ag-run").value; ag.offset = 0; loadAgent(); });
+$("ag-outcome").querySelectorAll("button").forEach((b) => b.onclick = () => { setOutcome(b.dataset.o); ag.offset = 0; loadTraces(); });
+$("ag-intent").addEventListener("change", () => { ag.offset = 0; loadTraces(); });
+$("ag-q").addEventListener("input", () => { clearTimeout(ag.timer); ag.timer = setTimeout(() => { ag.offset = 0; loadTraces(); }, 250); });
+$("ag-prev").addEventListener("click", () => { ag.offset = Math.max(0, ag.offset - PAGE); loadTraces(); });
+$("ag-next").addEventListener("click", () => { ag.offset += PAGE; loadTraces(); });
+
+
+
 async function loadCalls() {
   const params = new URLSearchParams({ q: $("q").value, run: $("run").value, offset, limit: PAGE });
   const r = await (await fetch(`/api/calls?${params}`, { cache: "no-store" })).json();
@@ -939,7 +1063,7 @@ setInterval(refresh, 5000);
 {
   let t = location.hash.slice(1);
   if (!t) { try { t = localStorage.getItem("tab"); } catch (e) {} }
-  if (t) document.querySelector(`.tabs button[data-tab="${t}"]`)?.click();
+  (document.querySelector(`.tabs button[data-tab="${t || "agent"}"]`) || document.querySelector('.tabs button[data-tab="agent"]')).click();
 }
 </script>
 </body>

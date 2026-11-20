@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from ui import review_api
+from ui.agent_view import agent_overview, trace_detail, trace_page
 from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
 from ui.policies import policies_overview
@@ -70,6 +71,36 @@ class Handler(BaseHTTPRequestHandler):
                     limit=int(limit),
                 )
             )
+        elif path == "/api/agent":
+            self._json(agent_overview(ROOT, arg("run")))
+        elif path == "/api/traces":
+            offset, limit = arg("offset", "0"), arg("limit", "50")
+            if not (offset.isdigit() and limit.isdigit()):
+                self._send(400, "application/json", b'{"error": "offset and limit are numbers"}')
+                return
+            outcome = arg("outcome")
+            if outcome not in ("", "right", "wrong", "error"):
+                self._send(
+                    400, "application/json", b'{"error": "outcome is right, wrong or error"}'
+                )
+                return
+            self._json(
+                trace_page(
+                    ROOT,
+                    arg("run"),
+                    outcome=outcome,
+                    intent=arg("intent"),
+                    query=arg("q"),
+                    offset=int(offset),
+                    limit=int(limit),
+                )
+            )
+        elif path.startswith("/api/trace/") and path.removeprefix("/api/trace/").isdigit():
+            detail = trace_detail(ROOT, int(path.removeprefix("/api/trace/")))
+            if detail is None:
+                self._send(404, "application/json", b'{"error": "no such trace"}')
+            else:
+                self._json(detail)
         elif path == "/api/policies":
             self._json(policies_overview(ROOT))
         elif path == "/api/review":

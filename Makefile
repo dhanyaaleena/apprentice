@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test smoke ui data splits policies review-seed simulate eval train rollback report
+.PHONY: setup lint fmt test smoke ui data splits policies review-seed classify-dev simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -35,6 +35,10 @@ splits:  ## Day 2: build data/splits/splits.json and check it against PLAN.md
 
 policies:  ## Day 3: render data/policies/v1, v2, index.json and data/policy_actions.yaml
 	$(UV) run python -m policy.build
+
+LIMIT ?= 0
+classify-dev:  ## Day 4: classify the 200 canary dev tickets and trace each (LIMIT=5 to try a few)
+	$(UV) run python -m agent.run_dev --limit $(LIMIT)
 
 N ?= 20
 review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20

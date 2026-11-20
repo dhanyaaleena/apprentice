@@ -16,8 +16,9 @@ import json
 import logging
 import os
 import tempfile
+import threading
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +65,7 @@ class LLMResult:
     request_hash: str
     response: dict[str, Any] = field(repr=False)
     request: dict[str, Any] = field(default_factory=dict, repr=False)
+    call_id: int | None = None  # row id in the call store, when one is attached
 
     def trace_fields(self) -> dict[str, Any]:
         """The fields a per-ticket trace records about a model call."""
@@ -118,24 +120,36 @@ class CostLedger:
     output_tokens: int = 0
     cost_usd: float = 0.0  # list-price cost of every call, cached or not
     spent_usd: float = 0.0  # cost of calls that actually reached the API
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
-    def record(self, result: LLMResult, role: str | None = None) -> None:
-        self.calls += 1
-        self.input_tokens += result.usage.input_tokens
-        self.output_tokens += result.usage.output_tokens
-        self.cost_usd += result.cost_usd
-        if result.cached:
-            self.cache_hits += 1
-        else:
-            self.api_calls += 1
-            self.spent_usd += result.cost_usd
+    def record(self, result: LLMResult, role: str | None = None) -> int | None:
+        """Add a call to the totals (thread-safe). Returns its call-store row id, if stored."""
+        with self._lock:
+            self.calls += 1
+            self.input_tokens += result.usage.input_tokens
+            self.output_tokens += result.usage.output_tokens
+            self.cost_usd += result.cost_usd
+            if result.cached:
+                self.cache_hits += 1
+            else:
+                self.api_calls += 1
+                self.spent_usd += result.cost_usd
         if self.store is not None:
-            self.store.record(result, run_id=self.run_id, role=role)
+            return self.store.record(result, run_id=self.run_id, role=role)
+        return None
 
     def summary(self) -> dict[str, Any]:
-        d = asdict(self)
-        d.pop("store")
-        return d
+        keys = (
+            "run_id",
+            "calls",
+            "api_calls",
+            "cache_hits",
+            "input_tokens",
+            "output_tokens",
+            "cost_usd",
+            "spent_usd",
+        )
+        return {k: getattr(self, k) for k in keys}
 
 
 def request_hash(params: dict[str, Any]) -> str:
@@ -268,7 +282,9 @@ class LLMClient:
             response=response,
             request=params,
         )
-        self.ledger.record(result, role=role)
+        call_id = self.ledger.record(result, role=role)
+        if call_id is not None:
+            result = replace(result, call_id=call_id)
         log.info(
             "%s %s in=%d out=%d cost=$%.6f latency=%.2fs%s",
             role or "-",

@@ -196,8 +196,8 @@ Done when: a test confirms all 77 intents map to a policy section and at least o
 
 **Day 4: intent classification**
 
-- [ ] LLM classifier returning top 3 intents with scores
-- [ ] Trace writer
+- [x] LLM classifier returning top 3 intents with scores
+- [x] Trace writer
 
 Done when: accuracy on 200 dev tickets is printed and every ticket has a trace.
 
