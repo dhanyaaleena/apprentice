@@ -203,8 +203,8 @@ Done when: accuracy on 200 dev tickets is printed and every ticket has a trace.
 
 **Day 5: replies and actions**
 
-- [ ] Reply drafting that cites the policy section
-- [ ] Mock actions and the guardrail
+- [x] Reply drafting that cites the policy section
+- [x] Mock actions and the guardrail
 
 Done when: a test shows a disallowed action is blocked.
 

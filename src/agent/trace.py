@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS traces (
 CREATE INDEX IF NOT EXISTS traces_run ON traces(run_id, id);
 """
 
+# Columns added after the table was first created; added in place on older databases.
+LATER_COLUMNS = {
+    "policy_version": "TEXT",
+    "cited": "INTEGER",
+    "action_reason": "TEXT",
+    "action_executed": "INTEGER",
+    "action_result_json": "TEXT",
+    "blocked_reason": "TEXT",
+    "action_safe": "INTEGER",
+    "reply_prompt_version": "TEXT",
+}
+
 
 class TraceStore:
     def __init__(self, path: Path | str = DEFAULT_DB):
@@ -59,6 +71,10 @@ class TraceStore:
         with self._connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+            have = {r[1] for r in db.execute("PRAGMA table_info(traces)")}
+            for name, kind in LATER_COLUMNS.items():
+                if name not in have:
+                    db.execute(f"ALTER TABLE traces ADD COLUMN {name} {kind}")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -77,10 +93,18 @@ class TraceStore:
     def write(self, trace: dict[str, Any]) -> int:
         """Insert or replace the trace for (run_id, ticket_id)."""
         row = {"ts": time.time(), **trace}
-        for key in ("guesses", "call_ids"):
+        for key in ("guesses", "call_ids", "action_result"):
             if key in row:
                 row[f"{key}_json"] = json.dumps(row.pop(key))
-        for key in ("correct", "in_top3", "cached", "action_allowed"):
+        for key in (
+            "correct",
+            "in_top3",
+            "cached",
+            "action_allowed",
+            "cited",
+            "action_executed",
+            "action_safe",
+        ):
             if key in row and row[key] is not None:
                 row[key] = int(row[key])
         cols = ", ".join(row)
@@ -104,6 +128,9 @@ class TraceStore:
                       SUM(error IS NOT NULL) AS errors, SUM(cost_usd) AS cost_usd,
                       SUM(CASE WHEN cached = 0 THEN cost_usd ELSE 0 END) AS spent_usd,
                       AVG(latency_s) AS mean_latency_s, MAX(prompt_version) AS prompt_version,
+                      SUM(reply IS NOT NULL) AS replies, AVG(cited) AS citation_rate,
+                      SUM(action IS NOT NULL AND action != 'none') AS actions_proposed,
+                      SUM(action_allowed = 0) AS actions_blocked, AVG(action_safe) AS action_safety,
                       MAX(model) AS model
                FROM traces GROUP BY run_id ORDER BY MAX(ts) DESC"""
         )
@@ -135,7 +162,8 @@ class TraceStore:
         total = self._all(f"SELECT COUNT(*) AS n FROM traces WHERE {clause}", tuple(params))[0]["n"]
         rows = self._all(
             f"SELECT id, ticket_id, message, gold_intent, top_intent, top_score, correct, in_top3, "
-            f"cost_usd, latency_s, cached, error FROM traces WHERE {clause} "
+            f"cost_usd, latency_s, cached, error, action, action_allowed, cited, reply IS NOT NULL "
+            f"AS has_reply FROM traces WHERE {clause} "
             f"ORDER BY id LIMIT ? OFFSET ?",
             (*params, limit, offset),
         )
@@ -148,6 +176,7 @@ class TraceStore:
         row = rows[0]
         row["guesses"] = json.loads(row.pop("guesses_json") or "[]")
         row["call_ids"] = json.loads(row.pop("call_ids_json") or "[]")
+        row["action_result"] = json.loads(row.pop("action_result_json") or "null")
         return row
 
     def confusions(self, run_id: str, limit: int = 15) -> list[dict[str, Any]]:

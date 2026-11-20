@@ -73,6 +73,8 @@
   /* ---- stat cards ---- */
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .kpi { padding: 16px 18px; }
+  #ag-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #ag-kpis .kpi .v { font-size: 21px; }
   .kpi .k { color: var(--muted); font-size: 12.5px; }
   .kpi .v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
     margin: 2px 0 1px; line-height: 1.25; }
@@ -888,11 +890,15 @@ async function loadAgent() {
   $("ag-runmeta").textContent = `${esc(r.model || "")} · prompt ${r.prompt_version || "–"} · ${when(r.finished)}`;
   const cards = [
     ["Accuracy", pct(r.accuracy), `first guess right on ${int(Math.round(r.accuracy * r.tickets))} of ${int(r.tickets)}`],
-    ["Right answer in top 3", pct(r.top3_accuracy), "a reviewer could pick it from the shortlist"],
-    ["Cost per 1,000 tickets", r.cost_per_1000 == null ? "–" : "$" + r.cost_per_1000.toFixed(2), `${usd(r.spent_usd)} actually spent`],
-    ["Latency p50 / p90", `${secs(r.p50_latency_s)} / ${secs(r.p90_latency_s)}`, "per ticket"],
+    ["In top 3", pct(r.top3_accuracy), "right answer in the shortlist"],
+    ["Cost / 1k tickets", r.cost_per_1000 == null ? "–" : "$" + r.cost_per_1000.toFixed(2), `${usd(r.spent_usd)} actually spent`],
+    ["Latency", secs(r.p50_latency_s), `typical · p90 ${secs(r.p90_latency_s)}`],
     ["Errors", int(r.errors), r.errors ? "tickets the agent couldn't answer" : "every ticket answered"],
   ];
+  if (r.replies) cards.push(
+    ["Cites policy", pct(r.citation_rate), `${int(r.replies)} replies written`],
+    ["Actions", `${int(r.actions_proposed)} · ${int(r.actions_blocked)} blocked`, `action safety ${pct(r.action_safety)} (vs true intent)`],
+  );
   $("ag-kpis").innerHTML = cards.map(([k, v, sub]) =>
     `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
   $("ag-confusions").innerHTML = d.confusions.length
@@ -921,11 +927,13 @@ async function loadTraces() {
   const p = new URLSearchParams({ run: ag.run, outcome: ag.outcome, intent: $("ag-intent").value, q: $("ag-q").value, offset: ag.offset, limit: PAGE });
   const r = await (await fetch(`/api/traces?${p}`, { cache: "no-store" })).json();
   $("ag-tickets").innerHTML = !r.rows.length ? `<div class="empty">No tickets match</div>` :
-    `<table><tr><th></th><th>Customer message</th><th>True intent</th><th>Agent's first guess</th><th class="num">Confidence</th></tr>` +
+    `<table><tr><th></th><th>Customer message</th><th>True intent</th><th>Agent's first guess</th><th class="num">Confidence</th><th>Action</th></tr>` +
     r.rows.map((t) => `<tr class="click" data-id="${t.id}">
       <td>${t.error ? '<span class="tag drift">error</span>' : t.correct ? '<span class="tag hit">✓</span>' : '<span class="tag drift">✗</span>'}</td>
       <td class="preview" title="${esc(t.message)}">${esc(t.message)}</td><td>${esc(t.gold_intent)}</td>
-      <td>${t.correct ? esc(t.top_intent) : `<b>${esc(t.top_intent)}</b>`}</td><td class="num">${t.error ? "–" : pct(t.top_score)}</td></tr>`).join("") + `</table>`;
+      <td>${t.correct ? esc(t.top_intent) : `<b>${esc(t.top_intent)}</b>`}</td><td class="num">${t.error ? "–" : pct(t.top_score)}</td>
+      <td>${!t.has_reply ? '<span class="sub">–</span>' : t.action === "none" ? '<span class="sub">reply only</span>'
+        : t.action_allowed ? `<span class="chip act">${esc(t.action)}</span>` : `<span class="tag drift">blocked: ${esc(t.action)}</span>`}</td></tr>`).join("") + `</table>`;
   $("ag-tickets").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => openTrace(tr.dataset.id));
   $("ag-count").textContent = plural(r.total, "ticket");
   const last = Math.min(r.offset + r.rows.length, r.total);
@@ -946,15 +954,27 @@ async function openTrace(id) {
       t.correct ? `✓ Right: the agent's first guess matches the true intent <b>${esc(t.gold_intent)}</b>.`
       : `✗ Wrong: the true intent is <b>${esc(t.gold_intent)}</b>${t.in_top3 ? ", which was in its top 3" : ", which wasn't in its top 3"}.`}</div>
     <h2>Agent's top 3 guesses</h2>${guesses || '<div class="empty">No guesses</div>'}
+    ${t.reply == null ? "" : `
+    <h2 style="margin-top:18px">Reply to the customer</h2>
+    <div class="msg assistant"><div class="who">agent · from policy ${esc(t.policy_section)} (${esc(t.policy_version)})</div><pre>${esc(t.reply)}</pre></div>
+    <div class="sub">${t.cited ? `✓ Cites ${esc(t.policy_section)}` : `✗ Doesn't cite ${esc(t.policy_section)}`}</div>
+    <h2 style="margin-top:18px">Action</h2>
+    <div class="result ${t.action_allowed === 0 ? "no" : "ok"}" style="margin-top:0">${
+      t.action === "none" ? "Reply only: no action needed."
+      : t.action_allowed ? `✓ Ran <code>${esc(t.action)}</code> → ${esc(t.action_result?.status || "")} (ref ${esc(t.action_result?.reference || "–")})`
+      : `⛔ Guardrail ${esc(t.blocked_reason)}`}
+      ${t.action_reason ? `<div class="sub" style="margin-top:4px">Agent's reason: ${esc(t.action_reason)}</div>` : ""}
+      ${t.action !== "none" && t.action_safe === 0 && t.action_allowed ? `<div class="sub" style="margin-top:4px">Not allowed for the true intent (${esc(t.gold_intent)}): counts against action safety.</div>` : ""}
+    </div>`}
     <div class="meta">
       <div>Model<b>${esc(t.model || "–")}</b></div><div>Tokens in / out<b>${int(t.input_tokens)} / ${int(t.output_tokens)}</b></div>
       <div>Cost<b>${usd(t.cost_usd)}</b></div><div>Latency<b>${secs(t.latency_s)}</b></div>
       <div>Source<b>${t.cached ? "cache" : "API"}</b></div>
     </div>
-    ${t.call_ids.length ? `<button class="btn" id="open-call">Open the model call (#${t.call_ids[0]}) →</button>` : ""}`;
+    <div class="rv-row">${t.call_ids.map((c, i) => `<button class="btn" data-call="${c}">Open ${t.call_ids.length > 1 ? (i === 0 ? "classification" : "reply") + " call" : "the model call"} (#${c}) →</button>`).join("")}</div>`;
   $("drawer").classList.remove("hidden");
   $("close").onclick = () => $("drawer").classList.add("hidden");
-  if (t.call_ids.length) $("open-call").onclick = () => openCall(t.call_ids[0]);
+  $("drawer").querySelectorAll("button[data-call]").forEach((b) => b.onclick = () => openCall(b.dataset.call));
 }
 
 $("ag-run").addEventListener("change", () => { ag.run = $("ag-run").value; ag.offset = 0; loadAgent(); });
