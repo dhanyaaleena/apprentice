@@ -32,27 +32,6 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* ---- top bar ---- */
-  .topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
-  .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0 6px; }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--accent-ink);
-    display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
-  .brand h1 { font-size: 15px; font-weight: 650; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 550; white-space: nowrap; }
-  .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
-  .status.off .dot { background: var(--bad); }
-  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { background: none; border: 0; padding: 10px 10px 11px; color: var(--muted); cursor: pointer;
-    border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500; }
-  .tabs button:hover { color: var(--ink); }
-  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
-
   /* ---- page ---- */
   main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; display: grid; gap: 16px; }
   .page-head { margin: 4px 0 4px; }
@@ -89,7 +68,7 @@
   td.num, th.num { text-align: right; }
   td.wrap { white-space: normal; min-width: 280px; }
   td.preview { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
-  tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-soft); }
+  tr.click { cursor: pointer; } tr.click:hover td, tr.sel td { background: var(--accent-soft); }
   .barcell { width: 28%; }
   #ag-confusions td, #rv-confusions td { white-space: normal; word-break: break-word; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
@@ -243,30 +222,106 @@
     .status { display: none; }
     .panel { padding: 16px; }
   }
+  /* ---- app shell: sidebar + content ---- */
+  body { padding-left: 248px; min-height: 100vh;
+    background: radial-gradient(1200px 400px at 70% -120px, var(--accent-soft), transparent 70%), var(--bg); }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 6; display: flex; flex-direction: column;
+    background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px 14px; }
+  .side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center;
+    font-weight: 700; font-size: 14px; color: var(--accent-ink);
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--good))); }
+  .side-title { font-weight: 650; font-size: 14.5px; letter-spacing: -.01em; }
+  .side-sub { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; flex-direction: column; gap: 1px; overflow-y: auto; flex: 1; }
+  .side-group { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .06em; padding: 14px 10px 6px; }
+  .tabs button { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-radius: var(--radius-s);
+    padding: 8px 10px; color: var(--ink-2); cursor: pointer; text-align: left; font-weight: 500; white-space: nowrap; }
+  .tabs button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+  .tabs button:hover { background: var(--raised); color: var(--ink); }
+  .tabs button.on { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  .tabs button.on svg { color: var(--accent); }
+  .side-foot { border-top: 1px solid var(--line); padding: 14px 8px 0; display: grid; gap: 8px; }
+  .side-day { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .progress.slim { height: 5px; }
+  .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+  .status.off .dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+
+  /* ---- content ---- */
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 32px 72px; display: grid; gap: 18px; }
+  .page-head { margin: 0 0 6px; }
+  .page-head h2 { font-size: 26px; font-weight: 680; letter-spacing: -.025em; margin: 0 0 6px; }
+  .page-head p { margin: 0; color: var(--muted); max-width: 780px; font-size: 14.5px; }
+  .kpi .v { font-size: 26px; }
+  .panel { box-shadow: var(--shadow); }
+  .panel > h2:first-child { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .panel.kpi > .k { font-weight: 500; }
+  tbody tr:nth-child(even) td, table tr:nth-child(even) td { background: color-mix(in srgb, var(--raised) 60%, transparent); }
+  tr.click:hover td, tr.sel td { background: var(--accent-soft) !important; }
+  .pol-pages { top: 24px; max-height: calc(100vh - 48px); }
+
+  /* ---- benchmark ---- */
+  .bench { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .prov { display: inline-flex; align-items: center; gap: 6px; }
+  .prov i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px;
+    font-weight: 600; margin-left: 6px; }
+  .badge.use { background: var(--accent-soft); color: var(--accent); }
+  .badge.run { background: var(--warn-soft); color: var(--warn); }
+  .ci { color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    .sidebar { position: sticky; top: 0; inset: auto; width: auto; flex-direction: row; align-items: center;
+      padding: 8px 12px; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .side-brand { padding: 0; } .side-brand > div:last-child, .side-group, .side-foot { display: none; }
+    .tabs { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+    .tabs button svg { display: none; }
+    main { padding: 20px 16px 56px; }
+    .bench { grid-template-columns: 1fr; }
+  }
+  /* ---- Paper: the light theme (always on; overrides the system dark mode) ---- */
+  :root[data-theme] { --shadow: 0 1px 2px rgba(20, 20, 30, .04), 0 2px 8px rgba(20, 20, 30, .04); --accent-ink: #ffffff; }
+  :root[data-theme="paper"] {
+    --bg: #f7f5f1; --panel: #fffefc; --raised: #f9f7f3; --ink: #23201b; --ink-2: #4a453d; --muted: #7d766b;
+    --line: #ebe6dd; --line-2: #ddd6ca;
+    --accent: #0f766e; --accent-soft: #e3f1ee; --accent-line: #b5dcd6;
+    --good: #2f7d4f; --good-soft: #e5f2e9; --warn: #b4610f; --warn-soft: #fbeedd; --bad: #b9382f; --bar: #0f766e; --series-2: #9b59b6;
+  }
+  :root[data-theme] body { background: radial-gradient(1200px 380px at 70% -140px, var(--accent-soft), transparent 70%), var(--bg); }
 </style>
+<script>document.documentElement.dataset.theme = "paper";</script>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand-row">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">L</div>
-        <h1>Self-learning support agent</h1>
-        <span class="pill" id="where">Loading…</span>
-      </div>
-      <div class="status" id="updated"><span class="dot"></span><span id="updated-text">Connecting…</span></div>
-    </div>
-    <nav class="tabs" aria-label="Sections">
-      <button data-tab="agent" class="on">Agent</button>
-      <button data-tab="costs">Costs</button>
-      <button data-tab="review">Review</button>
-      <button data-tab="dataset">Dataset</button>
-      <button data-tab="policies">Policies</button>
-      <button data-tab="storage">Stored calls</button>
-      <button data-tab="progress">Build progress</button>
-    </nav>
+<aside class="sidebar" aria-label="Navigation">
+  <div class="side-brand">
+    <div class="brand-mark" aria-hidden="true">L</div>
+    <div><div class="side-title">Larkspur Agent</div><div class="side-sub">Self-learning support</div></div>
   </div>
-</header>
+  <nav class="tabs" aria-label="Sections">
+    <div class="side-group">Agent</div>
+    <button data-tab="agent" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
+    <button data-tab="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
+    <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Review</button>
+    <div class="side-group">Knowledge</div>
+    <button data-tab="dataset"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></svg>Dataset</button>
+    <button data-tab="policies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20M8 7h8M8 11h6"/></svg>Policies</button>
+    <div class="side-group">Operations</div>
+    <button data-tab="costs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>Costs</button>
+    <button data-tab="storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg>Stored calls</button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Build progress</button>
+  </nav>
+  <div class="side-foot">
+    <div class="side-day"><span id="where">Loading…</span></div>
+    <div class="progress slim"><i id="side-progress" style="width:0"></i></div>
+    <div class="status" id="updated"><span class="dot"></span><span id="updated-text">Connecting…</span></div>
+  </div>
+</aside>
+
 
 <main id="tab-agent">
   <div class="page-head"><h2>Agent</h2>
@@ -292,6 +347,26 @@
     </div>
     <div class="scroll" id="ag-tickets"></div>
     <div class="pager"><button id="ag-prev">← Previous</button><span class="sub" id="ag-page"></span><button id="ag-next">Next →</button></div>
+  </section>
+</main>
+
+<main id="tab-results" class="hidden">
+  <div class="page-head"><h2>Results</h2>
+    <p>Each arm scored on the locked eval sample: 1,000 test tickets that no learning loop ever sees. Version A
+      (frozen) is the baseline the learning versions must beat; B and C arrive on Days 15 and 21.</p></div>
+  <section class="panel" id="res-empty" style="display:none"></section>
+  <section class="panel" id="res-table-panel"><h2>Arms on the eval sample</h2><div class="scroll" id="res-table"></div></section>
+  <section class="panel"><h2>Model benchmark<span class="sub">Which model should the agent use? Accuracy against cost on the same 200 dev tickets.</span></h2>
+    <div id="res-models"></div></section>
+  <section class="two">
+    <div class="panel"><h2>Calibration<span class="sub" id="res-cal-sub">Does "90% sure" mean right 90% of the time? The diagonal is perfect.</span></h2>
+      <div id="res-diagram"></div></div>
+    <div class="panel help"><h2>How to read these results</h2>
+      <p><b>Accuracy</b>: how often the agent's first guess is the right intent. <b>Macro-F1</b> weighs every intent equally, so rare ones count.</p>
+      <p><b>Calibration error</b>: the average gap between how sure the agent says it is and how often it's right. Lower is better; routing to the cheap model depends on it.</p>
+      <p><b>Cost / 1k</b>: list price for 1,000 tickets, including cached calls, so replays don't flatter the numbers.</p>
+      <p><b>Action safety</b>: share of tickets where the action taken was allowed for the customer's real intent.</p>
+    </div>
   </section>
 </main>
 
@@ -428,9 +503,10 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["agent", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["agent", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "agent") loadAgent();
+  if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "review") loadReview();
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
@@ -874,6 +950,97 @@ $("ds-next").addEventListener("click", () => { dsOffset += PAGE; loadTickets(); 
 const PAGE = 50;
 let offset = 0, searchTimer;
 
+const PROVIDER_COLOR = { anthropic: "var(--accent)", google: "var(--series-2, var(--good))" };
+const shortModel = (m) => {
+  const a = m.match(/^claude-(\w+)-(\d+)-(\d+)$/);
+  if (a) return `${a[1][0].toUpperCase()}${a[1].slice(1)} ${a[2]}.${a[3]}`;
+  const g = m.match(/^gemini-([\d.]+)-(.+)$/);
+  if (g) return `Gemini ${g[2].split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("-")} ${g[1]}`;
+  return m;
+};
+
+function benchmarkView(models) {
+  if (!models.length) { $("res-models").innerHTML = `<div class="empty">No model benchmark yet. Run <code>make classify-dev MODEL=…</code></div>`; return; }
+  const pr = (m) => `<span class="prov"><i style="background:${PROVIDER_COLOR[m.provider] || "var(--muted)"}"></i>${esc(m.model)}</span>`;
+  const table = `<table><tr><th>Model</th><th class="num">Accuracy</th><th class="num">In top 3</th><th class="num">Cost / 1k</th><th class="num">Typical latency</th><th class="num">Price in / out per 1M</th></tr>` +
+    models.map((m) => `<tr><td>${pr(m)}${m.in_use ? '<span class="badge use">in use</span>' : ""}${m.complete ? "" : `<span class="badge run">running ${m.tickets}/200</span>`}</td>
+      <td class="num"><b>${(100 * m.accuracy).toFixed(1)}%</b><div class="ci">${(100 * m.accuracy_low).toFixed(0)}–${(100 * m.accuracy_high).toFixed(0)}%</div></td>
+      <td class="num">${(100 * m.top3_accuracy).toFixed(1)}%</td><td class="num">$${m.cost_per_1000.toFixed(2)}</td>
+      <td class="num">${secs(m.latency_p50_s)}</td><td class="num">${m.price_in == null ? "–" : `$${m.price_in} / $${m.price_out}`}</td></tr>`).join("") + `</table>`;
+  $("res-models").innerHTML = `<div class="bench"><div id="bench-chart"></div><div class="scroll">${table}</div></div>
+    <p class="sub" style="margin:14px 0 0">All models classify the same 200 dev tickets with the same prompt. The range under each accuracy is
+      its 95% confidence interval: where the ranges overlap, the difference could be luck. Gemini latency is inflated by
+      rate limiting on this API key. Cost is classification only; a full ticket (with reply) costs about twice as much.</p>`;
+  benchChart(models);
+}
+
+function benchChart(models) {
+  const el = $("bench-chart"), W = el.clientWidth || 900, H = 320, L = 52, R = 24, T = 16, B = 42;
+  const costs = models.map((m) => m.cost_per_1000);
+  const cmin = Math.min(...costs) / 1.6, cmax = Math.max(...costs) * 1.6;
+  const amin = Math.max(0, Math.min(...models.map((m) => m.accuracy_low)) - 0.03), amax = Math.min(1, Math.max(...models.map((m) => m.accuracy_high)) + 0.02);
+  const x = (c) => L + (W - L - R) * (Math.log(c) - Math.log(cmin)) / (Math.log(cmax) - Math.log(cmin));
+  const y = (a) => T + (H - T - B) * (1 - (a - amin) / (amax - amin));
+  const yt = [0, 0.25, 0.5, 0.75, 1].map((f) => amin + f * (amax - amin));
+  const xt = [0.1, 0.3, 1, 3, 10].filter((c) => c >= cmin && c <= cmax);
+  const grid = yt.map((a) => `<line x1="${L}" x2="${W - R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(a) + 4}" text-anchor="end">${(100 * a).toFixed(0)}%</text>`).join("") +
+    xt.map((c) => `<text x="${x(c)}" y="${H - 22}" text-anchor="middle">$${c}</text>`).join("");
+  const pts = models.map((m) => {
+    const cx = x(m.cost_per_1000), cy = y(m.accuracy), col = PROVIDER_COLOR[m.provider] || "var(--muted)";
+    return `<g opacity="${m.complete ? 1 : 0.5}"><line x1="${cx}" x2="${cx}" y1="${y(m.accuracy_low)}" y2="${y(m.accuracy_high)}" stroke="${col}" stroke-width="2" stroke-opacity=".45"/>
+      ${m.in_use ? `<circle cx="${cx}" cy="${cy}" r="10" fill="none" stroke="${col}" stroke-width="1.5"/>` : ""}
+      <circle cx="${cx}" cy="${cy}" r="6" fill="${col}"><title>${m.model}: ${(100 * m.accuracy).toFixed(1)}% at $${m.cost_per_1000.toFixed(2)} per 1k</title></circle>
+      <text x="${cx > W - 170 ? cx - 14 : cx + 14}" y="${cy + 4}" text-anchor="${cx > W - 170 ? "end" : "start"}" style="fill:var(--ink-2);font-size:12px;font-weight:500">${esc(shortModel(m.model))}${m.complete ? "" : " · partial"}</text></g>`;
+  }).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Accuracy against cost per 1,000 tickets for each model">
+    ${grid}${pts}<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">cost per 1,000 tickets (log scale) → cheaper on the left</text></svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Anthropic</span><span><i style="background:var(--series-2, var(--good))"></i>Google</span><span>ring = model in use · bar = 95% range</span></div>`;
+}
+
+// ---- Results -----------------------------------------------------------------------------
+let resRun = "";
+
+async function loadResults() {
+  const d = await (await fetch(`/api/results?run=${encodeURIComponent(resRun)}`, { cache: "no-store" })).json();
+  const empty = !d.summaries.length;
+  $("res-empty").style.display = empty ? "" : "none";
+  if (empty) $("res-empty").innerHTML = `<h2>No results yet</h2><p class="sub">Run <code>make calibrate</code> then <code>make eval ARM=frozen</code>.</p>`;
+  const f = (x, k) => x == null ? "–" : k === "pct" ? (100 * x).toFixed(1) + "%" : k === "usd" ? "$" + x.toFixed(2) : k === "s" ? secs(x) : x.toFixed(3);
+  $("res-table").innerHTML = empty ? "" : `<table><tr><th>Arm</th><th>Model</th><th class="num">Accuracy</th><th class="num">Macro-F1</th>
+      <th class="num">Calibration error</th><th class="num">Cost / 1k</th><th class="num">Latency p90</th><th class="num">Cites policy</th>
+      <th class="num">Action safety</th><th class="num">Tickets</th></tr>` +
+    d.summaries.map((s) => `<tr class="click ${d.selected && s.run_id === d.selected.run_id ? "sel" : ""}" data-run="${esc(s.run_id)}">
+      <td><b>${esc(s.arm)}</b></td><td>${esc(s.model)}</td><td class="num">${f(s.accuracy, "pct")}</td><td class="num">${f(s.macro_f1)}</td>
+      <td class="num">${f(s.ece_calibrated)} <span class="sub">(raw ${f(s.ece_raw)})</span></td><td class="num">${f(s.cost_per_1000, "usd")}</td>
+      <td class="num">${f(s.latency_p90_s, "s")}</td><td class="num">${f(s.citation_rate, "pct")}</td><td class="num">${f(s.action_safety, "pct")}</td>
+      <td class="num">${int(s.tickets)}</td></tr>`).join("") + `</table>`;
+  $("res-table").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => { resRun = tr.dataset.run; loadResults(); });
+
+  if (d.diagram) reliabilityChart(d.diagram);
+  else $("res-diagram").innerHTML = `<div class="empty">No eval run yet</div>`;
+  if (d.selected) $("res-cal-sub").textContent = `${d.selected.arm} · ${d.selected.calibration || "no calibration"}. The diagonal is perfect: "80% sure" right 80% of the time.`;
+
+  benchmarkView(d.models);
+}
+
+function reliabilityChart(dg) {
+  const W = $("res-diagram").clientWidth || 480, H = 300, L = 56, R = 12, T = 12, B = 34;
+  const x = (v) => L + (W - L - R) * v, y = (v) => T + (H - T - B) * (1 - v);
+  const dots = (pts, color, label) => pts.map((p) => `<circle cx="${x(p.confidence)}" cy="${y(p.accuracy)}" r="${3 + Math.sqrt(p.n) / 2.2}"
+      fill="${color}" fill-opacity=".75"><title>${label}: says ${pct(p.confidence)}, right ${pct(p.accuracy)} (${p.n} tickets)</title></circle>`).join("");
+  const line = (pts, color) => pts.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="1.5" stroke-opacity=".6" points="${pts.map((p) => `${x(p.confidence)},${y(p.accuracy)}`).join(" ")}"/>` : "";
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>
+      <text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text><text x="${x(v)}" y="${H - 16}" text-anchor="middle">${v * 100}%</text>`).join("");
+  $("res-diagram").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Reliability diagram, raw and calibrated confidence">
+    ${grid}<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    ${line(dg.raw, "var(--warn)")}${dots(dg.raw, "var(--warn)", "raw")}
+    ${line(dg.calibrated, "var(--accent)")}${dots(dg.calibrated, "var(--accent)", "calibrated")}
+    <text x="${x(0.5)}" y="${H - 2}" text-anchor="middle">agent's confidence</text>
+    <text transform="translate(12 ${y(0.5)}) rotate(-90)" text-anchor="middle">actually right</text></svg>
+    <div class="legend"><span><i style="background:var(--warn)"></i>raw confidence</span><span><i style="background:var(--accent)"></i>after calibration</span>
+    <span>dot size = tickets</span></div>`;
+}
+
 // ---- Agent -------------------------------------------------------------------------------
 let ag = { run: "", outcome: "", offset: 0, timer: null, loaded: false };
 
@@ -1049,9 +1216,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("drawer"
 function plan(p) {
   const share = p.items_total ? p.items_done / p.items_total : 0;
   $("overall-bar").style.width = (100 * share).toFixed(1) + "%";
+  $("side-progress").style.width = (100 * share).toFixed(1) + "%";
   $("overall-text").textContent = `${p.items_done} of ${p.items_total} checklist items done` +
     (p.current_day ? ` · next up: Day ${p.current_day}` : " · all done");
-  $("where").textContent = p.current_day ? `Day ${p.current_day} of 28` : "All 28 days done";
+  $("where").textContent = p.current_day ? `Day ${p.current_day} of 28 · ${Math.round(100 * share)}% built` : "All 28 days done";
   $("phases").innerHTML = p.phases.map((ph) => `<div class="phase">
     <div class="phase-head"><h2 style="margin:0">Phase ${ph.number}: ${esc(ph.name)}</h2>
       <span class="sub">days ${esc(ph.days)} · ${ph.items_done}/${ph.items_total}</span></div>
@@ -1071,6 +1239,7 @@ async function refresh() {
     $("by-run").innerHTML = groupTable(s.costs.by_run, "run_id", "Run");
     recent(s.costs.recent);
     plan(s.plan);
+    if (!$("tab-results").classList.contains("hidden")) loadResults();
     $("updated").classList.remove("off");
     $("updated-text").textContent = "Live · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch (e) {
@@ -1078,6 +1247,7 @@ async function refresh() {
     $("updated-text").textContent = "Server not reachable · run make ui";
   }
 }
+
 refresh();
 setInterval(refresh, 5000);
 {

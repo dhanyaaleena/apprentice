@@ -198,6 +198,7 @@ class LLMClient:
         self.cache = cache
         self.ledger = ledger if ledger is not None else CostLedger()
         self._sdk = sdk
+        self._gemini: Any = None
 
     @classmethod
     def from_config(
@@ -300,6 +301,8 @@ class LLMClient:
         return result
 
     def _call_api(self, params: dict[str, Any], price: ModelPrice) -> dict[str, Any]:
+        if price.provider == "google":
+            return self._call_gemini(params)
         start = time.perf_counter()
         if price.fallbacks:
             message = self.sdk.beta.messages.create(
@@ -309,3 +312,88 @@ class LLMClient:
             message = self.sdk.messages.create(**params)
         latency = time.perf_counter() - start
         return {"latency_s": latency, "response": message.to_dict()}
+
+    # --- Gemini ---------------------------------------------------------------------------------
+
+    @property
+    def gemini(self) -> Any:
+        if self._gemini is None:  # created lazily, like the Anthropic client
+            from google import genai
+
+            key = os.environ.get("GEMINI_API_KEY")
+            if not key:
+                raise RuntimeError("GEMINI_API_KEY is not set; add it to .env")
+            self._gemini = genai.Client(api_key=key)
+        return self._gemini
+
+    def _call_gemini(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Send the same request to Gemini's Interactions API; return a Messages-shaped response.
+
+        Usage is mapped so cost accounting needs no special case: cached prompt tokens become
+        cache reads, and thinking tokens are billed as output (Google bills them at output rates).
+        """
+        messages = params["messages"]
+        if len(messages) != 1 or messages[0]["role"] != "user":
+            raise NotImplementedError("the Gemini backend supports one user message")
+        body: dict[str, Any] = {
+            "model": params["model"],
+            "input": _plain_text(messages[0]["content"]),
+            "generation_config": {"max_output_tokens": params["max_tokens"]},
+        }
+        if params.get("system"):
+            body["system_instruction"] = _plain_text(params["system"])
+        output_config = params.get("output_config") or {}
+        if output_config.get("effort"):
+            body["generation_config"]["thinking_level"] = output_config["effort"]
+        if output_config.get("format"):
+            body["response_format"] = {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": output_config["format"]["schema"],
+            }
+
+        from google.genai import errors
+
+        start = time.perf_counter()
+        for attempt in range(self.config.max_retries + 1):
+            try:
+                interaction = self.gemini.interactions.create(**body)
+                break
+            except errors.APIError as e:
+                retryable = e.code in (408, 429, 500, 502, 503, 504)
+                if not retryable or attempt == self.config.max_retries:
+                    raise
+                time.sleep(min(2**attempt, 30))
+        latency = time.perf_counter() - start
+
+        stop = {"completed": "end_turn", "incomplete": "max_tokens"}.get(interaction.status)
+        if stop is None:
+            raise RuntimeError(f"Gemini interaction {interaction.status}: {interaction.errors}")
+        u = interaction.usage
+        total_in = (u.total_input_tokens or 0) if u else 0
+        cached = (u.total_cached_tokens or 0) if u else 0
+        thought = (u.total_thought_tokens or 0) if u else 0
+        out = (u.total_output_tokens or 0) if u else 0
+        response = {
+            "id": interaction.id,
+            "provider": "google",
+            "model": params["model"],
+            "stop_reason": stop,
+            "content": [{"type": "text", "text": interaction.output_text or ""}],
+            "usage": {
+                "input_tokens": max(total_in - cached, 0),
+                "cache_read_input_tokens": cached,
+                "cache_creation_input_tokens": 0,
+                "output_tokens": out + thought,
+                "thought_tokens": thought,
+                "reported_input_tokens": total_in,
+            },
+        }
+        return {"latency_s": latency, "response": response}
+
+
+def _plain_text(content: Any) -> str:
+    """Messages content (a string or a list of text blocks) as plain text."""
+    if isinstance(content, str):
+        return content
+    return "\n\n".join(b.get("text", "") for b in content if isinstance(b, dict))

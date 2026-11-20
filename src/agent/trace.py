@@ -61,6 +61,8 @@ LATER_COLUMNS = {
     "blocked_reason": "TEXT",
     "action_safe": "INTEGER",
     "reply_prompt_version": "TEXT",
+    "calibrated_score": "REAL",
+    "arm": "TEXT",
 }
 
 

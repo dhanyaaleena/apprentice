@@ -210,8 +210,8 @@ Done when: a test shows a disallowed action is blocked.
 
 **Day 6: calibration and the frozen baseline**
 
-- [ ] Isotonic calibration on dev
-- [ ] `make eval ARM=frozen`
+- [x] Isotonic calibration on dev
+- [x] `make eval ARM=frozen`
 
 Done when: it prints accuracy, macro-F1, calibration error, cost per 1,000 and p90 latency.
 

@@ -38,6 +38,25 @@ models:
     cache_read: 0.01
     fallbacks: null
 
+  # Google Gemini (Interactions API; needs GEMINI_API_KEY in .env). Prices from
+  # aistudio.google.com/docs/pricing, checked 2026-11-20. Thinking tokens bill as output.
+  # Gemini caches repeated prompt prefixes itself; cache_write is unused (0 creation tokens).
+  gemini-3.1-flash-lite:
+    provider: google
+    input: 0.25
+    output: 1.50
+    cache_write: 0.25
+    cache_read: 0.025
+    fallbacks: null
+  gemini-3.8-flash:
+    # Introductory price through 2026-12-31; $1.50 / $7.50 / $0.15 from 2027-01-01.
+    provider: google
+    input: 0.75
+    output: 3.75
+    cache_write: 0.75
+    cache_read: 0.075
+    fallbacks: null
+
 client:
   max_retries: 5        # the SDK retries 408/409/429/5xx and connection errors with backoff
   timeout_seconds: 120

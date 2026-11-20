@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from agent.trace import TraceStore
+from llm.config import load_models_config
 
 DB = Path("runs/calls.db")
 
@@ -19,7 +20,7 @@ def agent_overview(root: Path, run_id: str = "") -> dict[str, Any]:
     runs = store.runs() if store else []
     if not runs:
         return {"runs": [], "run": None}
-    run = next((r for r in runs if r["run_id"] == run_id), runs[0])
+    run = next((r for r in runs if r["run_id"] == run_id), None) or _default_run(root, runs)
     rid = run["run_id"]
     rows = store.page(rid, limit=100_000)["rows"]
     lat = sorted(r["latency_s"] for r in rows if r["latency_s"] is not None and r["error"] is None)
@@ -52,3 +53,14 @@ def trace_page(root: Path, run_id: str, **filters: Any) -> dict[str, Any]:
 def trace_detail(root: Path, trace_id: int) -> dict[str, Any] | None:
     store = _store(root)
     return store.detail(trace_id) if store else None
+
+
+def _default_run(root: Path, runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The newest run of the model the agent uses now; else the newest run."""
+    config_path = root / "config/models.yaml"
+    if config_path.exists():
+        in_use = load_models_config(config_path).model_for("agent")
+        for r in runs:  # newest first
+            if r["model"] == in_use:
+                return r
+    return runs[0]

@@ -215,3 +215,90 @@ def test_repo_models_config_is_valid():
     assert config.model_for("judge") != config.model_for("agent")
     for role in ("agent", "cheap_reply", "rule_writer", "judge"):
         assert config.model_for(role) in config.models
+
+
+# --- Gemini backend ---------------------------------------------------------------------------
+
+
+class FakeInteractions:
+    def __init__(self, status: str = "completed"):
+        self.bodies: list[dict[str, Any]] = []
+        self.status = status
+
+    def create(self, **body: Any) -> Any:
+        self.bodies.append(body)
+        usage = SimpleNamespace(
+            total_input_tokens=9000,
+            total_cached_tokens=8500,
+            total_output_tokens=40,
+            total_thought_tokens=60,
+        )
+        return SimpleNamespace(
+            id="int-1", status=self.status, output_text='{"ok": true}', usage=usage, errors=None
+        )
+
+
+def gemini_client(tmp_path: Path, status: str = "completed") -> LLMClient:
+    config = ModelsConfig(
+        roles={"agent": "g", "judge": "big"},
+        models={
+            "g": ModelPrice(
+                input=0.25, output=1.50, cache_write=0.25, cache_read=0.025, provider="google"
+            ),
+            "big": ModelPrice(input=2.0, output=10.0, cache_write=2.5, cache_read=0.1),
+        },
+        cache_dir=tmp_path / "cache",
+    )
+    client = LLMClient(config, sdk=FakeSDK(), cache=ResponseCache(config.cache_dir))
+    client._gemini = SimpleNamespace(interactions=FakeInteractions(status))
+    return client
+
+
+def test_gemini_request_translation_and_cost(tmp_path: Path):
+    client = gemini_client(tmp_path)
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
+    r = client.complete(
+        "classify this",
+        role="agent",
+        system=[{"type": "text", "text": "You classify.", "cache_control": {"type": "ephemeral"}}],
+        max_tokens=512,
+        effort="low",
+        output_config={"format": {"type": "json_schema", "schema": schema}},
+    )
+    body = client.gemini.interactions.bodies[0]
+    assert body["input"] == "classify this" and body["system_instruction"] == "You classify."
+    assert body["generation_config"] == {"max_output_tokens": 512, "thinking_level": "low"}
+    assert body["response_format"]["schema"] == schema
+    assert client.sdk.requests == []  # never touched Anthropic
+    assert r.text == '{"ok": true}' and r.stop_reason == "end_turn"
+    # 500 uncached input, 8,500 cached reads, 40 output + 60 thinking billed as output
+    assert (r.usage.input_tokens, r.usage.cache_read_input_tokens, r.usage.output_tokens) == (
+        500,
+        8500,
+        100,
+    )
+    assert r.cost_usd == pytest.approx((500 * 0.25 + 8500 * 0.025 + 100 * 1.50) / 1e6)
+    again = client.complete(
+        "classify this",
+        role="agent",
+        system=[{"type": "text", "text": "You classify.", "cache_control": {"type": "ephemeral"}}],
+        max_tokens=512,
+        effort="low",
+        output_config={"format": {"type": "json_schema", "schema": schema}},
+    )
+    assert again.cached and len(client.gemini.interactions.bodies) == 1
+
+
+def test_gemini_truncation_and_failure(tmp_path: Path):
+    assert (
+        gemini_client(tmp_path, "incomplete").complete("x", role="agent").stop_reason
+        == "max_tokens"
+    )
+    with pytest.raises(RuntimeError, match="failed"):
+        gemini_client(tmp_path / "b", "failed").complete("x", role="agent")
+
+
+def test_repo_config_has_gemini_models():
+    config = load_models_config(REPO / "config" / "models.yaml")
+    assert config.price("gemini-3.1-flash-lite").provider == "google"
+    assert config.price("claude-sonnet-5-5").provider == "anthropic"

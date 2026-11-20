@@ -1,0 +1,62 @@
+"""Build the agent the same way for every run, so prompts (and the response cache) are shared.
+
+The intent catalog always excludes the canary tickets, so classification prompts are byte-for-byte
+identical across dev, calibration and eval runs.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from agent.batch import use_agent_model
+from agent.calibration import CALIBRATION_DIR, IsotonicCalibrator, calibration_name
+from agent.catalog import build_catalog
+from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
+from agent.classify_llm import IntentClassifier
+from agent.pipeline import Agent
+from agent.reply import ReplyWriter
+from llm.client import LLMClient
+from policy.store import Policies
+from sim.banking77 import Ticket, load_all
+
+SPLITS = Path("data/splits/splits.json")
+
+
+@dataclass
+class Setup:
+    client: LLMClient
+    agent: Agent
+    splits: dict[str, Any]
+    tickets: dict[str, Ticket]
+    model: str
+    calibration: str  # file name used, or "" if none
+
+
+def build(
+    run_id: str,
+    *,
+    replies: bool,
+    agent_model: str | None = None,
+    calibrate: bool = True,
+) -> Setup:
+    splits = json.loads(SPLITS.read_text())
+    tickets = load_all()
+    policies = Policies.load()
+    catalog = build_catalog(policies, splits, tickets, exclude=set(splits["canary"]))
+    client = LLMClient.from_config(run_id=run_id)
+    use_agent_model(client, agent_model)
+    model = client.config.model_for("agent")
+    calibrator, cal_name = None, ""
+    name = calibration_name(CLASSIFY_PROMPT, model)
+    if calibrate and (CALIBRATION_DIR / f"{name}.json").exists():
+        calibrator, cal_name = IsotonicCalibrator.load(name), name
+    agent = Agent(
+        IntentClassifier(client, catalog),
+        ReplyWriter(client) if replies else None,
+        policies,
+        calibrator,
+    )
+    return Setup(client, agent, splits, tickets, model, cal_name)

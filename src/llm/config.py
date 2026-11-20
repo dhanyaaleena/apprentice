@@ -17,6 +17,7 @@ class ModelPrice:
     cache_write: float
     cache_read: float
     fallbacks: str | None = None
+    provider: str = "anthropic"  # anthropic | google
 
 
 @dataclass(frozen=True)

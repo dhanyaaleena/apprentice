@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from agent.calibration import IsotonicCalibrator
 from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
 from agent.classify_llm import IntentClassifier
 from agent.guardrails import run_action, safe_for_true_intent
@@ -23,6 +24,7 @@ class Agent:
     classifier: IntentClassifier
     writer: ReplyWriter | None  # None: classify only (Day 4 runs)
     policies: Policies
+    calibrator: IsotonicCalibrator | None = None
 
     def handle(
         self,
@@ -50,6 +52,7 @@ class Agent:
             guesses=[{"intent": g.intent, "score": g.score} for g in c.guesses],
             top_intent=c.top.intent,
             top_score=c.top.score,
+            calibrated_score=self.calibrator(c.top.score) if self.calibrator else None,
             correct=c.top.intent == ticket.intent,
             in_top3=any(g.intent == ticket.intent for g in c.guesses),
         )
