@@ -55,7 +55,7 @@ def intent_catalog(splits: dict[str, Any], tickets: dict[str, Ticket]) -> list[d
         if len(examples[t.intent]) < 2:
             examples[t.intent].append(t.text)
     drift = set(splits["drift_intents"])
-    names = sorted({t.intent for t in tickets.values()})
+    names = sorted({t.intent for t in tickets.values()}, key=str.lower)
     return [{"intent": n, "drift": n in drift, "examples": examples.get(n, [])} for n in names]
 
 
