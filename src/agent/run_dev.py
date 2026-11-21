@@ -16,11 +16,10 @@ import statistics
 import sys
 
 from agent import setup
-from agent.batch import run_batch
+from agent.batch import announce, run_batch
 from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.trace import TraceStore
-from llm.config import load_models_config
 
 
 def default_run_id(replies: bool, model: str) -> str:
@@ -29,7 +28,7 @@ def default_run_id(replies: bool, model: str) -> str:
         if replies
         else f"day4-canary-{CLASSIFY_PROMPT}"
     )
-    return base if model == load_models_config().model_for("agent") else f"{base}-{model}"
+    return f"{base}-{model}"
 
 
 def main() -> int:
@@ -54,6 +53,7 @@ def main() -> int:
     def progress(done: int, total: int) -> None:
         print(f"  {done}/{total}  spent so far ${s.client.ledger.spent_usd:.4f}", flush=True)
 
+    announce(traces, s.model, args.replies, canary, run_id, s.client.ledger.budget_usd)
     run_batch(
         s.agent,
         s.tickets,

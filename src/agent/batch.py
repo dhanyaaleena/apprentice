@@ -8,13 +8,14 @@ Tickets that already have a trace in this run are skipped, so an interrupted run
 from __future__ import annotations
 
 import dataclasses
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from agent.pipeline import Agent
 from agent.trace import TraceStore
-from llm.client import LLMClient
+from llm.client import BudgetExceeded, LLMClient
 from sim.banking77 import Ticket
 
 
@@ -43,11 +44,17 @@ def run_batch(
 ) -> int:
     """Trace every ticket in `ids` not yet traced in `run_id`. Returns how many were run."""
     todo = [t for t in ids if t not in traces.done_ticket_ids(run_id)]
+    stopped = threading.Event()  # set once the run hits its budget
 
     def one(ticket_id: str) -> None:
+        if stopped.is_set():
+            return  # left untraced, so the next run picks it up
         t = tickets[ticket_id]
         try:
             trace = agent.handle(t, run_id=run_id, split=split, version=version, week=week)
+        except BudgetExceeded:
+            stopped.set()
+            return
         except Exception as e:  # keep going; the trace records what failed
             trace = {
                 "run_id": run_id,
@@ -75,6 +82,29 @@ def run_batch(
         for f in as_completed([pool.submit(one, t) for t in todo[1:]]):
             f.result()
             done += 1
-            if progress and (done % 50 == 0 or done == len(todo)):
+            if progress and not stopped.is_set() and (done % 50 == 0 or done == len(todo)):
                 progress(done, len(todo))
+    if stopped.is_set():
+        left = len([t for t in ids if t not in traces.done_ticket_ids(run_id)])
+        print(
+            f"STOPPED: budget reached; {left} tickets left untraced. Re-run with a higher "
+            f"BUDGET to finish (traced tickets are kept and cached calls are free)."
+        )
     return len(todo)
+
+
+def estimate(traces: TraceStore, model: str, replies: bool, n: int) -> float | None:
+    """Expected spend for n new tickets, from this model's past cost per ticket (None if unseen)."""
+    per_ticket = traces.mean_cost(model, replies)
+    return None if per_ticket is None else per_ticket * n
+
+
+def announce(
+    traces: TraceStore, model: str, replies: bool, ids: list[str], run_id: str, budget: float | None
+) -> None:
+    """Print how many tickets are new, the estimated cost, and the budget, before spending."""
+    new = len([t for t in ids if t not in traces.done_ticket_ids(run_id)])
+    est = estimate(traces, model, replies, new)
+    guess = "no estimate yet (first run of this model)" if est is None else f"about ${est:.2f}"
+    cap = "no budget" if budget is None else f"budget ${budget:.2f}"
+    print(f"{new} new tickets with {model}: {guess} ({cap}); cached calls are free")

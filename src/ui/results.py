@@ -27,8 +27,13 @@ def _summaries(root: Path) -> list[dict[str, Any]]:
 def results_overview(root: Path, run_id: str = "") -> dict[str, Any]:
     summaries = _summaries(root)
     store = TraceStore(root / DB) if (root / DB).exists() else None
-    selected = next(
-        (s for s in summaries if s["run_id"] == run_id), summaries[0] if summaries else None
+    in_use = None
+    if (root / "config/models.yaml").exists():
+        in_use = load_models_config(root / "config/models.yaml").model_for("agent")
+    selected = (
+        next((s for s in summaries if s["run_id"] == run_id), None)
+        or next((s for s in summaries if s.get("model") == in_use), None)
+        or (summaries[0] if summaries else None)
     )
 
     diagram = None

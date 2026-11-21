@@ -38,6 +38,10 @@ policies:  ## Day 3: render data/policies/v1, v2, index.json and data/policy_act
 
 LIMIT ?= 0
 MODEL ?=
+BUDGET ?=
+ifneq ($(BUDGET),)
+export BUDGET_USD := $(BUDGET)
+endif
 classify-dev:  ## Day 4: classify the 200 canary dev tickets and trace each (LIMIT=5 to try a few)
 	$(UV) run python -m agent.run_dev --limit $(LIMIT) $(if $(MODEL),--model $(MODEL))
 

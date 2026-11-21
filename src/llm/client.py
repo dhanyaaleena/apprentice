@@ -28,6 +28,12 @@ from llm.store import DEFAULT_DB, CallStore
 log = logging.getLogger(__name__)
 
 CACHE_FORMAT = 1  # bump to invalidate every cached response
+
+
+class BudgetExceeded(RuntimeError):
+    """The run hit its spending limit; no further API calls were made."""
+
+
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
@@ -120,7 +126,16 @@ class CostLedger:
     output_tokens: int = 0
     cost_usd: float = 0.0  # list-price cost of every call, cached or not
     spent_usd: float = 0.0  # cost of calls that actually reached the API
+    budget_usd: float | None = None  # stop making API calls once spent_usd reaches this
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+
+    def check_budget(self) -> None:
+        """Raise before an API call if this run has already spent its budget."""
+        if self.budget_usd is not None and self.spent_usd >= self.budget_usd:
+            raise BudgetExceeded(
+                f"run {self.run_id!r} spent ${self.spent_usd:.4f} of its ${self.budget_usd:.2f} "
+                "budget; raise it with BUDGET=… to continue (finished tickets are kept)"
+            )
 
     def record(self, result: LLMResult, role: str | None = None) -> int | None:
         """Add a call to the totals (thread-safe). Returns its call-store row id, if stored."""
@@ -208,13 +223,17 @@ class LLMClient:
         use_cache: bool = True,
         run_id: str = "adhoc",
         db_path: Path | str | None = DEFAULT_DB,
+        budget_usd: float | None = None,
     ) -> LLMClient:
-        """`run_id` groups this process's calls in the call store; `db_path=None` disables it."""
+        """`run_id` groups this process's calls in the call store; `db_path=None` disables it.
+        `budget_usd` stops API calls once this process has spent that much."""
         config = load_models_config(path)
         return cls(
             config,
             cache=ResponseCache(config.cache_dir) if use_cache else None,
-            ledger=CostLedger(store=CallStore(db_path) if db_path else None, run_id=run_id),
+            ledger=CostLedger(
+                store=CallStore(db_path) if db_path else None, run_id=run_id, budget_usd=budget_usd
+            ),
         )
 
     @property
@@ -257,6 +276,7 @@ class LLMClient:
         entry = self.cache.get(key) if self.cache else None
         cached = entry is not None
         if entry is None:
+            self.ledger.check_budget()  # cache hits are free, so only real calls are checked
             entry = self._call_api(params, price)
             entry["request"] = params
             if self.cache:

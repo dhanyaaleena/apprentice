@@ -37,3 +37,7 @@ slow_loop:
 judge:
   replies_per_week: 100
   validation_hand_checked: 50
+
+budget:
+  per_run_usd: 2.00        # a run stops making API calls once it has spent this much;
+                           # override for one run with `make … BUDGET=5`

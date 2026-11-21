@@ -13,7 +13,7 @@ import argparse
 import random
 
 from agent import setup
-from agent.batch import run_batch
+from agent.batch import announce, run_batch
 from agent.calibration import IsotonicCalibrator, calibration_name
 from agent.classify_llm import PROMPT_VERSION
 from agent.trace import TraceStore
@@ -52,6 +52,7 @@ def main() -> int:
     traces = TraceStore()
     ids = fit_ticket_ids(s.splits, args.n)
     print(f"classifying {len(ids)} dev tickets for calibration with {s.model} ({run_id})")
+    announce(traces, s.model, False, ids, run_id, s.client.ledger.budget_usd)
     run_batch(
         s.agent,
         s.tickets,

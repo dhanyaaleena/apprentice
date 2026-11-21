@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from agent import setup
-from agent.batch import run_batch
+from agent.batch import announce, run_batch
 from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.trace import TraceStore
@@ -70,6 +70,7 @@ def main() -> int:
         f"{run_id}: {len(ids)} eval tickets, calibration "
         f"{s.calibration or 'none (run make calibrate first)'}"
     )
+    announce(traces, s.model, True, ids, run_id, s.client.ledger.budget_usd)
     run_batch(
         s.agent,
         s.tickets,

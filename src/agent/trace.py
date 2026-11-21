@@ -121,6 +121,15 @@ class TraceStore:
         )
         return {r["ticket_id"] for r in rows}
 
+    def mean_cost(self, model: str, replies: bool) -> float | None:
+        """Average list-price cost per ticket for a model, with or without replies."""
+        rows = self._all(
+            "SELECT AVG(cost_usd) AS c, COUNT(*) AS n FROM traces "
+            f"WHERE model = ? AND error IS NULL AND reply IS {'NOT ' if replies else ''}NULL",
+            (model,),
+        )
+        return rows[0]["c"] if rows and rows[0]["n"] else None
+
     # --- dashboard queries ----------------------------------------------------------------------
 
     def runs(self) -> list[dict[str, Any]]:

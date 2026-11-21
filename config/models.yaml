@@ -7,10 +7,12 @@
 #   rule_writer  turns repeated mix-ups into one-line rules (Core 1)
 #   judge        grades answer quality; must not be the agent model
 #
-# Day 4/6: swap `agent` for the cheapest model that reaches ~85% on dev.
+# Day 6 benchmark (200 canary dev tickets, classification): Haiku 81.5% at $0.13 per 1k,
+# Gemini Flash-Lite 86.0% at $0.93, Sonnet 84.0% at $2.25; the 95% ranges overlap. Haiku chosen
+# for the experiments on cost (2026-11-21). The Sonnet baseline is kept as a reference.
 
 roles:
-  agent: claude-sonnet-5-5
+  agent: claude-haiku-5-5
   cheap_reply: claude-haiku-5-5
   rule_writer: claude-sonnet-5-5
   judge: claude-opus-5-5

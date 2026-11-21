@@ -7,9 +7,12 @@ identical across dev, calibration and eval runs.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from agent.batch import use_agent_model
 from agent.calibration import CALIBRATION_DIR, IsotonicCalibrator, calibration_name
@@ -23,6 +26,17 @@ from policy.store import Policies
 from sim.banking77 import Ticket, load_all
 
 SPLITS = Path("data/splits/splits.json")
+RUN_CONFIG = Path("config/run.yaml")
+
+
+def run_budget() -> float | None:
+    """Per-run spending limit: BUDGET_USD if set, else config/run.yaml (None means no limit)."""
+    env = os.environ.get("BUDGET_USD", "").strip()
+    if env:
+        return float(env)
+    cfg = yaml.safe_load(RUN_CONFIG.read_text()) if RUN_CONFIG.exists() else {}
+    value = (cfg.get("budget") or {}).get("per_run_usd")
+    return float(value) if value is not None else None
 
 
 @dataclass
@@ -42,11 +56,12 @@ def build(
     agent_model: str | None = None,
     calibrate: bool = True,
 ) -> Setup:
+    """Build the agent. The run's spending limit comes from config/run.yaml, or BUDGET_USD."""
     splits = json.loads(SPLITS.read_text())
     tickets = load_all()
     policies = Policies.load()
     catalog = build_catalog(policies, splits, tickets, exclude=set(splits["canary"]))
-    client = LLMClient.from_config(run_id=run_id)
+    client = LLMClient.from_config(run_id=run_id, budget_usd=run_budget())
     use_agent_model(client, agent_model)
     model = client.config.model_for("agent")
     calibrator, cal_name = None, ""
