@@ -19,6 +19,7 @@ from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
 from ui.policies import policies_overview
 from ui.results import results_overview
+from ui.simulation import simulation_overview
 
 ROOT = Path.cwd()
 INDEX = Path(__file__).with_name("index.html")
@@ -72,6 +73,8 @@ class Handler(BaseHTTPRequestHandler):
                     limit=int(limit),
                 )
             )
+        elif path == "/api/simulation":
+            self._json(simulation_overview(ROOT))
         elif path == "/api/results":
             self._json(results_overview(ROOT, arg("run")))
         elif path == "/api/agent":

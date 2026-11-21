@@ -219,7 +219,7 @@ Done when: it prints accuracy, macro-F1, calibration error, cost per 1,000 and p
 
 **Day 7: week runner**
 
-- [ ] Replay weeks with both drift events
+- [x] Replay weeks with both drift events
 
 Done when: arm A runs 8 weeks on a 100-ticket-per-week subset.
 
