@@ -127,10 +127,10 @@ class ReviewStore:
     # --- reviewing ------------------------------------------------------------------------------
 
     def next_pending(self) -> dict[str, Any] | None:
-        """The oldest item waiting for review, without the dataset label."""
+        """The next item to review (agent tickets before practice), without the dataset label."""
         rows = self._all(
             f"SELECT {PUBLIC_COLUMNS} FROM review_items WHERE status = 'pending' "
-            "ORDER BY created_ts, id LIMIT 1"
+            "ORDER BY source = 'agent' DESC, created_ts, id LIMIT 1"
         )
         return _public(rows[0]) if rows else None
 

@@ -62,7 +62,7 @@ ui:  ## local dashboard: costs from runs/, progress from PLAN.md
 PER_WEEK ?= 0
 WEEKS ?= 0
 simulate:  ## Day 7: run an arm through the 8-week stream: make simulate ARM=frozen PER_WEEK=100
-	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS)
+	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS) $(if $(HUMAN),--human)
 
 eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval ARM=frozen
 	$(UV) run python -m eval.run_eval --arm $(ARM) $(if $(MODEL),--model $(MODEL)) --limit $(LIMIT)

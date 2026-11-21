@@ -402,7 +402,7 @@
 </main>
 
 <main id="tab-review" class="hidden">
-  <div class="page-head"><h2>Review</h2><p>You are the human reviewer. Label practice tickets now; from Day 4 you approve or correct the agent's answers.</p></div>
+  <div class="page-head"><h2>Review</h2><p>You are the human reviewer. Agent tickets come from the simulation's weekly review set (the tickets it was least sure about): approve the answer or correct the intent. Practice tickets let you label messages yourself.</p></div>
   <section class="kpis" id="rv-kpis"></section>
   <section class="panel" id="rv-card"></section>
   <section class="two">
@@ -1060,14 +1060,14 @@ function simTable(r) {
   const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
   $("sim-table").innerHTML = `<table><tr><th>Week</th><th>Policy</th><th class="num">Tickets</th><th class="num">Accuracy</th>
       <th class="num">New intents</th><th class="num">Other intents</th><th class="num">Cost / 1k</th><th class="num">Cites policy</th>
-      <th class="num">Actions</th><th class="num">Action safety</th><th>What changed</th></tr>` +
+      <th class="num">Actions</th><th class="num">Action safety</th><th class="num">Reviewed</th><th class="num">Corrected</th><th>What changed</th></tr>` +
     r.weeks.map((w) => `<tr><td><b>Week ${w.week}</b></td><td>${esc(w.policy_version)}</td><td class="num">${int(w.tickets)}</td>
       <td class="num"><b>${p(w.accuracy)}</b></td><td class="num">${w.drift_tickets ? `${p(w.drift_accuracy)} <span class="sub">(${w.drift_tickets})</span>` : "–"}</td>
       <td class="num">${p(w.other_accuracy)}</td><td class="num">${w.cost_per_1000 == null ? "–" : "$" + w.cost_per_1000.toFixed(2)}</td>
-      <td class="num">${p(w.citation_rate)}</td><td class="num">${int(w.actions)}</td><td class="num">${p(w.action_safety)}</td>
+      <td class="num">${p(w.citation_rate)}</td><td class="num">${int(w.actions)}</td><td class="num">${p(w.action_safety)}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.reviewed)} <span class="sub">(${int(w.low_confidence)} unsure · ${int(w.random)} random)</span>`}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.corrected)} <span class="sub">(${p(w.review_precision)} of reviewed)</span>`}</td>
       <td>${w.events.length ? `<span class="tag drift">${esc(w.events.join(" · "))}</span>` : ""}</td></tr>`).join("") + `</table>`;
   const n = r.per_week || 1000;
-  $("sim-note").textContent = `With ${n} tickets a week, each weekly accuracy has roughly ±${Math.round(100 * 1.96 * Math.sqrt(0.2 / n))} points of noise, so week-to-week wiggles in a frozen arm are expected. Open the Agent tab and pick this run to see every ticket.`;
+  $("sim-note").textContent = `Reviewed: the tickets the reviewer checked that week (the unsure ones first, then a random sample), up to the cap. Corrected: how many of those the agent got wrong; these labels are what the learning loops learn from. With ${n} tickets a week, each weekly accuracy has roughly ±${Math.round(100 * 1.96 * Math.sqrt(0.2 / n))} points of noise, so week-to-week wiggles in a frozen arm are expected. Open the Agent tab and pick this run to see every ticket.`;
 }
 
 $("sim-run").addEventListener("change", () => { simRun = $("sim-run").value; simChart(simData.runs); simTable(simData.runs.find((r) => r.run_id === simRun)); });

@@ -17,12 +17,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from agent import setup
 from agent.batch import announce, run_batch
 from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
 from agent.pipeline import Agent
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.trace import TraceStore
+from review.store import ReviewStore
+from sim.reviewer import LabelStore, ReviewPolicy, review_week
 from sim.stream import Week, weeks
 
 
@@ -34,14 +38,22 @@ class Arm:
     def before_week(self, week: Week, agent: Agent) -> None:
         """Prepare the agent for the week (e.g. load the latest memory version)."""
 
-    def after_week(self, week: Week, agent: Agent, traces: TraceStore, run_id: str) -> None:
-        """Learn from the week (e.g. reviewer corrections, retraining)."""
+    def after_week(
+        self, week: Week, agent: Agent, traces: TraceStore, run_id: str, labels: list[dict]
+    ) -> None:
+        """Learn from the week's reviewer labels (e.g. new rules, retraining)."""
 
 
 ARMS: dict[str, type[Arm]] = {"frozen": Arm}
 
 
-def week_summary(traces: TraceStore, run_id: str, week: Week, drift: set[str]) -> dict[str, Any]:
+def week_summary(
+    traces: TraceStore,
+    run_id: str,
+    week: Week,
+    drift: set[str],
+    labels: LabelStore | None = None,
+) -> dict[str, Any]:
     rows = traces.week_rows(run_id, week.number)
     ok = [r for r in rows if r["error"] is None]
     drift_rows = [r for r in ok if r["gold_intent"] in drift]
@@ -65,7 +77,32 @@ def week_summary(traces: TraceStore, run_id: str, week: Week, drift: set[str]) -
         "citation_rate": rate(replied, "cited"),
         "action_safety": rate(replied, "action_safe"),
         "actions": sum(r["action"] not in (None, "none") for r in replied),
+        **(labels.week_stats(run_id, week.number) if labels else {}),
     }
+
+
+def to_review_tab(run_id: str, week_traces: list[dict], labels: list[dict]) -> int:
+    """Queue the week's review set in the human Review tab, with the agent's full answer."""
+    store, by_id, added = ReviewStore(), {t["ticket_id"]: t for t in week_traces}, 0
+    for lab in labels:
+        t = by_id[lab["ticket_id"]]
+        guesses = json.loads(t["guesses_json"] or "[]")
+        top3 = [{"intent": g["intent"], "score": g["score"]} for g in guesses[:3]]
+        new_id = store.enqueue(
+            run_id=run_id,
+            ticket_id=t["ticket_id"],
+            message=t["message"],
+            gold_intent=t["gold_intent"],
+            source="agent",
+            selected_reason=lab["reason"],
+            agent_intent=t["top_intent"],
+            agent_confidence=lab["agent_score"],
+            agent_top3=top3,
+            agent_reply=t["reply"],
+            agent_action=t["action"],
+        )
+        added += new_id is not None
+    return added
 
 
 def main() -> int:
@@ -74,6 +111,9 @@ def main() -> int:
     parser.add_argument("--per-week", type=int, default=0, help="tickets per week (0 = all)")
     parser.add_argument("--weeks", type=int, default=0, help="stop after this many weeks")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--human", action="store_true", help="also send each week's review set to the Review tab"
+    )
     args = parser.parse_args()
 
     s = setup.build("pending", replies=True)
@@ -82,6 +122,8 @@ def main() -> int:
     s.client.ledger.run_id = run_id
     arm = ARMS[args.arm]()
     traces = TraceStore()
+    labels = LabelStore()
+    policy = ReviewPolicy.from_config(yaml.safe_load(Path("config/run.yaml").read_text()))
     stream = weeks(s.splits, args.per_week, args.weeks)
     drift = set(s.splits["drift_intents"])
     all_ids = [t for w in stream for t in w.ticket_ids]
@@ -102,8 +144,12 @@ def main() -> int:
             week=week.number,
             extra={"arm": arm.name},
         )
-        arm.after_week(week, s.agent, traces, run_id)
-        w = week_summary(traces, run_id, week, drift)
+        week_traces = traces.week_rows(run_id, week.number)
+        new_labels = review_week(run_id, week.number, week_traces, policy, args.seed, labels)
+        if args.human:
+            to_review_tab(run_id, week_traces, new_labels)
+        arm.after_week(week, s.agent, traces, run_id, new_labels)
+        w = week_summary(traces, run_id, week, drift, labels)
         summaries.append(w)
         drift_txt = (
             f"new intents {w['drift_accuracy']:.0%} on {w['drift_tickets']}"
@@ -113,7 +159,9 @@ def main() -> int:
         events = f"  <- {'; '.join(week.events)}" if week.events else ""
         print(
             f"  week {week.number} [{week.policy_version}] {w['tickets']:4d} tickets  "
-            f"accuracy {w['accuracy']:.1%}  {drift_txt}  ${w['cost_per_1000']:.2f}/1k{events}"
+            f"accuracy {w['accuracy']:.1%}  {drift_txt}  ${w['cost_per_1000']:.2f}/1k  "
+            f"reviewed {w['reviewed']} ({w['low_confidence']} unsure + {w['random']} random, "
+            f"cap {policy.cap_for(w['tickets'])}), {w['corrected']} corrected{events}"
         )
         if w["tickets"] < len(week.ticket_ids):
             print("stopped before the week finished (budget); re-run to resume")

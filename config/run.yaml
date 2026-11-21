@@ -16,8 +16,9 @@ eval:
   canary_size: 200
 
 review:
-  random_rate: 0.20        # plus every low-confidence ticket
-  weekly_cap: 300
+  low_confidence: 0.70     # calibrated confidence below this is always reviewed
+  random_rate: 0.20        # plus this share of the rest, at random
+  weekly_cap: 300          # per 1,000 tickets; scaled for smaller weeks
 
 fast_loop:
   candidate_every: 100     # reviewed tickets per candidate memory version

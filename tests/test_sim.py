@@ -38,7 +38,7 @@ def test_frozen_arm_is_registered_and_learns_nothing():
     assert isinstance(arm, Arm) and arm.name == "frozen"
     week = weeks(SPLITS, per_week=10, only=1)[0]
     assert arm.before_week(week, None) is None
-    assert arm.after_week(week, None, None, "r") is None
+    assert arm.after_week(week, None, None, "r", []) is None
 
 
 def test_week_summary(tmp_path: Path):

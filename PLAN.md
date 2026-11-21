@@ -225,7 +225,7 @@ Done when: arm A runs 8 weeks on a 100-ticket-per-week subset.
 
 **Day 8: reviewer**
 
-- [ ] Review sampling (low confidence + 20% random, capped at 300) and the simulated reviewer
+- [x] Review sampling (low confidence + 20% random, capped at 300) and the simulated reviewer
 
 Done when: weekly review counts respect the cap and reviewed labels are saved.
 
