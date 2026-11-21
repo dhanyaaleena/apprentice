@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from ui import review_api
+from ui import grade_api, review_api
 from ui.agent_view import agent_overview, trace_detail, trace_page
 from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
@@ -109,6 +109,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(detail)
         elif path == "/api/policies":
             self._json(policies_overview(ROOT))
+        elif path == "/api/grading":
+            self._reply(*grade_api.grading_state(ROOT))
         elif path == "/api/review":
             self._reply(*review_api.get_state(ROOT))
         elif path == "/api/intents":
@@ -145,7 +147,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         parts = urlsplit(self.path).path.strip("/").split("/")
-        if parts == ["api", "review", "practice"]:
+        if parts == ["api", "grading"]:
+            self._reply(*grade_api.submit_grade(ROOT, body))
+        elif parts == ["api", "review", "practice"]:
             self._reply(*review_api.post_practice(ROOT, body))
         elif len(parts) == 3 and parts[:2] == ["api", "review"] and parts[2].isdigit():
             self._reply(*review_api.post_submit(ROOT, int(parts[2]), body))

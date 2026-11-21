@@ -403,9 +403,17 @@
 
 <main id="tab-review" class="hidden">
   <div class="page-head"><h2>Review</h2><p>You are the human reviewer. Agent tickets come from the simulation's weekly review set (the tickets it was least sure about): approve the answer or correct the intent. Practice tickets let you label messages yourself.</p></div>
-  <section class="kpis" id="rv-kpis"></section>
-  <section class="panel" id="rv-card"></section>
-  <section class="two">
+  <div class="filters" style="margin:0"><span class="seg" id="rv-mode" role="group" aria-label="Review mode">
+    <button data-m="intents" class="on">Intent reviews</button><button data-m="grades">Grade replies</button></span></div>
+  <section class="panel hidden" id="gr-panel">
+    <h2>Grade the agent's replies<span class="sub">Hand-check 50 replies the judge graded. Its verdict appears only after you decide, so it can't sway you. Keys: P pass · F fail · Enter next.</span></h2>
+    <div class="sub" id="gr-progress"></div>
+    <div class="progress slim" style="margin:8px 0 16px"><i id="gr-bar" style="width:0"></i></div>
+    <div id="gr-card"></div>
+  </section>
+  <section class="kpis rv-intents" id="rv-kpis"></section>
+  <section class="panel rv-intents" id="rv-card"></section>
+  <section class="two rv-intents">
     <div class="panel"><h2>Where you and the dataset disagree</h2><div class="scroll" id="rv-confusions"></div></div>
     <div class="panel help"><h2>How reviewing works</h2>
       <p><b>Practice tickets</b> (now): read the customer's message and pick the intent. Then you see the
@@ -416,7 +424,7 @@
         Practice tickets come from the dev set, which is never used for learning.</p>
     </div>
   </section>
-  <section class="panel"><h2>Your reviews</h2><div class="scroll" id="rv-history"></div></section>
+  <section class="panel rv-intents"><h2>Your reviews</h2><div class="scroll" id="rv-history"></div></section>
 </main>
 
 <main id="tab-dataset" class="hidden">
@@ -523,7 +531,7 @@ document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("cli
   if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "simulation") loadSimulation();
-  if (b.dataset.tab === "review") loadReview();
+  if (b.dataset.tab === "review") { loadReview(); let m = new URLSearchParams(location.search).get("review") || "intents"; if (!location.search.includes("review=")) { try { m = localStorage.getItem("reviewMode") || m; } catch (e) {} } setReviewMode(m); }
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
   try { localStorage.setItem("tab", b.dataset.tab); } catch (e) {}
@@ -775,6 +783,83 @@ document.addEventListener("keydown", (e) => {
   else if (rv.item && !rv.decided && k === "s") skipTicket();
   else if (rv.item && !rv.decided && rv.chosen && k === "enter") { e.preventDefault(); saveReview(); }
 });
+
+// ---- Review: grade replies (Day 9) --------------------------------------------------------
+let gr = { item: null, verdict: null, result: null };
+
+function setReviewMode(mode) {
+  $("rv-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
+  document.querySelectorAll("#tab-review .rv-intents").forEach((e) => e.classList.toggle("hidden", mode !== "intents"));
+  $("gr-panel").classList.toggle("hidden", mode !== "grades");
+  try { localStorage.setItem("reviewMode", mode); } catch (e) {}
+  if (mode === "grades") loadGrading();
+}
+
+async function loadGrading() {
+  const s = await (await fetch("/api/grading", { cache: "no-store" })).json();
+  const a = s.agreement;
+  $("gr-progress").innerHTML = `<b>${s.done} of ${s.total}</b> graded` +
+    (a && a.pairs ? ` · you and the judge agree on <b>${(100 * a.agreement).toFixed(0)}%</b>` +
+      (a.kappa == null ? "" : ` (kappa ${a.kappa.toFixed(2)})`) : "");
+  $("gr-bar").style.width = s.total ? `${(100 * s.done / s.total).toFixed(1)}%` : "0";
+  if (!gr.result) { gr = { item: s.next, verdict: null, result: null }; drawGrade(s); }
+}
+
+function drawGrade(s) {
+  const el = $("gr-card"), it = gr.item;
+  if (!it) {
+    el.innerHTML = s && s.total ? `<h2>All ${s.total} replies graded</h2><p class="sub">Run <code>make judge-agreement</code> for the full report, or see the agreement above.</p>`
+      : `<h2>Nothing to grade yet</h2><p class="sub">Run <code>make judge</code> first: the judge grades a sample of replies, and 50 of them come here for you to check.</p>`;
+    return;
+  }
+  const wrongIntent = it.agent_intent !== it.true_intent;
+  let html = `<div class="sub">Week ${it.week} · policy <b>${esc(it.policy_version)}</b> · <code>${esc(it.ticket_id)}</code></div>
+    <div class="rv-msg">${esc(it.message)}</div>
+    <div class="two" style="gap:14px">
+      <div><h3 style="margin-bottom:6px">The policy that applies</h3>
+        <div class="msg"><div class="who">${esc(it.section.id)} · ${esc(it.section.heading)} · ${esc(it.policy_version)} · intent ${esc(it.true_intent)}</div><pre>${esc(it.section.text)}</pre></div></div>
+      <div><h3 style="margin-bottom:6px">The agent's reply</h3>
+        <div class="msg assistant"><div class="who">cites ${esc(it.agent_section || "–")}${wrongIntent ? ` · agent thought: ${esc(it.agent_intent)}` : ""}</div><pre>${esc(it.reply)}</pre></div></div>
+    </div>
+    <p class="sub" style="margin:12px 0 0">Pass if the reply answers what the customer asked and every fact in it agrees with this policy. Fail if it answers a different question, invents or changes a fee, limit or timing, or uses old numbers.</p>`;
+  if (gr.result) {
+    const j = gr.result.judge, ok = gr.result.agree;
+    html += `<div class="result ${ok ? "ok" : "no"}">${ok ? "✓ You and the judge agree" : "✗ You and the judge disagree"}:
+      you said <b>${esc(gr.verdict)}</b>, the judge said <b>${esc(j.verdict)}</b>.
+      <div class="sub" style="margin-top:4px">Judge's reason: ${esc(j.reason)}</div>
+      <div class="sub">Answers the question: ${j.answers_question ? "yes" : "no"} · follows policy: ${j.follows_policy ? "yes" : "no"} · outdated numbers: ${j.uses_outdated_policy ? "yes" : "no"} · cites the right section: ${j.cites_correct_section ? "yes" : "no"}</div></div>
+      <div class="rv-row"><button class="btn primary" id="gr-next">Next reply →</button></div>`;
+    el.innerHTML = html;
+    $("gr-next").onclick = () => { gr.result = null; loadGrading(); };
+    $("gr-next").focus();
+    return;
+  }
+  html += `<textarea class="note" id="gr-reason" placeholder="Optional: why (especially if it fails)"></textarea>
+    <div class="rv-row"><button class="btn good" id="gr-pass">✓ Pass (P)</button><button class="btn" id="gr-fail">✗ Fail (F)</button><span class="sub" id="gr-err"></span></div>`;
+  el.innerHTML = html;
+  $("gr-pass").onclick = () => submitGrade("pass");
+  $("gr-fail").onclick = () => submitGrade("fail");
+}
+
+async function submitGrade(verdict) {
+  if (!gr.item) return;
+  try {
+    const r = await post("/api/grading", { run_id: gr.item.run_id, ticket_id: gr.item.ticket_id, verdict, reason: $("gr-reason")?.value || "" });
+    gr.verdict = verdict; gr.result = r;
+    drawGrade(null);
+    loadGrading();
+  } catch (e) { $("gr-err").textContent = e.message; }
+}
+
+document.addEventListener("keydown", (e) => {
+  if ($("tab-review").classList.contains("hidden") || $("gr-panel").classList.contains("hidden")) return;
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (gr.result && (k === "enter" || k === "n")) { e.preventDefault(); gr.result = null; loadGrading(); }
+  else if (!gr.result && gr.item && k === "p") submitGrade("pass");
+  else if (!gr.result && gr.item && k === "f") submitGrade("fail");
+});
+$("rv-mode").querySelectorAll("button").forEach((b) => b.onclick = () => setReviewMode(b.dataset.m));
 
 // ---- Policies ----------------------------------------------------------------------------
 let pol = null, polPage = 1, polVersion = "v1";

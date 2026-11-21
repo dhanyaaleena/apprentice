@@ -231,7 +231,7 @@ Done when: weekly review counts respect the cap and reviewed labels are saved.
 
 **Day 9: answer judge**
 
-- [ ] LLM judge for policy-following replies
+- [x] LLM judge for policy-following replies
 - [ ] Hand-check 50 replies
 
 Done when: judge agreement with your labels is reported.

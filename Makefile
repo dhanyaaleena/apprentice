@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate simulate eval train rollback report
+.PHONY: setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -51,6 +51,13 @@ answer-dev:  ## Day 5: classify, reply and act on canary dev tickets (LIMIT=50 f
 CAL_N ?= 400
 calibrate:  ## Day 6: fit confidence calibration on dev tickets (CAL_N=400), check on canary
 	$(UV) run python -m agent.run_calibrate --n $(CAL_N) $(if $(MODEL),--model $(MODEL))
+
+RUN ?=
+judge:  ## Day 9: the judge grades sampled replies of a simulation run (default: the newest)
+	$(UV) run python -m eval.run_judge $(if $(RUN),--run $(RUN))
+
+judge-agreement:  ## Day 9: judge vs your hand grades (Review tab -> Grade replies)
+	$(UV) run python -m eval.run_judge --agreement
 
 N ?= 20
 review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20
