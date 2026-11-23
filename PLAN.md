@@ -252,7 +252,7 @@ Done when: tests show rollback restores the previous version exactly.
 
 **Day 12: example retrieval**
 
-- [ ] Add the 5 most similar corrections to each prompt
+- [x] Add the 5 most similar corrections to each prompt
 
 Done when: dev accuracy with and without examples is compared.
 

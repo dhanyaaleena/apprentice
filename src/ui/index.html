@@ -1478,6 +1478,10 @@ async function openTrace(id) {
       t.correct ? `✓ Right: the agent's first guess matches the true intent <b>${esc(t.gold_intent)}</b>.`
       : `✗ Wrong: the true intent is <b>${esc(t.gold_intent)}</b>${t.in_top3 ? ", which was in its top 3" : ", which wasn't in its top 3"}.`}</div>
     <h2>Agent's top 3 guesses</h2>${guesses || '<div class="empty">No guesses</div>'}
+    ${t.memory_examples && t.memory_examples.length ? `<h2 style="margin-top:18px">Examples from memory (${esc(t.memory_version || "")})<span class="sub">The most similar past corrections, shown to the agent with this ticket. Highest similarity first.</span></h2>
+      <div class="scroll"><table><tr><th>Past message</th><th>Labelled as</th><th>Earlier wrong guess</th><th class="num">Similarity</th></tr>` +
+      t.memory_examples.map((e) => `<tr><td style="white-space:normal">${esc(e.message)}</td><td>${esc(e.intent)}${e.intent === t.gold_intent ? ' <span class="tag hit">same as this ticket</span>' : ""}</td>
+        <td>${esc(e.wrong_guess || "–")}</td><td class="num">${(100 * e.similarity).toFixed(0)}%</td></tr>`).join("") + `</table></div>` : ""}
     ${t.reply == null ? "" : `
     <h2 style="margin-top:18px">Reply to the customer</h2>
     <div class="msg assistant"><div class="who">agent · from policy ${esc(t.policy_section)} (${esc(t.policy_version)})</div><pre>${esc(t.reply)}</pre></div>

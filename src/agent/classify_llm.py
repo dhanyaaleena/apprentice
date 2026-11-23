@@ -67,6 +67,21 @@ def _schema(intents: list[str]) -> dict:
     }
 
 
+def user_message(message: str, examples: list[dict] | None = None) -> str:
+    """The per-ticket part of the prompt. With no examples it is exactly the Day 4 message, so the
+    system prompt (the cached intent list) and earlier cached answers are reused."""
+    if not examples:
+        return f"Customer message:\n{message}"
+    lines = [
+        "A reviewer has already labelled these similar messages. Where an earlier guess was "
+        "wrong, don't repeat the mistake:"
+    ]
+    for e in examples:
+        wrong = f" (not {e['wrong_guess']})" if e.get("wrong_guess") else ""
+        lines.append(f'- "{e["message"]}" -> {e["intent"]}{wrong}')
+    return "\n".join(lines) + f"\n\nCustomer message:\n{message}"
+
+
 def normalize(raw: list[tuple[str, float]]) -> tuple[Guess, ...]:
     """Clamp scores to [0, 1], drop repeated intents, sort best first, cap the total at 1."""
     seen: dict[str, float] = {}
@@ -107,9 +122,10 @@ class IntentClassifier:
             lines.append(f"- {c.intent}: {c.description}. Examples: {examples}")
         return "\n".join(lines)
 
-    def classify(self, message: str) -> Classification:
+    def classify(self, message: str, examples: list[dict] | None = None) -> Classification:
+        """Top 3 intents. `examples`: similar past tickets a reviewer labelled (from memory)."""
         result = self.client.complete(
-            [{"role": "user", "content": f"Customer message:\n{message}"}],
+            [{"role": "user", "content": user_message(message, examples)}],
             role=self.role,
             # The intent list is identical on every call: cache it.
             system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],

@@ -1,4 +1,4 @@
-.PHONY: memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: examples-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -76,6 +76,9 @@ eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval 
 
 train:  ## Day 16-18
 	@echo "train: not implemented yet (PLAN.md Day 16)"; exit 1
+
+examples-dev:  ## Day 12: dev accuracy with vs without the 5 most similar corrections
+	$(UV) run python -m memory.run_examples
 
 memory:  ## Day 11: list a run's memory versions and pointer history: make memory RUN=…
 	$(UV) run python -m memory.cli list $(if $(RUN),--run $(RUN))

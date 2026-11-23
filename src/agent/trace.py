@@ -62,6 +62,7 @@ LATER_COLUMNS = {
     "action_safe": "INTEGER",
     "reply_prompt_version": "TEXT",
     "calibrated_score": "REAL",
+    "memory_examples_json": "TEXT",
     "arm": "TEXT",
 }
 
@@ -95,7 +96,7 @@ class TraceStore:
     def write(self, trace: dict[str, Any]) -> int:
         """Insert or replace the trace for (run_id, ticket_id)."""
         row = {"ts": time.time(), **trace}
-        for key in ("guesses", "call_ids", "action_result"):
+        for key in ("guesses", "call_ids", "action_result", "memory_examples"):
             if key in row:
                 row[f"{key}_json"] = json.dumps(row.pop(key))
         for key in (
@@ -197,6 +198,7 @@ class TraceStore:
         row["guesses"] = json.loads(row.pop("guesses_json") or "[]")
         row["call_ids"] = json.loads(row.pop("call_ids_json") or "[]")
         row["action_result"] = json.loads(row.pop("action_result_json") or "null")
+        row["memory_examples"] = json.loads(row.pop("memory_examples_json") or "[]")
         return row
 
     def confusions(self, run_id: str, limit: int = 15) -> list[dict[str, Any]]:

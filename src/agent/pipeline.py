@@ -15,6 +15,8 @@ from agent.classify_llm import IntentClassifier
 from agent.guardrails import run_action, safe_for_true_intent
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.reply import ReplyWriter
+from memory.examples import ExampleIndex
+from memory.store import Memory
 from policy.store import Policies
 from sim.banking77 import Ticket
 
@@ -25,6 +27,9 @@ class Agent:
     writer: ReplyWriter | None  # None: classify only (Day 4 runs)
     policies: Policies
     calibrator: IsotonicCalibrator | None = None
+    memory: Memory | None = None  # the live memory version this agent uses
+    index: ExampleIndex | None = None  # similarity search over memory.examples
+    examples_per_ticket: int = 5
 
     def handle(
         self,
@@ -45,8 +50,14 @@ class Agent:
             "gold_intent": ticket.intent,
             "prompt_version": CLASSIFY_PROMPT,
             "policy_version": version,
+            "memory_version": None if self.memory is None else f"v{self.memory.version}",
         }
-        c = self.classifier.classify(ticket.text)
+        examples = (
+            self.index.top(ticket.text, self.examples_per_ticket, exclude_ticket=ticket.id)
+            if self.index
+            else []
+        )
+        c = self.classifier.classify(ticket.text, examples)
         calls = [c.result]
         trace.update(
             guesses=[{"intent": g.intent, "score": g.score} for g in c.guesses],
@@ -55,6 +66,16 @@ class Agent:
             calibrated_score=self.calibrator(c.top.score) if self.calibrator else None,
             correct=c.top.intent == ticket.intent,
             in_top3=any(g.intent == ticket.intent for g in c.guesses),
+            memory_examples=[
+                {
+                    "ticket_id": e["ticket_id"],
+                    "message": e["message"],
+                    "intent": e["intent"],
+                    "wrong_guess": e.get("wrong_guess"),
+                    "similarity": e["similarity"],
+                }
+                for e in examples
+            ],
         )
 
         if self.writer is not None:
