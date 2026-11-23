@@ -46,7 +46,15 @@ class Arm:
         """Learn from the week's reviewer labels (e.g. new rules, retraining)."""
 
 
-ARMS: dict[str, type[Arm]] = {"frozen": Arm}
+ARMS = ("frozen", "fast")
+
+
+def make_arm(name: str, setup: Any, run_id: str, per_week: int) -> Any:
+    if name == "fast":
+        from sim.arms import FastLoopArm  # loads the embedding model only when needed
+
+        return FastLoopArm(setup, run_id, yaml.safe_load(Path("config/run.yaml").read_text()))
+    return Arm()
 
 
 def week_summary(
@@ -115,7 +123,7 @@ def _pct(x: float | None) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--arm", choices=sorted(ARMS), default="frozen")
+    parser.add_argument("--arm", choices=ARMS, default="frozen")
     parser.add_argument("--per-week", type=int, default=0, help="tickets per week (0 = all)")
     parser.add_argument("--weeks", type=int, default=0, help="stop after this many weeks")
     parser.add_argument("--seed", type=int, default=0)
@@ -131,7 +139,7 @@ def main() -> int:
     size = f"n{args.per_week}" if args.per_week else "full"
     run_id = f"sim-{args.arm}-s{args.seed}-{size}-{CLASSIFY_PROMPT}-{REPLY_PROMPT}-{s.model}"
     s.client.ledger.run_id = run_id
-    arm = ARMS[args.arm]()
+    arm = make_arm(args.arm, s, run_id, args.per_week)
     traces = TraceStore()
     labels = LabelStore()
     exams = WeeklyEvalStore()

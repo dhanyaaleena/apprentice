@@ -193,3 +193,32 @@ def _row(ts: float) -> dict:
         "request_json": "{}",
         "response_json": "{}",
     }
+
+
+def test_simulation_weeks_show_memory_used_and_gate_results(tmp_path):
+    import json as _json
+
+    from memory.store import MemoryStore
+    from ui.simulation import simulation_overview
+
+    run = tmp_path / "runs" / "sim-fast-x"
+    store = MemoryStore(run / "memory")
+    store.live()
+    v1 = store.create(examples=[{"ticket_id": "t", "message": "m", "intent": "a"}], parent=0)
+    log = [
+        {"candidate": 1, "accepted": True, "week": 1},
+        {"candidate": 2, "accepted": False, "week": 2},
+    ]
+    (run / "memory" / "gate_log.jsonl").write_text("".join(_json.dumps(g) + "\n" for g in log))
+    weeks = [{"week": w, "tickets": 10, "accuracy": 0.8} for w in (1, 2, 3)]
+    (run / "weeks.json").write_text(_json.dumps({"run_id": "sim-fast-x", "weeks": weeks}))
+    got = simulation_overview(tmp_path)["runs"][0]["weeks"]
+    assert got[0]["memory"] == {
+        "version": 0,
+        "examples": 0,
+        "rules": 0,
+        "accepted": 1,
+        "rejected": 0,
+    }
+    assert got[1]["memory"]["version"] == v1.version and got[1]["memory"]["examples"] == 1
+    assert got[1]["memory"]["rejected"] == 1 and got[2]["memory"]["version"] == 1

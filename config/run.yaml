@@ -19,6 +19,7 @@ review:
   low_confidence: 0.70     # calibrated confidence below this is always reviewed
   random_rate: 0.20        # plus this share of the rest, at random
   weekly_cap: 300          # per 1,000 tickets; scaled for smaller weeks
+  random_reserve: 0.20     # share of the cap kept for the random sample (Day 15)
 
 fast_loop:
   candidate_every: 100     # reviewed tickets per candidate memory version

@@ -2,7 +2,9 @@
 
 PLAN.md: "The reviewer sees all low-confidence tickets plus a 20% random sample, capped at 300 per
 week. Only reviewed tickets produce labels." The cap scales with the week's size (300 per 1,000),
-so a 100-ticket subset week is capped at 30.
+so a 100-ticket subset week is capped at 30. A share of the cap (`random_reserve`) is kept for the
+random sample: without it, unsure tickets fill the cap every week and the reviewer never checks an
+ordinary ticket, which the fast loop's regression gate needs (Day 15).
 
 The simulated reviewer reveals the true intent (Banking77's label). Labels are stored in
 `review_labels` (runs/calls.db), keyed by run and ticket; both learning loops read only these.
@@ -47,6 +49,7 @@ class ReviewPolicy:
     random_rate: float = 0.20  # share of the remaining tickets reviewed at random
     weekly_cap: int = 300  # per `tickets_per_week` tickets
     tickets_per_week: int = 1000
+    random_reserve: float = 0.0  # share of the cap kept for the random sample (config: 0.20)
 
     @classmethod
     def from_config(cls, run_cfg: dict[str, Any]) -> ReviewPolicy:
@@ -55,6 +58,7 @@ class ReviewPolicy:
             low_confidence=float(r.get("low_confidence", 0.70)),
             random_rate=float(r.get("random_rate", 0.20)),
             weekly_cap=int(r.get("weekly_cap", 300)),
+            random_reserve=float(r.get("random_reserve", 0.0)),
             tickets_per_week=int(run_cfg.get("stream", {}).get("tickets_per_week", 1000)),
         )
 
@@ -81,7 +85,10 @@ def select(
         return float(t["top_score"] if s is None else s)
 
     unsure = sorted((t for t in ok if score(t) < policy.low_confidence), key=score)
-    chosen = [Selected(t["ticket_id"], "low_confidence", score(t)) for t in unsure[:cap]]
+    reserved = round(policy.random_reserve * cap)
+    chosen = [
+        Selected(t["ticket_id"], "low_confidence", score(t)) for t in unsure[: cap - reserved]
+    ]
     taken = {c.ticket_id for c in chosen}
     rest = sorted((t for t in ok if t["ticket_id"] not in taken), key=lambda t: t["ticket_id"])
     room = cap - len(chosen)

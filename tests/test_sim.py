@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from agent.trace import TraceStore
-from sim.runner import ARMS, Arm, week_summary
+from sim.runner import ARMS, Arm, make_arm, week_summary
 from sim.stream import weeks
 
 REPO = Path(__file__).resolve().parents[1]
@@ -34,7 +34,8 @@ def test_subset_is_fixed_and_inside_each_week():
 
 
 def test_frozen_arm_is_registered_and_learns_nothing():
-    arm = ARMS["frozen"]()
+    assert ARMS == ("frozen", "fast")
+    arm = make_arm("frozen", None, "r", 0)
     assert isinstance(arm, Arm) and arm.name == "frozen"
     week = weeks(SPLITS, per_week=10, only=1)[0]
     assert arm.before_week(week, None) is None

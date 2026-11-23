@@ -103,3 +103,33 @@ def test_policy_from_config():
     }
     p = ReviewPolicy.from_config(cfg)
     assert (p.low_confidence, p.random_rate, p.cap_for(100)) == (0.6, 0.1, 20)
+
+
+def test_part_of_the_cap_is_kept_for_the_random_sample():
+    import random as _random
+
+    from sim.reviewer import ReviewPolicy as _P
+    from sim.reviewer import select as _select
+
+    traces = [
+        {
+            "ticket_id": f"t{i:03d}",
+            "top_score": 0.1 if i < 80 else 0.95,
+            "calibrated_score": None,
+            "error": None,
+        }
+        for i in range(100)
+    ]
+    p = _P(
+        low_confidence=0.7,
+        random_rate=0.2,
+        weekly_cap=300,
+        tickets_per_week=1000,
+        random_reserve=0.2,
+    )
+    chosen = _select(traces, p, _random.Random(0))
+    reasons = [c.reason for c in chosen]
+    assert len(chosen) == 30  # cap for 100 tickets
+    assert reasons.count("low_confidence") == 24 and reasons.count("random") == 6
+    no_reserve = _select(traces, _P(random_reserve=0.0), _random.Random(0))
+    assert all(c.reason == "low_confidence" for c in no_reserve)  # the old behaviour

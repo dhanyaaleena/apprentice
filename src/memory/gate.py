@@ -75,8 +75,14 @@ def evaluate(
 ) -> GateResult:
     """Run both checks. Nothing is written; see `gate`."""
     truth = {lab["ticket_id"]: lab["reviewer_intent"] for lab in labels}
-    current_on_labels = predict(current, list(truth))
-    reg = regression_set(labels, current_on_labels, policy.regression_max)
+    # Only tickets the reviewer approved can be "right answers"; re-check those, newest first,
+    # under the live version (cheap: not every past label is re-classified).
+    approved = sorted(
+        (lab for lab in labels if not lab.get("corrected")),
+        key=lambda lab: (-lab["week"], lab["ticket_id"]),
+    )[: policy.regression_max]
+    current_on_labels = predict(current, [lab["ticket_id"] for lab in approved])
+    reg = regression_set(approved, current_on_labels, policy.regression_max)
     cand_on_reg = predict(candidate, reg) if reg else {}
     kept = [t for t in reg if cand_on_reg.get(t) == truth[t]]
     keep_rate = len(kept) / len(reg) if reg else None
@@ -124,14 +130,17 @@ def evaluate(
     )
 
 
-def gate(store: MemoryStore, candidate_version: int, **kwargs: Any) -> GateResult:
-    """Evaluate a candidate against the live version; go live only if it passes. Logged."""
+def gate(
+    store: MemoryStore, candidate_version: int, context: dict[str, Any] | None = None, **kwargs: Any
+) -> GateResult:
+    """Evaluate a candidate against the live version; go live only if it passes. Logged, with
+    any `context` (e.g. the week) alongside the result."""
     current = store.live()
     candidate = store.load(candidate_version)
     result = evaluate(candidate, current, **kwargs)
     log = store.dir / "gate_log.jsonl"
     with log.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(asdict(result)) + "\n")
+        f.write(json.dumps({**asdict(result), **(context or {})}) + "\n")
     if result.accepted:
         store.set_live(candidate.version, reason=f"gate accepted: {result.reason}")
     return result
