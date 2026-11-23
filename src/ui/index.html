@@ -70,6 +70,9 @@
   td.preview { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   tr.click { cursor: pointer; } tr.click:hover td, tr.sel td { background: var(--accent-soft); }
   .barcell { width: 28%; }
+  table.rv-hist td { white-space: normal; word-break: break-word; vertical-align: top; }
+  table.rv-hist td:nth-child(2) { min-width: 220px; }
+  table.rv-hist td:first-child { white-space: nowrap; }
   #ag-confusions td, #rv-confusions td { white-space: normal; word-break: break-word; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .bar > i { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
@@ -306,6 +309,7 @@
     <div class="side-group">Agent</div>
     <button data-tab="agent" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
     <button data-tab="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg>Simulation</button>
+    <button data-tab="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.5 4.6V17h7v-3.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6zM9.5 21h5"/></svg>Memory</button>
     <button data-tab="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
     <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Review</button>
     <div class="side-group">Knowledge</div>
@@ -365,6 +369,23 @@
     <p class="sub" style="margin:12px 0 0" id="sim-note"></p></section>
 </main>
 
+<main id="tab-memory" class="hidden">
+  <div class="page-head"><h2>Memory</h2>
+    <p>What the agent has learned from reviewer corrections: similar past examples and one-line rules that go into its
+      prompt. Every update is a new numbered version that is never edited; the live pointer says which one the agent
+      uses, and a rollback just moves the pointer back.</p></div>
+  <section class="panel" id="mem-empty" style="display:none"></section>
+  <div class="filters" id="mem-runbar"><span class="sub">Run</span><select id="mem-run" aria-label="Run"></select>
+    <span class="sub" id="mem-meta"></span></div>
+  <section class="two" id="mem-body">
+    <div class="panel"><h2>Versions<span class="sub">Click a version to see what's in it. The live one is what the agent uses now.</span></h2>
+      <div class="scroll" id="mem-versions"></div></div>
+    <div class="panel"><h2 id="mem-title">Version</h2><div id="mem-detail"></div></div>
+  </section>
+  <section class="panel" id="mem-log-panel"><h2>Pointer history<span class="sub">Every time the live version changed, and why (accepted by the gate, or a rollback).</span></h2>
+    <div class="scroll" id="mem-log"></div></section>
+</main>
+
 <main id="tab-results" class="hidden">
   <div class="page-head"><h2>Results</h2>
     <p>Each arm scored on the locked eval sample: 1,000 test tickets that no learning loop ever sees. Version A
@@ -406,10 +427,12 @@
   <div class="filters" style="margin:0"><span class="seg" id="rv-mode" role="group" aria-label="Review mode">
     <button data-m="intents" class="on">Intent reviews</button><button data-m="grades">Grade replies</button></span></div>
   <section class="panel hidden" id="gr-panel">
-    <h2>Grade the agent's replies<span class="sub">Hand-check 50 replies the judge graded. Its verdict appears only after you decide, so it can't sway you. Keys: P pass · F fail · Enter next.</span></h2>
+    <h2>Grade the agent's replies<span class="sub">Hand-check 50 replies the judge graded, on the same three questions it answers. Its answers appear only after you decide, so they can't sway you. Enter saves and moves on.</span></h2>
     <div class="sub" id="gr-progress"></div>
     <div class="progress slim" style="margin:8px 0 16px"><i id="gr-bar" style="width:0"></i></div>
     <div id="gr-card"></div>
+    <h3 style="margin:22px 0 8px">Your grades <span class="sub">click a row to change it</span></h3>
+    <div class="scroll" id="gr-history"></div>
   </section>
   <section class="kpis rv-intents" id="rv-kpis"></section>
   <section class="panel rv-intents" id="rv-card"></section>
@@ -418,13 +441,13 @@
     <div class="panel help"><h2>How reviewing works</h2>
       <p><b>Practice tickets</b> (now): read the customer's message and pick the intent. Then you see the
         dataset's own label. It's hidden until you decide so it can't influence you.</p>
-      <p><b>Agent tickets</b> (from Day 4): the agent's top 3 guesses, its reply and action appear. Approve
-        it if it's right, or correct the intent, and say whether the reply follows policy.</p>
-      <p class="sub">Shortcuts: <kbd>A</kbd> approve · <kbd>C</kbd> correct · <kbd>S</kbd> skip · <kbd>Enter</kbd> save / next.
+      <p><b>Agent tickets</b>: answer two questions. Is the agent's intent right (Y / N)? If not, pick the right one
+        from its other guesses or the full list. Is the reply good, judged against the policy shown beside it?</p>
+      <p class="sub">Shortcuts: <kbd>Y</kbd> / <kbd>N</kbd> intent right? · <kbd>S</kbd> skip · <kbd>Enter</kbd> save / next. Click any row in Your reviews to change an answer.
         Practice tickets come from the dev set, which is never used for learning.</p>
     </div>
   </section>
-  <section class="panel rv-intents"><h2>Your reviews</h2><div class="scroll" id="rv-history"></div></section>
+  <section class="panel rv-intents"><h2>Your reviews<span class="sub">"Differs from you" means Banking77's label isn't what you chose. Its labels are sometimes debatable, so you can be right. Click a row to change your answer.</span></h2><div class="scroll" id="rv-history"></div></section>
 </main>
 
 <main id="tab-dataset" class="hidden">
@@ -526,11 +549,12 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["agent", "simulation", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["agent", "simulation", "memory", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "simulation") loadSimulation();
+  if (b.dataset.tab === "memory") loadMemory();
   if (b.dataset.tab === "review") { loadReview(); let m = new URLSearchParams(location.search).get("review") || "intents"; if (!location.search.includes("review=")) { try { m = localStorage.getItem("reviewMode") || m; } catch (e) {} } setReviewMode(m); }
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
@@ -620,7 +644,8 @@ async function loadStorage() {
 }
 
 // ---- Review ------------------------------------------------------------------------------
-let intents = null, rv = { item: null, picking: false, chosen: null, replyOk: null, decided: null, filter: "" };
+let intents = null;
+let rv = { item: null, decided: null, editing: false, chosen: null, intentOk: null, replyOk: undefined, note: "", picking: false, filter: "" };
 
 async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Dashboard": "1" }, body: JSON.stringify(body) });
@@ -628,6 +653,8 @@ async function post(url, body) {
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
 }
+
+const yn = (v) => v === true ? "yes" : v === false ? "no" : "not sure";
 
 async function loadReview() {
   if (!intents) {
@@ -637,13 +664,26 @@ async function loadReview() {
   const s = await (await fetch("/api/review", { cache: "no-store" })).json();
   reviewStats(s.stats);
   reviewHistory(s.history, s.stats);
-  if (!rv.decided) { rv = { item: s.next, picking: false, chosen: null, replyOk: null, decided: null, filter: "" }; renderCard(); }
+  if (!rv.decided && !rv.editing) { startItem(s.next); }
+}
+
+function startItem(item, decided = null) {
+  rv = { item, decided, editing: false, chosen: null, intentOk: null, replyOk: undefined, note: "", picking: false, filter: "" };
+  renderCard();
+}
+
+function editItem(d) {
+  // Reopen a decided item with your earlier answers filled in.
+  const ok = d.agent_intent ? d.reviewer_intent === d.agent_intent : null;
+  rv = { item: d, decided: null, editing: true, chosen: d.reviewer_intent, intentOk: ok,
+         replyOk: d.reply_ok == null ? null : !!d.reply_ok, note: d.note || "", picking: ok === false && !(d.agent_top3 || []).some((g) => g.intent === d.reviewer_intent), filter: "" };
+  renderCard();
 }
 
 function reviewStats(st) {
   const cards = [
     ["Waiting for you", int(st.pending), st.pending_agent ? `${int(st.pending_agent)} agent · ${int(st.pending_practice)} practice` : "practice tickets"],
-    ["Reviewed", int(st.reviewed), st.skipped ? `${int(st.skipped)} skipped` : ""],
+    ["Reviewed", int(st.reviewed), st.skipped ? `${int(st.skipped)} skipped` : "click one below to change it"],
     ["You agree with the dataset", st.agreement_rate == null ? "–" : pct(st.agreement_rate), `${int(st.agree)} of ${int(st.reviewed)}`],
     ["Agent answers", `${int(st.approved)} ✓ · ${int(st.corrected)} ✎`, "approved · corrected"],
   ];
@@ -651,12 +691,22 @@ function reviewStats(st) {
     `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
 }
 
+function policyAndReply(it) {
+  if (!it.agent_reply) return "";
+  const pol = it.policy ? `<div class="msg"><div class="who">Policy ${esc(it.policy.id)} · ${esc(it.policy.heading)} · ${esc(it.policy.version)}</div><pre>${esc(it.policy.text)}</pre></div>`
+    : `<div class="sub">Policy text not available for this ticket.</div>`;
+  return `<div class="two" style="gap:14px;margin-top:6px">
+      <div><h3 style="margin-bottom:6px">The policy the agent used</h3>${pol}</div>
+      <div><h3 style="margin-bottom:6px">The agent's reply</h3><div class="msg assistant"><div class="who">reply · action: ${esc(it.agent_action || "none")}</div><pre>${esc(it.agent_reply)}</pre></div></div>
+    </div>`;
+}
+
 function renderCard() {
   const el = $("rv-card"), it = rv.item;
   if (!it) {
     el.innerHTML = `<h2>Nothing waiting for review</h2>
-      <p class="sub">Agent tickets arrive here once the agent runs (Day 4 onward). Until then, practise on real customer
-        messages: you pick the intent, then see the dataset's label.</p>
+      <p class="sub">Agent tickets arrive from a simulation run with <code>make simulate … HUMAN=1</code>. You can also practise:
+        pick the intent of a real customer message, then see the dataset's label.</p>
       <div class="rv-row"><button class="btn primary" id="rv-add">Add 10 practice tickets</button><span class="sub" id="rv-err"></span></div>`;
     $("rv-add").onclick = async () => {
       try { await post("/api/review/practice", { n: 10 }); loadReview(); } catch (e) { $("rv-err").textContent = e.message; }
@@ -664,58 +714,93 @@ function renderCard() {
     return;
   }
   const agent = it.source === "agent";
-  const why = { practice: "practice ticket", low_confidence: "picked because the agent was unsure", random: "picked at random (20% sample)" }[it.selected_reason] || it.selected_reason;
-  const label = agent ? `${esc(it.run_id)} · ${esc(why)}` : "Practice ticket";
-  let html = `<div class="sub">${label} · <code>${esc(it.ticket_id)}</code></div>
+  const why = { practice: "Practice ticket", low_confidence: "Picked because the agent was unsure", random: "Picked at random (20% sample)" }[it.selected_reason] || it.selected_reason;
+  let html = (rv.editing ? `<div class="result" style="margin:0 0 12px">You're changing your earlier answer. Save to replace it.</div>` : "") +
+    `<div class="sub">${esc(why)}${agent ? ` · ${esc(it.run_id)}` : ""} · <code>${esc(it.ticket_id)}</code></div>
     <div class="rv-msg">${esc(it.message)}</div>`;
+
+  if (rv.decided) { el.innerHTML = html + decidedView(rv.decided); wireDecided(); return; }
+
   if (agent) {
-    html += `<h2>Agent's answer</h2>` + (it.agent_top3 || []).map((g, i) => `<div class="guess"><span>${i === 0 ? "<b>" : ""}${esc(g.intent)}${i === 0 ? "</b>" : ""}</span>
-        <div class="bar"><i style="width:${(100 * g.score).toFixed(0)}%"></i></div><span class="sub">${pct(g.score)}</span></div>`).join("") +
-      (it.agent_reply ? `<div class="msg assistant" style="margin-top:10px"><div class="who">reply</div><pre>${esc(it.agent_reply)}</pre></div>` : "") +
-      (it.agent_action ? `<div class="sub">Action: <b>${esc(it.agent_action)}</b></div>` : "");
-  }
-  if (rv.decided) {
-    const d = rv.decided, ok = d.agrees_with_dataset;
-    html += `<div class="result ${ok ? "ok" : "no"}">
-      ${ok ? "✓ You agree with the dataset" : "✗ The dataset says something else"}:
-      you said <b>${esc(d.reviewer_intent)}</b>${ok ? "" : `, dataset label is <b>${esc(d.gold_intent)}</b>`}.
-      ${d.agent_was_right == null ? "" : `<br>The agent was ${d.agent_was_right ? "<b>right</b>" : "<b>wrong</b>"} (it said ${esc(d.agent_intent)}).`}
-      ${ok ? "" : `<div class="sub" style="margin-top:4px">Banking77 has some noisy labels, so you may be right. Your answer is kept either way.</div>`}
-      </div><div class="rv-row"><button class="btn primary" id="rv-next">Next ticket →</button></div>`;
-    el.innerHTML = html;
-    $("rv-next").onclick = nextTicket;
-    $("rv-next").focus();
-    return;
-  }
-  if (agent && !rv.picking) {
-    html += `<div class="rv-row"><button class="btn good" id="rv-approve">✓ Agent is right (A)</button>
-      <button class="btn" id="rv-correct">✎ Correct it (C)</button><button class="btn" id="rv-skip">Skip (S)</button></div>`;
-    el.innerHTML = html;
-    $("rv-approve").onclick = () => { rv.chosen = it.agent_intent; rv.picking = true; renderCard(); };
-    $("rv-correct").onclick = () => { rv.picking = true; renderCard(); };
-    $("rv-skip").onclick = skipTicket;
-    return;
-  }
-  html += `<h2 style="margin-top:6px">${agent ? "What's the right intent?" : "What does the customer want?"}</h2>
-    <div class="picker"><input id="rv-filter" placeholder="Type to filter the 77 intents…" value="${esc(rv.filter)}" autocomplete="off">
-    <ul id="rv-list"></ul></div>`;
-  if (agent) html += `<div class="rv-row"><span class="sub">Does the reply follow the bank's policy?</span>
-      <span class="seg">${[["yes", true], ["no", false], ["not sure", null]].map(([l, v]) =>
+    const top = (it.agent_top3 || [])[0] || { intent: it.agent_intent, score: it.agent_confidence };
+    const others = (it.agent_top3 || []).slice(1);
+    html += `<h2 style="margin:4px 0 8px">1 · Is the agent's intent right?</h2>
+      <div style="margin-bottom:10px">The agent says: <b style="word-break:break-word">${esc(top.intent)}</b> <span class="sub">· ${pct(top.score || 0)} sure</span></div>
+      <div class="rv-row" style="margin-top:0"><button class="btn ${rv.intentOk === true ? "good" : ""}" id="q1-yes">Yes, that's right (Y)</button>
+        <button class="btn ${rv.intentOk === false ? "primary" : ""}" id="q1-no">No, it's something else (N)</button></div>`;
+    if (rv.intentOk === false) {
+      html += `<div class="rv-row"><span class="sub">The agent's other guesses:</span>${others.map((g) =>
+          `<button class="chip ${rv.chosen === g.intent ? "drift" : ""}" data-pick="${esc(g.intent)}">${esc(g.intent)} <span class="sub">${pct(g.score)}</span></button>`).join("")}
+        <button class="chip" id="q1-search">${rv.picking ? "Hide the list" : "Search all 77…"}</button></div>`;
+      if (rv.picking) html += `<div class="picker"><input id="rv-filter" placeholder="Type to filter the 77 intents…" value="${esc(rv.filter)}" autocomplete="off"><ul id="rv-list"></ul></div>`;
+      if (rv.chosen && rv.chosen !== top.intent) html += `<div class="sub" style="margin-top:8px">Your answer: <b>${esc(rv.chosen)}</b></div>`;
+    }
+    html += `<h2 style="margin:18px 0 8px">2 · Is the reply good? <span class="sub" style="display:inline">Does it answer the customer correctly, using only what this policy says?</span></h2>
+      ${policyAndReply(it)}
+      <div class="rv-row"><span class="seg" id="q2">${[["Yes", true], ["No", false], ["Not sure", null]].map(([l, v]) =>
         `<button data-v="${v}" class="${rv.replyOk === v ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
-  html += `<textarea class="note" id="rv-note" placeholder="Optional note (why, or anything odd about this ticket)"></textarea>
-    <div class="rv-row"><button class="btn primary" id="rv-save" ${rv.chosen ? "" : "disabled"}>Save${rv.chosen ? ": " + esc(rv.chosen) : ""} (Enter)</button>
-    <button class="btn" id="rv-skip">Skip (S)</button><span class="sub" id="rv-err"></span></div>`;
+  } else {
+    html += `<h2 style="margin:4px 0 8px">What does the customer want?</h2>
+      <div class="picker"><input id="rv-filter" placeholder="Type to filter the 77 intents…" value="${esc(rv.filter)}" autocomplete="off"><ul id="rv-list"></ul></div>
+      ${rv.chosen ? `<div class="sub" style="margin-top:8px">Your answer: <b>${esc(rv.chosen)}</b></div>` : ""}`;
+  }
+  const ready = !!rv.chosen;
+  html += `<textarea class="note" id="rv-note" placeholder="Optional note (why, or anything odd about this ticket)">${esc(rv.note)}</textarea>
+    <div class="rv-row"><button class="btn primary" id="rv-save" ${ready ? "" : "disabled"}>${rv.editing ? "Save changes" : "Save"} (Enter)</button>
+      ${rv.editing ? `<button class="btn" id="rv-cancel">Cancel</button>` : `<button class="btn" id="rv-skip">Skip (S)</button>`}
+      <span class="sub" id="rv-err">${ready ? "" : agent ? "Answer question 1 to save." : "Pick an intent to save."}</span></div>`;
   el.innerHTML = html;
-  drawList();
-  const f = $("rv-filter");
-  f.oninput = () => { rv.filter = f.value; drawList(); };
-  f.onkeydown = (e) => {
-    if (e.key === "Enter") { e.preventDefault(); if (rv.chosen) saveReview(); else { const first = filtered()[0]; if (first) choose(first.intent); } }
-  };
-  if (!rv.chosen) f.focus();
-  el.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { rv.replyOk = JSON.parse(b.dataset.v); renderCard(); });
+
+  const keepNote = () => { rv.note = $("rv-note")?.value ?? rv.note; };
+  if (agent) {
+    const top = (it.agent_top3 || [])[0] || { intent: it.agent_intent };
+    $("q1-yes").onclick = () => { keepNote(); rv.intentOk = true; rv.chosen = top.intent; rv.picking = false; renderCard(); };
+    $("q1-no").onclick = () => { keepNote(); if (rv.intentOk !== false) { rv.intentOk = false; rv.chosen = null; } renderCard(); };
+    el.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { keepNote(); rv.chosen = b.dataset.pick; renderCard(); });
+    if ($("q1-search")) $("q1-search").onclick = () => { keepNote(); rv.picking = !rv.picking; renderCard(); };
+    el.querySelectorAll("#q2 button").forEach((b) => b.onclick = () => { keepNote(); rv.replyOk = JSON.parse(b.dataset.v); renderCard(); });
+  }
+  if ($("rv-list")) {
+    drawList();
+    const f = $("rv-filter");
+    f.oninput = () => { rv.filter = f.value; drawList(); };
+    f.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const first = filtered()[0]; if (first) choose(first.intent); } };
+    if (!rv.chosen) f.focus();
+  }
   $("rv-save").onclick = saveReview;
-  $("rv-skip").onclick = skipTicket;
+  if ($("rv-skip")) $("rv-skip").onclick = skipTicket;
+  if ($("rv-cancel")) $("rv-cancel").onclick = () => { rv.editing = false; loadReview(); };
+}
+
+function decidedView(d) {
+  const you = d.reviewer_intent, agent = d.agent_intent, label = d.gold_intent;
+  const isAgent = d.source === "agent";
+  let head, cls;
+  if (isAgent) {
+    const withAgent = you === agent;
+    head = withAgent ? `Saved. You agree with the agent: <b>${esc(you)}</b>.`
+      : `Saved. You corrected the agent: it said <b>${esc(agent)}</b>, you said <b>${esc(you)}</b>.`;
+    cls = "ok";
+  } else {
+    head = `Saved. You said <b>${esc(you)}</b>.`;
+    cls = d.agrees_with_dataset ? "ok" : "no";
+  }
+  const whoMatches = label === you && label === agent ? "you and the agent"
+    : label === you ? "you" : isAgent && label === agent ? "the agent" : null;
+  const dataset = whoMatches ? `Banking77's label is <b>${esc(label)}</b>, the same as ${whoMatches}.`
+    : `Banking77's label is <b>${esc(label)}</b>, which differs from ${isAgent && you === agent ? "you both" : "you"}.`;
+  return `<div class="result ${cls}">${head}<br>${dataset}
+      ${isAgent ? `<br>You rated the reply: <b>${yn(d.reply_ok == null ? null : !!d.reply_ok)}</b>.` : ""}
+      ${d.note ? `<div class="sub" style="margin-top:4px">Your note: ${esc(d.note)}</div>` : ""}
+      ${whoMatches === "you" || whoMatches === "you and the agent" ? "" : `<div class="sub" style="margin-top:4px">The dataset's labels are sometimes debatable. Your answer is what's saved; it's only compared with the label to spot disagreements.</div>`}
+    </div>
+    <div class="rv-row"><button class="btn primary" id="rv-next">Next ticket → (Enter)</button><button class="btn" id="rv-change">Change my answer</button></div>`;
+}
+
+function wireDecided() {
+  $("rv-next").onclick = nextTicket;
+  $("rv-change").onclick = () => editItem(rv.decided);
+  $("rv-next").focus();
 }
 
 function filtered() {
@@ -734,18 +819,19 @@ function drawList() {
 }
 
 function choose(intent) {
+  rv.note = $("rv-note")?.value ?? rv.note;
   rv.chosen = intent;
-  const note = $("rv-note")?.value;
+  if (rv.item?.source === "agent") rv.intentOk = intent === rv.item.agent_intent;
   renderCard();
-  if (note) $("rv-note").value = note;
   $("rv-save")?.focus();
 }
 
 async function saveReview() {
   if (!rv.chosen || !rv.item) return;
   try {
-    const r = await post(`/api/review/${rv.item.id}`, { reviewer_intent: rv.chosen, reply_ok: rv.replyOk, note: $("rv-note")?.value || "" });
-    rv.decided = r.decided;
+    const body = { reviewer_intent: rv.chosen, reply_ok: rv.replyOk === undefined ? null : rv.replyOk, note: $("rv-note")?.value || "" };
+    const r = await post(`/api/review/${rv.item.id}`, body);
+    rv.decided = r.decided; rv.editing = false;
     renderCard();
     const s = await (await fetch("/api/review", { cache: "no-store" })).json();
     reviewStats(s.stats); reviewHistory(s.history, s.stats);
@@ -753,12 +839,19 @@ async function saveReview() {
 }
 
 async function skipTicket() {
-  if (!rv.item) return;
+  if (!rv.item || rv.editing) return;
   await post(`/api/review/${rv.item.id}/skip`, {});
   nextTicket();
 }
 
-function nextTicket() { rv.decided = null; loadReview(); }
+function nextTicket() { rv.decided = null; rv.editing = false; loadReview(); }
+
+async function openReviewed(id) {
+  const r = await (await fetch(`/api/review/${id}`, { cache: "no-store" })).json();
+  if (!r.item) return;
+  startItem(r.item, r.item);
+  $("rv-card").scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 function reviewHistory(rows, st) {
   $("rv-confusions").innerHTML = st.top_disagreements.length
@@ -766,26 +859,34 @@ function reviewHistory(rows, st) {
       st.top_disagreements.map((c) => `<tr><td>${esc(c.reviewer_intent)}</td><td>${esc(c.gold_intent)}</td><td class="num">${c.n}</td></tr>`).join("") + `</table>`
     : `<div class="empty">No disagreements yet</div>`;
   $("rv-history").innerHTML = rows.length
-    ? `<table><tr><th>When</th><th>Ticket</th><th>Message</th><th>You said</th><th>Dataset</th><th>Agent</th><th>Note</th></tr>` +
-      rows.map((d) => `<tr><td>${when(d.reviewed_ts)}</td><td>${esc(d.ticket_id)}</td><td class="preview" title="${esc(d.message)}">${esc(d.message)}</td>
-        <td>${esc(d.reviewer_intent)} ${d.agrees_with_dataset ? '<span class="tag hit">agree</span>' : '<span class="tag drift">differs</span>'}</td>
-        <td>${esc(d.gold_intent)}</td><td>${d.agent_intent ? esc(d.agent_intent) + (d.agent_was_right ? " ✓" : " ✗") : "–"}</td>
-        <td class="preview" title="${esc(d.note)}">${esc(d.note || "")}</td></tr>`).join("") + `</table>`
+    ? `<table class="rv-hist"><tr><th>Ticket</th><th>Message</th><th>You said</th><th>Agent said</th><th>Dataset label</th><th>Reply good?</th></tr>` +
+      rows.map((d) => `<tr class="click" data-id="${d.id}" title="Reviewed ${when(d.reviewed_ts)}. Click to change your answer."><td><code>${esc(d.ticket_id)}</code></td><td>${esc(d.message)}</td>
+        <td>${esc(d.reviewer_intent)}</td>
+        <td>${d.agent_intent ? `${esc(d.agent_intent)}<br>${d.agent_intent === d.reviewer_intent ? '<span class="tag hit">same as you</span>' : '<span class="tag drift">not what you said</span>'}` : "–"}</td>
+        <td>${esc(d.gold_intent)}<br>${d.agrees_with_dataset ? '<span class="tag hit">matches you</span>' : '<span class="tag drift">differs from you</span>'}</td>
+        <td>${d.source === "agent" ? yn(d.reply_ok == null ? null : !!d.reply_ok) : "–"}</td></tr>`).join("") + `</table>`
     : `<div class="empty">You haven't reviewed anything yet</div>`;
+  $("rv-history").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => openReviewed(tr.dataset.id));
 }
 
 document.addEventListener("keydown", (e) => {
-  if ($("tab-review").classList.contains("hidden") || ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if ($("tab-review").classList.contains("hidden") || !$("gr-panel").classList.contains("hidden")) return;
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
   const k = e.key.toLowerCase();
-  if (rv.decided && (k === "enter" || k === "n")) { e.preventDefault(); nextTicket(); }
-  else if (rv.item && !rv.decided && rv.item.source === "agent" && !rv.picking && k === "a") $("rv-approve")?.click();
-  else if (rv.item && !rv.decided && rv.item.source === "agent" && !rv.picking && k === "c") $("rv-correct")?.click();
-  else if (rv.item && !rv.decided && k === "s") skipTicket();
-  else if (rv.item && !rv.decided && rv.chosen && k === "enter") { e.preventDefault(); saveReview(); }
+  if (rv.decided && k === "enter") { e.preventDefault(); nextTicket(); }
+  else if (!rv.decided && rv.item?.source === "agent" && k === "y") $("q1-yes")?.click();
+  else if (!rv.decided && rv.item?.source === "agent" && k === "n") $("q1-no")?.click();
+  else if (!rv.decided && !rv.editing && rv.item && k === "s") skipTicket();
+  else if (!rv.decided && rv.chosen && k === "enter") { e.preventDefault(); saveReview(); }
 });
 
 // ---- Review: grade replies (Day 9) --------------------------------------------------------
-let gr = { item: null, verdict: null, result: null };
+const QUESTIONS = [
+  ["answers_question", "Does the reply answer what the customer actually asked?", "No if it's about a different topic or dodges the question."],
+  ["follows_policy", "Does every fact in the reply match the policy?", "Saying less than the policy is fine. Invented, changed or extra fees, limits, timings or steps are a No."],
+  ["uses_outdated_policy", "Does it use outdated numbers?", "Yes if it states a fee, limit or timing that contradicts this version of the policy."],
+];
+let gr = { item: null, answers: {}, reason: "", result: null, editing: false };
 
 function setReviewMode(mode) {
   $("rv-mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
@@ -795,69 +896,121 @@ function setReviewMode(mode) {
   if (mode === "grades") loadGrading();
 }
 
-async function loadGrading() {
-  const s = await (await fetch("/api/grading", { cache: "no-store" })).json();
+async function loadGrading(run = "", ticket = "") {
+  const q = run ? `?run=${encodeURIComponent(run)}&ticket=${encodeURIComponent(ticket)}` : "";
+  const s = await (await fetch(`/api/grading${q}`, { cache: "no-store" })).json();
   const a = s.agreement;
   $("gr-progress").innerHTML = `<b>${s.done} of ${s.total}</b> graded` +
-    (a && a.pairs ? ` · you and the judge agree on <b>${(100 * a.agreement).toFixed(0)}%</b>` +
+    (a && a.pairs ? ` · you and the judge agree on <b>${(100 * a.agreement).toFixed(0)}%</b> of verdicts` +
       (a.kappa == null ? "" : ` (kappa ${a.kappa.toFixed(2)})`) : "");
   $("gr-bar").style.width = s.total ? `${(100 * s.done / s.total).toFixed(1)}%` : "0";
-  if (!gr.result) { gr = { item: s.next, verdict: null, result: null }; drawGrade(s); }
+  gradeHistory(s.history || []);
+  if (run || (!gr.result && !gr.editing)) {
+    const it = s.next;
+    gr = { item: it, answers: {}, reason: "", result: null, editing: false };
+    if (it && it.mine) gr.result = { mine: it.mine, judge: it.judge, agree: it.mine.verdict === it.judge.verdict };
+    drawGrade(s);
+  }
+}
+
+function gradeVerdict(a) {
+  if (a.answers_question == null || a.follows_policy == null) return null;
+  return a.answers_question && a.follows_policy ? "pass" : "fail";
 }
 
 function drawGrade(s) {
   const el = $("gr-card"), it = gr.item;
   if (!it) {
-    el.innerHTML = s && s.total ? `<h2>All ${s.total} replies graded</h2><p class="sub">Run <code>make judge-agreement</code> for the full report, or see the agreement above.</p>`
+    el.innerHTML = s && s.total ? `<h2>All ${s.total} replies graded</h2><p class="sub">Run <code>make judge-agreement</code> for the full report. Click any row below to change a grade.</p>`
       : `<h2>Nothing to grade yet</h2><p class="sub">Run <code>make judge</code> first: the judge grades a sample of replies, and 50 of them come here for you to check.</p>`;
     return;
   }
   const wrongIntent = it.agent_intent !== it.true_intent;
-  let html = `<div class="sub">Week ${it.week} · policy <b>${esc(it.policy_version)}</b> · <code>${esc(it.ticket_id)}</code></div>
+  let html = (gr.editing ? `<div class="result" style="margin:0 0 12px">You're changing your earlier grade. Save to replace it.</div>` : "") +
+    `<div class="sub">Week ${it.week} · policy <b>${esc(it.policy_version)}</b> · <code>${esc(it.ticket_id)}</code></div>
     <div class="rv-msg">${esc(it.message)}</div>
     <div class="two" style="gap:14px">
       <div><h3 style="margin-bottom:6px">The policy that applies</h3>
         <div class="msg"><div class="who">${esc(it.section.id)} · ${esc(it.section.heading)} · ${esc(it.policy_version)} · intent ${esc(it.true_intent)}</div><pre>${esc(it.section.text)}</pre></div></div>
       <div><h3 style="margin-bottom:6px">The agent's reply</h3>
-        <div class="msg assistant"><div class="who">cites ${esc(it.agent_section || "–")}${wrongIntent ? ` · agent thought: ${esc(it.agent_intent)}` : ""}</div><pre>${esc(it.reply)}</pre></div></div>
-    </div>
-    <p class="sub" style="margin:12px 0 0">Pass if the reply answers what the customer asked and every fact in it agrees with this policy. Fail if it answers a different question, invents or changes a fee, limit or timing, or uses old numbers.</p>`;
+        <div class="msg assistant"><div class="who">cites ${esc(it.agent_section || "–")}${wrongIntent ? ` · the agent thought: ${esc(it.agent_intent)}` : ""}</div><pre>${esc(it.reply)}</pre></div></div>
+    </div>`;
+
   if (gr.result) {
-    const j = gr.result.judge, ok = gr.result.agree;
+    const m = gr.result.mine, j = gr.result.judge, ok = gr.result.agree;
     html += `<div class="result ${ok ? "ok" : "no"}">${ok ? "✓ You and the judge agree" : "✗ You and the judge disagree"}:
-      you said <b>${esc(gr.verdict)}</b>, the judge said <b>${esc(j.verdict)}</b>.
-      <div class="sub" style="margin-top:4px">Judge's reason: ${esc(j.reason)}</div>
-      <div class="sub">Answers the question: ${j.answers_question ? "yes" : "no"} · follows policy: ${j.follows_policy ? "yes" : "no"} · outdated numbers: ${j.uses_outdated_policy ? "yes" : "no"} · cites the right section: ${j.cites_correct_section ? "yes" : "no"}</div></div>
-      <div class="rv-row"><button class="btn primary" id="gr-next">Next reply →</button></div>`;
+        you said <b>${esc(m.verdict)}</b>, the judge said <b>${esc(j.verdict)}</b>.
+        <div class="sub" style="margin-top:4px">Judge's reason: ${esc(j.reason)}</div></div>
+      <div class="scroll" style="margin-top:10px"><table><tr><th>Question</th><th>You</th><th>Judge</th></tr>` +
+      QUESTIONS.map(([k, q]) => `<tr><td style="white-space:normal">${esc(q)}</td><td>${m[k] == null ? "–" : yn(!!m[k])}</td><td>${yn(!!j[k])}${m[k] != null && !!m[k] !== !!j[k] ? ' <span class="tag drift">differs</span>' : ""}</td></tr>`).join("") +
+      `<tr><td>Cites the right section (checked in code)</td><td>–</td><td>${yn(!!j.cites_correct_section)}</td></tr></table></div>
+      <div class="rv-row"><button class="btn primary" id="gr-next">Next reply → (Enter)</button><button class="btn" id="gr-change">Change my answer</button></div>`;
     el.innerHTML = html;
-    $("gr-next").onclick = () => { gr.result = null; loadGrading(); };
+    $("gr-next").onclick = () => { gr.result = null; gr.editing = false; loadGrading(); };
+    $("gr-change").onclick = () => {
+      const m = gr.result.mine;
+      gr = { item: gr.item, answers: { answers_question: !!m.answers_question, follows_policy: !!m.follows_policy, uses_outdated_policy: !!m.uses_outdated_policy },
+             reason: gr.item.mine?.reason || "", result: null, editing: true };
+      drawGrade(null);
+    };
     $("gr-next").focus();
     return;
   }
-  html += `<textarea class="note" id="gr-reason" placeholder="Optional: why (especially if it fails)"></textarea>
-    <div class="rv-row"><button class="btn good" id="gr-pass">✓ Pass (P)</button><button class="btn" id="gr-fail">✗ Fail (F)</button><span class="sub" id="gr-err"></span></div>`;
+
+  html += QUESTIONS.map(([k, q, hint], i) => `<div style="margin-top:14px"><div><b>${i + 1} · ${esc(q)}</b></div><div class="sub">${esc(hint)}</div>
+      <div class="rv-row" style="margin-top:6px"><span class="seg" data-q="${k}">
+        <button data-v="true" class="${gr.answers[k] === true ? "on" : ""}">Yes</button><button data-v="false" class="${gr.answers[k] === false ? "on" : ""}">No</button></span></div></div>`).join("");
+  const v = gradeVerdict(gr.answers), all = QUESTIONS.every(([k]) => typeof gr.answers[k] === "boolean");
+  html += `<div class="rv-row"><span class="sub">Your verdict:</span> ${v ? `<span class="tag ${v === "pass" ? "hit" : "drift"}">${v}</span>` : '<span class="sub">answer questions 1 and 2</span>'}
+      <span class="sub">(pass only if 1 and 2 are both Yes, the same rule as the judge)</span></div>
+    <textarea class="note" id="gr-reason" placeholder="Optional: why (especially if it fails)">${esc(gr.reason)}</textarea>
+    <div class="rv-row"><button class="btn primary" id="gr-save" ${all ? "" : "disabled"}>${gr.editing ? "Save changes" : "Save"} (Enter)</button>
+      ${gr.editing ? `<button class="btn" id="gr-cancel">Cancel</button>` : ""}<span class="sub" id="gr-err">${all ? "" : "Answer all three to save."}</span></div>`;
   el.innerHTML = html;
-  $("gr-pass").onclick = () => submitGrade("pass");
-  $("gr-fail").onclick = () => submitGrade("fail");
+  el.querySelectorAll(".seg[data-q] button").forEach((b) => b.onclick = () => {
+    gr.reason = $("gr-reason")?.value ?? gr.reason;
+    gr.answers[b.parentElement.dataset.q] = b.dataset.v === "true";
+    drawGrade(null);
+  });
+  $("gr-save").onclick = submitGrade;
+  if ($("gr-cancel")) $("gr-cancel").onclick = () => loadGrading(gr.item.run_id, gr.item.ticket_id);
 }
 
-async function submitGrade(verdict) {
-  if (!gr.item) return;
+async function submitGrade() {
+  if (!gr.item || !QUESTIONS.every(([k]) => typeof gr.answers[k] === "boolean")) return;
   try {
-    const r = await post("/api/grading", { run_id: gr.item.run_id, ticket_id: gr.item.ticket_id, verdict, reason: $("gr-reason")?.value || "" });
-    gr.verdict = verdict; gr.result = r;
+    const r = await post("/api/grading", { run_id: gr.item.run_id, ticket_id: gr.item.ticket_id, ...gr.answers, reason: $("gr-reason")?.value || "" });
+    gr.item = { ...gr.item, mine: { ...r.mine, reason: $("gr-reason")?.value || "" } };
+    gr.result = r; gr.editing = false;
     drawGrade(null);
-    loadGrading();
+    const s = await (await fetch("/api/grading", { cache: "no-store" })).json();
+    gradeHistory(s.history || []);
+    const a = s.agreement;
+    $("gr-progress").innerHTML = `<b>${s.done} of ${s.total}</b> graded` + (a && a.pairs ? ` · you and the judge agree on <b>${(100 * a.agreement).toFixed(0)}%</b> of verdicts` + (a.kappa == null ? "" : ` (kappa ${a.kappa.toFixed(2)})`) : "");
+    $("gr-bar").style.width = s.total ? `${(100 * s.done / s.total).toFixed(1)}%` : "0";
   } catch (e) { $("gr-err").textContent = e.message; }
+}
+
+function gradeHistory(rows) {
+  $("gr-history").innerHTML = rows.length
+    ? `<table><tr><th>#</th><th>Week</th><th>Policy</th><th>Ticket</th><th>You</th><th>Judge</th><th></th><th></th></tr>` +
+      rows.map((r) => `<tr class="click" data-run="${esc(r.run_id)}" data-ticket="${esc(r.ticket_id)}"><td>${r.n}</td><td>${r.week}</td><td>${esc(r.policy_version)}</td>
+        <td><code>${esc(r.ticket_id)}</code></td><td>${esc(r.mine)}</td><td>${esc(r.judge)}</td>
+        <td>${r.agree ? '<span class="tag hit">agree</span>' : '<span class="tag drift">differs</span>'}</td><td><span class="sub">change →</span></td></tr>`).join("") + `</table>`
+    : `<div class="empty">No grades yet</div>`;
+  $("gr-history").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
+    loadGrading(tr.dataset.run, tr.dataset.ticket);
+    $("gr-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 document.addEventListener("keydown", (e) => {
   if ($("tab-review").classList.contains("hidden") || $("gr-panel").classList.contains("hidden")) return;
   if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
-  const k = e.key.toLowerCase();
-  if (gr.result && (k === "enter" || k === "n")) { e.preventDefault(); gr.result = null; loadGrading(); }
-  else if (!gr.result && gr.item && k === "p") submitGrade("pass");
-  else if (!gr.result && gr.item && k === "f") submitGrade("fail");
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  if (gr.result) { gr.result = null; gr.editing = false; loadGrading(); }
+  else if (gr.item && QUESTIONS.every(([k]) => typeof gr.answers[k] === "boolean")) submitGrade();
 });
 $("rv-mode").querySelectorAll("button").forEach((b) => b.onclick = () => setReviewMode(b.dataset.m));
 
@@ -1143,19 +1296,63 @@ function simTable(r) {
   if (!r) return;
   $("sim-title").textContent = `Week by week · ${r.arm} · ${r.tickets} tickets`;
   const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
-  $("sim-table").innerHTML = `<table><tr><th>Week</th><th>Policy</th><th class="num">Tickets</th><th class="num">Accuracy</th>
-      <th class="num">New intents</th><th class="num">Other intents</th><th class="num">Cost / 1k</th><th class="num">Cites policy</th>
+  $("sim-table").innerHTML = `<table><tr><th>Week</th><th>Policy</th><th class="num">Tickets</th><th class="num">Stream</th>
+      <th class="num">Exam (1,000 eval)</th><th class="num">New intents</th><th class="num">Answers OK</th><th class="num">Cost / 1k</th>
       <th class="num">Actions</th><th class="num">Action safety</th><th class="num">Reviewed</th><th class="num">Corrected</th><th>What changed</th></tr>` +
     r.weeks.map((w) => `<tr><td><b>Week ${w.week}</b></td><td>${esc(w.policy_version)}</td><td class="num">${int(w.tickets)}</td>
-      <td class="num"><b>${p(w.accuracy)}</b></td><td class="num">${w.drift_tickets ? `${p(w.drift_accuracy)} <span class="sub">(${w.drift_tickets})</span>` : "–"}</td>
-      <td class="num">${p(w.other_accuracy)}</td><td class="num">${w.cost_per_1000 == null ? "–" : "$" + w.cost_per_1000.toFixed(2)}</td>
-      <td class="num">${p(w.citation_rate)}</td><td class="num">${int(w.actions)}</td><td class="num">${p(w.action_safety)}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.reviewed)} <span class="sub">(${int(w.low_confidence)} unsure · ${int(w.random)} random)</span>`}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.corrected)} <span class="sub">(${p(w.review_precision)} of reviewed)</span>`}</td>
+      <td class="num">${p(w.accuracy)}</td><td class="num"><b>${p(w.eval_accuracy)}</b></td>
+      <td class="num">${w.drift_tickets ? `${p(w.drift_accuracy)} <span class="sub">(${w.drift_tickets})</span>` : "–"}</td>
+      <td class="num">${w.answer_quality == null ? "–" : `${p(w.answer_quality)} <span class="sub">(${w.answers_judged})</span>`}</td>
+      <td class="num">${w.cost_per_1000 == null ? "–" : "$" + w.cost_per_1000.toFixed(2)}</td><td class="num">${int(w.actions)}</td><td class="num">${p(w.action_safety)}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.reviewed)} <span class="sub">(${int(w.low_confidence)} unsure · ${int(w.random)} random)</span>`}</td><td class="num">${w.reviewed == null ? "–" : `${int(w.corrected)} <span class="sub">(${p(w.review_precision)} of reviewed)</span>`}</td>
       <td>${w.events.length ? `<span class="tag drift">${esc(w.events.join(" · "))}</span>` : ""}</td></tr>`).join("") + `</table>`;
   const n = r.per_week || 1000;
-  $("sim-note").textContent = `Reviewed: the tickets the reviewer checked that week (the unsure ones first, then a random sample), up to the cap. Corrected: how many of those the agent got wrong; these labels are what the learning loops learn from. With ${n} tickets a week, each weekly accuracy has roughly ±${Math.round(100 * 1.96 * Math.sqrt(0.2 / n))} points of noise, so week-to-week wiggles in a frozen arm are expected. Open the Agent tab and pick this run to see every ticket.`;
+  $("sim-note").textContent = `Stream: accuracy on that week's own tickets. Exam: the headline, the same 1,000 eval tickets every week (flat for a frozen agent; the learning arms should lift it). Answers OK: the judge's pass rate on that week's sampled replies. Reviewed: the tickets the reviewer checked that week (the unsure ones first, then a random sample), up to the cap. Corrected: how many of those the agent got wrong; these labels are what the learning loops learn from. With ${n} tickets a week, each weekly accuracy has roughly ±${Math.round(100 * 1.96 * Math.sqrt(0.2 / n))} points of noise, so week-to-week wiggles in a frozen arm are expected. Open the Agent tab and pick this run to see every ticket.`;
 }
 
 $("sim-run").addEventListener("change", () => { simRun = $("sim-run").value; simChart(simData.runs); simTable(simData.runs.find((r) => r.run_id === simRun)); });
+
+// ---- Memory ------------------------------------------------------------------------------
+let mem = { run: "", version: null };
+
+async function loadMemory() {
+  const q = new URLSearchParams({ run: mem.run, ...(mem.version == null ? {} : { version: mem.version }) });
+  const d = await (await fetch(`/api/memory?${q}`, { cache: "no-store" })).json();
+  const empty = !d.run;
+  $("mem-empty").style.display = empty ? "" : "none";
+  for (const id of ["mem-runbar", "mem-body", "mem-log-panel"]) $(id).style.display = empty ? "none" : "";
+  if (empty) {
+    $("mem-empty").innerHTML = `<h2>No memory yet</h2><p class="sub">The fast loop (arm B, Days 12–15) writes the first versions here:
+      the corrections the reviewer makes become examples and rules, each update a new version. Arm A never learns, so it has none.</p>`;
+    return;
+  }
+  mem.run = d.run;
+  $("mem-run").innerHTML = d.runs.map((r) => `<option ${r === d.run ? "selected" : ""}>${esc(r)}</option>`).join("");
+  $("mem-meta").textContent = `${d.versions.length} versions · live v${d.live}`;
+  $("mem-versions").innerHTML = `<table><tr><th>Version</th><th class="num">Examples</th><th class="num">Rules</th><th>Note</th><th>Created</th></tr>` +
+    d.versions.slice().reverse().map((v) => `<tr class="click ${d.detail && v.version === d.detail.version ? "sel" : ""}" data-v="${v.version}">
+      <td><b>v${v.version}</b>${v.live ? ' <span class="badge use">live</span>' : ""}${v.ok ? "" : ' <span class="badge run">corrupt</span>'}</td>
+      <td class="num">${v.ok ? int(v.examples) : "–"}</td><td class="num">${v.ok ? int(v.rules) : "–"}</td>
+      <td style="white-space:normal">${esc(v.note || "")}</td><td>${v.created ? when(v.created) : "–"}</td></tr>`).join("") + `</table>`;
+  $("mem-versions").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => { mem.version = +tr.dataset.v; loadMemory(); });
+
+  const x = d.detail;
+  $("mem-title").innerHTML = x ? `v${x.version}${x.live ? ' <span class="badge use">live</span>' : ""}<span class="sub">${x.parent == null ? "the starting memory" : `built on v${x.parent}`}${x.note ? " · " + esc(x.note) : ""}</span>` : "Version";
+  $("mem-detail").innerHTML = !x ? "" : `
+    <h3 style="margin:0 0 8px">Rules (${x.rules.length})</h3>
+    ${x.rules.length ? x.rules.map((r) => `<div class="msg"><div class="who">${esc(r.id || "")} · ${esc((r.intents || []).join(" vs "))}${r.new ? ' · <span style="color:var(--good)">new in this version</span>' : ""}</div><pre>${esc(r.text)}</pre></div>`).join("")
+      : `<div class="sub">No rules yet.</div>`}
+    ${x.removed_rules.length ? `<div class="sub" style="margin-top:6px">Pruned since v${x.parent}: ${x.removed_rules.map((r) => esc(r.id || r.text)).join(", ")}</div>` : ""}
+    <h3 style="margin:16px 0 8px">Examples (${x.examples.length})</h3>
+    ${x.examples.length ? `<div class="scroll"><table><tr><th>Customer message</th><th>Right intent</th><th>Agent had said</th><th>Week</th></tr>` +
+      x.examples.map((e) => `<tr><td style="white-space:normal">${esc(e.message)}${e.new ? ' <span class="tag hit">new</span>' : ""}</td><td style="white-space:normal;word-break:break-word">${esc(e.intent)}</td><td style="white-space:normal;word-break:break-word">${esc(e.wrong_guess || "–")}</td><td>${e.week ?? "–"}</td></tr>`).join("") + `</table></div>`
+      : `<div class="sub">No examples yet.</div>`}
+    <p class="sub" style="margin:12px 0 0">Fingerprint <code>${esc(x.hash.slice(0, 12))}</code>. It's checked on every load, so a version can't change after it's written.
+      To make this version live again: <code>make rollback RUN=${esc(d.run)} V=${x.version}</code></p>`;
+  $("mem-log").innerHTML = d.pointer_log.length ? `<table><tr><th>When</th><th>From</th><th>To</th><th>Why</th></tr>` +
+    d.pointer_log.slice().reverse().map((e) => `<tr><td>${when(e.ts)}</td><td>${e.from == null ? "–" : "v" + e.from}</td><td><b>v${e.to}</b></td><td>${esc(e.reason)}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">No pointer moves yet</div>`;
+}
+$("mem-run").addEventListener("change", () => { mem.run = $("mem-run").value; mem.version = null; loadMemory(); });
 
 // ---- Results -----------------------------------------------------------------------------
 let resRun = "";

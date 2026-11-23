@@ -25,6 +25,8 @@ from agent.classify_llm import PROMPT_VERSION as CLASSIFY_PROMPT
 from agent.pipeline import Agent
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.trace import TraceStore
+from eval.report import week_metrics
+from eval.weekly import WeeklyEvalStore, run_weekly_eval
 from review.store import ReviewStore
 from sim.reviewer import LabelStore, ReviewPolicy, review_week
 from sim.stream import Week, weeks
@@ -100,9 +102,15 @@ def to_review_tab(run_id: str, week_traces: list[dict], labels: list[dict]) -> i
             agent_top3=top3,
             agent_reply=t["reply"],
             agent_action=t["action"],
+            policy_section=t["policy_section"],
+            policy_version=t["policy_version"],
         )
         added += new_id is not None
     return added
+
+
+def _pct(x: float | None) -> str:
+    return "–" if x is None else f"{x:.1%}"
 
 
 def main() -> int:
@@ -114,6 +122,9 @@ def main() -> int:
     parser.add_argument(
         "--human", action="store_true", help="also send each week's review set to the Review tab"
     )
+    parser.add_argument(
+        "--no-exam", action="store_true", help="skip the weekly 1,000-ticket eval sample"
+    )
     args = parser.parse_args()
 
     s = setup.build("pending", replies=True)
@@ -123,6 +134,8 @@ def main() -> int:
     arm = ARMS[args.arm]()
     traces = TraceStore()
     labels = LabelStore()
+    exams = WeeklyEvalStore()
+    eval_ids = sorted(s.splits["eval_weekly"])
     policy = ReviewPolicy.from_config(yaml.safe_load(Path("config/run.yaml").read_text()))
     stream = weeks(s.splits, args.per_week, args.weeks)
     drift = set(s.splits["drift_intents"])
@@ -149,7 +162,14 @@ def main() -> int:
         if args.human:
             to_review_tab(run_id, week_traces, new_labels)
         arm.after_week(week, s.agent, traces, run_id, new_labels)
-        w = week_summary(traces, run_id, week, drift, labels)
+        if not args.no_exam and not run_weekly_eval(
+            s.agent, s.tickets, eval_ids, run_id=run_id, week=week.number, store=exams
+        ):
+            print("stopped during the weekly exam (budget); re-run to resume")
+        w = {
+            **week_summary(traces, run_id, week, drift, labels),
+            **week_metrics(run_id, week.number, drift),
+        }
         summaries.append(w)
         drift_txt = (
             f"new intents {w['drift_accuracy']:.0%} on {w['drift_tickets']}"
@@ -159,7 +179,8 @@ def main() -> int:
         events = f"  <- {'; '.join(week.events)}" if week.events else ""
         print(
             f"  week {week.number} [{week.policy_version}] {w['tickets']:4d} tickets  "
-            f"accuracy {w['accuracy']:.1%}  {drift_txt}  ${w['cost_per_1000']:.2f}/1k  "
+            f"accuracy {w['accuracy']:.1%}  exam {_pct(w.get('eval_accuracy'))}  {drift_txt}  "
+            f"${w['cost_per_1000']:.2f}/1k  "
             f"reviewed {w['reviewed']} ({w['low_confidence']} unsure + {w['random']} random, "
             f"cap {policy.cap_for(w['tickets'])}), {w['corrected']} corrected{events}"
         )

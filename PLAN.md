@@ -238,7 +238,7 @@ Done when: judge agreement with your labels is reported.
 
 **Day 10: metrics and report**
 
-- [ ] All metrics from the table; weekly summary files
+- [x] All metrics from the table; weekly summary files
 
 Done when: arm A runs all 8 full weeks and produces a report table.
 
@@ -246,7 +246,7 @@ Done when: arm A runs all 8 full weeks and produces a report table.
 
 **Day 11: versioned memory**
 
-- [ ] Memory store, pointer file, `make rollback`
+- [x] Memory store, pointer file, `make rollback`
 
 Done when: tests show rollback restores the previous version exactly.
 

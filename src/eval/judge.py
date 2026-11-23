@@ -220,8 +220,17 @@ def agreement(store: GradeStore, run_id: str | None = None) -> dict[str, Any]:
     j = [p[0]["verdict"] for p in pairs]
     h = [p[1]["verdict"] for p in pairs]
     n = len(pairs)
+    per_question = {}
+    for key in ("answers_question", "follows_policy", "uses_outdated_policy"):
+        both = [(p[0][key], p[1][key]) for p in pairs if p[1][key] is not None]
+        per_question[key] = (
+            {"pairs": len(both), "agreement": sum(x == y for x, y in both) / len(both)}
+            if both
+            else None
+        )
     return {
         "pairs": n,
+        "per_question": per_question,
         "agreement": sum(x == y for x, y in zip(j, h, strict=True)) / n if n else None,
         "kappa": cohen_kappa(j, h),
         "judge_pass_rate": j.count("pass") / n if n else None,

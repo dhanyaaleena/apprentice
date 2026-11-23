@@ -50,9 +50,13 @@ CREATE TABLE IF NOT EXISTS review_items (
 CREATE INDEX IF NOT EXISTS review_status ON review_items(status, created_ts);
 """
 
+# Columns added after the table was first created; added in place on older databases.
+LATER_COLUMNS = {"policy_section": "TEXT", "policy_version": "TEXT"}
+
 PUBLIC_COLUMNS = (
     "id, created_ts, run_id, ticket_id, source, selected_reason, message, agent_intent, "
-    "agent_confidence, agent_top3_json, agent_reply, agent_action, status"
+    "agent_confidence, agent_top3_json, agent_reply, agent_action, status, policy_section, "
+    "policy_version"
 )
 
 
@@ -63,6 +67,10 @@ class ReviewStore:
         with self._connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+            have = {r[1] for r in db.execute("PRAGMA table_info(review_items)")}
+            for name, kind in LATER_COLUMNS.items():
+                if name not in have:
+                    db.execute(f"ALTER TABLE review_items ADD COLUMN {name} {kind}")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -94,6 +102,8 @@ class ReviewStore:
         agent_top3: list[dict[str, Any]] | None = None,
         agent_reply: str | None = None,
         agent_action: str | None = None,
+        policy_section: str | None = None,
+        policy_version: str | None = None,
     ) -> int | None:
         """Add a ticket to the queue. Returns its id, or None if it was already queued."""
         if source not in {"practice", "agent"}:
@@ -102,7 +112,8 @@ class ReviewStore:
             cur = db.execute(
                 "INSERT OR IGNORE INTO review_items (created_ts, run_id, ticket_id, source, "
                 "selected_reason, message, gold_intent, agent_intent, agent_confidence, "
-                "agent_top3_json, agent_reply, agent_action) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                "agent_top3_json, agent_reply, agent_action, policy_section, policy_version) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     time.time(),
                     run_id,
@@ -116,9 +127,30 @@ class ReviewStore:
                     json.dumps(agent_top3) if agent_top3 is not None else None,
                     agent_reply,
                     agent_action,
+                    policy_section,
+                    policy_version,
                 ),
             )
             return int(cur.lastrowid) if cur.rowcount else None
+
+    def backfill_policy(self, lookup: dict[tuple[str, str], tuple[str, str]]) -> int:
+        """Fill policy section/version on older agent items from {(run, ticket): (sec, ver)}."""
+        missing = self._all(
+            "SELECT id, run_id, ticket_id FROM review_items "
+            "WHERE source = 'agent' AND policy_section IS NULL"
+        )
+        n = 0
+        with self._connect() as db:
+            for m in missing:
+                hit = lookup.get((m["run_id"], m["ticket_id"]))
+                if hit:
+                    db.execute(
+                        "UPDATE review_items SET policy_section = ?, policy_version = ? "
+                        "WHERE id = ?",
+                        (hit[0], hit[1], m["id"]),
+                    )
+                    n += 1
+        return n
 
     def queued_ticket_ids(self, run_id: str) -> set[str]:
         rows = self._all("SELECT ticket_id FROM review_items WHERE run_id = ?", (run_id,))
@@ -143,12 +175,10 @@ class ReviewStore:
         note: str = "",
         reviewer: str = "human",
     ) -> dict[str, Any]:
-        """Record a decision. Returns the item with the dataset label, now that it's decided."""
+        """Record a decision, or change an earlier one. Returns the item with the dataset label."""
         item = self._get(item_id)
         if item is None:
             raise KeyError(item_id)
-        if item["status"] == "done":
-            raise ValueError("this item was already reviewed")
         if item["source"] == "practice":
             verdict = "labelled"
         else:
@@ -182,6 +212,14 @@ class ReviewStore:
     def _get(self, item_id: int) -> dict[str, Any] | None:
         rows = self._all("SELECT * FROM review_items WHERE id = ?", (item_id,))
         return rows[0] if rows else None
+
+    def item(self, item_id: int) -> dict[str, Any] | None:
+        """One item for the dashboard: with your decision and the dataset label once decided,
+        without the label while it's still pending."""
+        row = self._get(item_id)
+        if row is None:
+            return None
+        return self._decided(item_id) if row["status"] == "done" else _public(row)
 
     def _decided(self, item_id: int) -> dict[str, Any]:
         item = self._get(item_id)

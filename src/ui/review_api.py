@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from policy.store import Policies
 from review.practice import add_practice_items, intent_catalog, load_inputs
 from review.store import ReviewStore
 
@@ -23,9 +24,39 @@ def _intent_names(root: Path) -> set[str]:
     return {c["intent"] for c in intent_catalog(splits, tickets)}
 
 
+def _with_policy(root: Path, item: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Attach the policy text the agent's reply was based on, so the reviewer can check it."""
+    if not item or not item.get("agent_intent") or not item.get("policy_version"):
+        return item
+    try:
+        section = Policies.load(root).section(item["agent_intent"], item["policy_version"])
+    except (FileNotFoundError, KeyError):
+        return item
+    return {
+        **item,
+        "policy": {
+            "id": section.id,
+            "heading": section.heading,
+            "text": section.text,
+            "version": item["policy_version"],
+        },
+    }
+
+
 def get_state(root: Path) -> Response:
     store = _store(root)
-    return 200, {"next": store.next_pending(), "stats": store.stats(), "history": store.history(20)}
+    return 200, {
+        "next": _with_policy(root, store.next_pending()),
+        "stats": store.stats(),
+        "history": store.history(100),
+    }
+
+
+def get_item(root: Path, item_id: int) -> Response:
+    item = _store(root).item(item_id)
+    if item is None:
+        return 404, {"error": "no such review item"}
+    return 200, {"item": _with_policy(root, item)}
 
 
 def get_intents(root: Path) -> Response:
@@ -50,9 +81,7 @@ def post_submit(root: Path, item_id: int, body: dict[str, Any]) -> Response:
         decided = _store(root).submit(item_id, reviewer_intent=intent, reply_ok=reply_ok, note=note)
     except KeyError:
         return 404, {"error": "no such review item"}
-    except ValueError as e:
-        return 409, {"error": str(e)}
-    return 200, {"decided": decided}
+    return 200, {"decided": _with_policy(root, decided)}
 
 
 def post_skip(root: Path, item_id: int) -> Response:

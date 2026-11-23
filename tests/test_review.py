@@ -87,15 +87,37 @@ def test_approving_the_agent(tmp_path: Path):
     assert d["verdict"] == "approved" and d["agent_was_right"]
 
 
-def test_cannot_review_twice_and_duplicates_are_ignored(tmp_path: Path):
+def test_answers_can_be_changed_and_duplicates_are_ignored(tmp_path: Path):
     store = ReviewStore(tmp_path / "db.sqlite")
     item_id = agent_item(store)
     assert agent_item(store) is None  # same run + ticket
-    store.submit(item_id, reviewer_intent="card_arrival")
-    with pytest.raises(ValueError):
-        store.submit(item_id, reviewer_intent="card_arrival")
+    first = store.submit(item_id, reviewer_intent="card_delivery_estimate", reply_ok=True)
+    assert first["verdict"] == "approved"
+    changed = store.submit(item_id, reviewer_intent="card_arrival", reply_ok=False, note="oops")
+    assert changed["verdict"] == "corrected" and changed["reply_ok"] == 0
+    assert changed["note"] == "oops" and store.stats()["reviewed"] == 1  # replaced, not added
+    assert store.item(item_id)["reviewer_intent"] == "card_arrival"
     with pytest.raises(KeyError):
         store.submit(999, reviewer_intent="card_arrival")
+
+
+def test_pending_item_hides_the_label_and_decided_shows_it(tmp_path: Path):
+    store = ReviewStore(tmp_path / "db.sqlite")
+    item_id = agent_item(store)
+    assert "gold_intent" not in store.item(item_id)
+    store.submit(item_id, reviewer_intent="card_arrival")
+    assert store.item(item_id)["gold_intent"] == "card_arrival"
+    assert store.item(999) is None
+
+
+def test_policy_backfill(tmp_path: Path):
+    store = ReviewStore(tmp_path / "db.sqlite")
+    item_id = agent_item(store)
+    assert store.item(item_id)["policy_section"] is None
+    assert store.backfill_policy({("r1", "train-00001"): ("P1.5", "v2")}) == 1
+    got = store.item(item_id)
+    assert (got["policy_section"], got["policy_version"]) == ("P1.5", "v2")
+    assert store.backfill_policy({("r1", "train-00001"): ("P1.5", "v2")}) == 0
 
 
 def test_skip_and_stats(tmp_path: Path):
@@ -148,5 +170,8 @@ def test_api_validates_input(project: Path):
     assert review_api.post_submit(project, 999, {"reviewer_intent": "intent_1"})[0] == 404
     status, body = review_api.post_submit(project, item_id, {"reviewer_intent": "intent_1"})
     assert status == 200 and "gold_intent" in body["decided"]
-    assert review_api.post_submit(project, item_id, {"reviewer_intent": "intent_1"})[0] == 409
+    changed = review_api.post_submit(project, item_id, {"reviewer_intent": "intent_2"})
+    assert changed[0] == 200 and changed[1]["decided"]["reviewer_intent"] == "intent_2"
+    assert review_api.get_item(project, item_id)[1]["item"]["reviewer_intent"] == "intent_2"
+    assert review_api.get_item(project, 999)[0] == 404
     assert review_api.get_intents(project)[1]["intents"][0]["intent"] == "intent_0"

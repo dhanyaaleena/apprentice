@@ -17,6 +17,7 @@ from ui import grade_api, review_api
 from ui.agent_view import agent_overview, trace_detail, trace_page
 from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
+from ui.memory_view import memory_overview
 from ui.policies import policies_overview
 from ui.results import results_overview
 from ui.simulation import simulation_overview
@@ -73,6 +74,9 @@ class Handler(BaseHTTPRequestHandler):
                     limit=int(limit),
                 )
             )
+        elif path == "/api/memory":
+            v = arg("version")
+            self._json(memory_overview(ROOT, arg("run"), int(v) if v.isdigit() else None))
         elif path == "/api/simulation":
             self._json(simulation_overview(ROOT))
         elif path == "/api/results":
@@ -110,7 +114,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/policies":
             self._json(policies_overview(ROOT))
         elif path == "/api/grading":
-            self._reply(*grade_api.grading_state(ROOT))
+            self._reply(*grade_api.grading_state(ROOT, arg("run"), arg("ticket")))
+        elif path.startswith("/api/review/") and path.removeprefix("/api/review/").isdigit():
+            self._reply(*review_api.get_item(ROOT, int(path.removeprefix("/api/review/"))))
         elif path == "/api/review":
             self._reply(*review_api.get_state(ROOT))
         elif path == "/api/intents":

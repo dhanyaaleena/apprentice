@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -77,8 +77,11 @@ eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval 
 train:  ## Day 16-18
 	@echo "train: not implemented yet (PLAN.md Day 16)"; exit 1
 
-rollback:  ## Day 11: make rollback V=12
-	@echo "rollback V=$(V): not implemented yet (PLAN.md Day 11)"; exit 1
+memory:  ## Day 11: list a run's memory versions and pointer history: make memory RUN=…
+	$(UV) run python -m memory.cli list $(if $(RUN),--run $(RUN))
 
-report:  ## Day 10
-	@echo "report: not implemented yet (PLAN.md Day 10)"; exit 1
+rollback:  ## Day 11: make a run's memory version V live again: make rollback RUN=… V=12
+	$(UV) run python -m memory.cli rollback $(if $(RUN),--run $(RUN)) $(if $(V),--version $(V))
+
+report:  ## Day 10: every metric per week for a simulation run (default: newest): make report RUN=…
+	$(UV) run python -m eval.report $(if $(RUN),--run $(RUN))

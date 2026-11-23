@@ -151,20 +151,31 @@ def test_grading_flow_hides_the_judge_until_you_decide(tmp_path: Path):
     assert "verdict" not in item and item["section"]["id"] == "P1.5"
     assert item["week"] == 1 and s["agreement"]["pairs"] == 0
 
+    answers = {"answers_question": True, "follows_policy": False, "uses_outdated_policy": False}
     status, r = grade_api.submit_grade(
-        tmp_path, {"run_id": "r", "ticket_id": item["ticket_id"], "verdict": "fail"}
+        tmp_path, {"run_id": "r", "ticket_id": item["ticket_id"], **answers}
     )
-    assert status == 200 and r["judge"]["verdict"] == "pass" and r["agree"] is False
+    assert status == 200 and r["mine"]["verdict"] == "fail"  # derived: follows_policy is No
+    assert r["judge"]["verdict"] == "pass" and r["agree"] is False
     _, s = grade_api.grading_state(tmp_path)
     assert s["done"] == 1 and s["next"]["week"] == 6  # spread across weeks
+    assert s["history"][0]["mine"] == "fail" and s["history"][0]["agree"] is False
+
+    # reopen and change the grade
+    _, again = grade_api.grading_state(tmp_path, "r", item["ticket_id"])
     assert (
-        grade_api.submit_grade(tmp_path, {"run_id": "r", "ticket_id": "t9", "verdict": "pass"})[0]
-        == 404
+        again["next"]["mine"]["follows_policy"] == 0 and again["next"]["judge"]["verdict"] == "pass"
     )
-    assert (
-        grade_api.submit_grade(tmp_path, {"run_id": "r", "ticket_id": "t1", "verdict": "ok"})[0]
-        == 400
+    status, r = grade_api.submit_grade(
+        tmp_path, {"run_id": "r", "ticket_id": item["ticket_id"], **answers, "follows_policy": True}
     )
+    assert r["mine"]["verdict"] == "pass" and r["agree"] is True
+    _, s = grade_api.grading_state(tmp_path)
+    assert s["done"] == 1 and s["agreement"]["pairs"] == 1 and s["agreement"]["agreement"] == 1.0
+
+    assert grade_api.grading_state(tmp_path, "r", "nope")[0] == 404
+    assert grade_api.submit_grade(tmp_path, {"run_id": "r", "ticket_id": "t9", **answers})[0] == 404
+    assert grade_api.submit_grade(tmp_path, {"run_id": "r", "ticket_id": "t1"})[0] == 400
 
 
 def test_judged_per_week_scales_with_week_size_not_run_size():
