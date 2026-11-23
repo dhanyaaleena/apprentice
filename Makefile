@@ -1,4 +1,4 @@
-.PHONY: examples-dev rules-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -82,6 +82,9 @@ examples-dev:  ## Day 12: dev accuracy with vs without the 5 most similar correc
 
 rules-dev:  ## Day 13: rules from weeks 1-2 mix-ups; dev accuracy and prompt tokens per version
 	$(UV) run python -m memory.run_rules
+
+gate-dev:  ## Day 14: the regression gate on Day 13's memory (v2 with rules vs live v1)
+	$(UV) run python -m memory.run_gate
 
 memory:  ## Day 11: list a run's memory versions and pointer history: make memory RUN=…
 	$(UV) run python -m memory.cli list $(if $(RUN),--run $(RUN))

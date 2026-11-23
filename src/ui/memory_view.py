@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from memory.gate import gate_log
 from memory.rules import prompt_tokens
 from memory.store import CorruptMemory, MemoryStore
 
@@ -67,4 +68,5 @@ def memory_overview(root: Path, run_id: str = "", version: int | None = None) ->
         "versions": versions,
         "detail": detail,
         "pointer_log": store.pointer_log()[-50:],
+        "gate_log": gate_log(store.dir)[-50:],
     }

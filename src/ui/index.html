@@ -382,6 +382,8 @@
       <div class="scroll" id="mem-versions"></div></div>
     <div class="panel"><h2 id="mem-title">Version</h2><div id="mem-detail"></div></div>
   </section>
+  <section class="panel" id="mem-gate-panel"><h2>Gate decisions<span class="sub">Every proposed version is tested before it can go live: it must keep 98% of past tickets the live version gets right, and lose at most 1 point on the 200-ticket canary.</span></h2>
+    <div id="mem-gate"></div></section>
   <section class="panel" id="mem-log-panel"><h2>Pointer history<span class="sub">Every time the live version changed, and why (accepted by the gate, or a rollback).</span></h2>
     <div class="scroll" id="mem-log"></div></section>
 </main>
@@ -1319,7 +1321,7 @@ async function loadMemory() {
   const d = await (await fetch(`/api/memory?${q}`, { cache: "no-store" })).json();
   const empty = !d.run;
   $("mem-empty").style.display = empty ? "" : "none";
-  for (const id of ["mem-runbar", "mem-body", "mem-log-panel"]) $(id).style.display = empty ? "none" : "";
+  for (const id of ["mem-runbar", "mem-body", "mem-log-panel", "mem-gate-panel"]) $(id).style.display = empty ? "none" : "";
   if (empty) {
     $("mem-empty").innerHTML = `<h2>No memory yet</h2><p class="sub">The fast loop (arm B, Days 12–15) writes the first versions here:
       the corrections the reviewer makes become examples and rules, each update a new version. Arm A never learns, so it has none.</p>`;
@@ -1348,6 +1350,15 @@ async function loadMemory() {
       : `<div class="sub">No examples yet.</div>`}
     <p class="sub" style="margin:12px 0 0">Fingerprint <code>${esc(x.hash.slice(0, 12))}</code>. It's checked on every load, so a version can't change after it's written.
       To make this version live again: <code>make rollback RUN=${esc(d.run)} V=${x.version}</code></p>`;
+  $("mem-gate").innerHTML = d.gate_log.length ? d.gate_log.slice().reverse().map((g) => `
+    <div class="result ${g.accepted ? "ok" : "no"}" style="margin:0 0 12px">
+      <b>${g.accepted ? "✓ Accepted" : "✗ Rejected"}: v${g.candidate}</b> <span class="sub">vs live v${g.current} · ${when(g.ts)}</span>
+      <div style="margin-top:4px">${esc(g.reason)}</div>
+      <div class="sub" style="margin-top:4px">Kept ${g.regression_kept == null ? "–" : (100 * g.regression_kept).toFixed(1) + "%"} of ${int(g.regression_tickets)} past right answers ·
+        canary ${(100 * g.canary_current).toFixed(1)}% → ${(100 * g.canary_candidate).toFixed(1)}%</div>
+      ${g.broken.length ? `<details><summary>${g.broken.length} tickets it broke</summary><div class="scroll"><table><tr><th>Ticket</th><th>Right intent</th><th>Candidate said</th></tr>` +
+        g.broken.map((b) => `<tr><td><code>${esc(b.ticket_id)}</code></td><td>${esc(b.right)}</td><td>${esc(b.candidate_said)}</td></tr>`).join("") + `</table></div></details>` : ""}
+    </div>`).join("") : `<div class="empty">No gate decisions yet</div>`;
   $("mem-log").innerHTML = d.pointer_log.length ? `<table><tr><th>When</th><th>From</th><th>To</th><th>Why</th></tr>` +
     d.pointer_log.slice().reverse().map((e) => `<tr><td>${when(e.ts)}</td><td>${e.from == null ? "–" : "v" + e.from}</td><td><b>v${e.to}</b></td><td>${esc(e.reason)}</td></tr>`).join("") + `</table>`
     : `<div class="empty">No pointer moves yet</div>`;

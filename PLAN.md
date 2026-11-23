@@ -264,7 +264,7 @@ Done when: rules are generated from weeks 1-2 corrections and prompt tokens are 
 
 **Day 14: regression gate**
 
-- [ ] Regression + canary gate; rejection log
+- [x] Regression + canary gate; rejection log
 
 Done when: a test shows a deliberately bad rule is rejected.
 
