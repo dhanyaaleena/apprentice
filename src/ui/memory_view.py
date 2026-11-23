@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from memory.rules import prompt_tokens
 from memory.store import CorruptMemory, MemoryStore
 
 
@@ -29,6 +30,7 @@ def memory_overview(root: Path, run_id: str = "", version: int | None = None) ->
                     "parent": m.parent,
                     "examples": len(m.examples),
                     "rules": len(m.rules),
+                    "prompt_tokens": prompt_tokens(m.rules)["total_added"],
                     "note": m.note,
                     "created": m.created,
                     "live": v == live,

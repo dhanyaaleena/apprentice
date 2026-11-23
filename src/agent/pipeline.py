@@ -16,6 +16,7 @@ from agent.guardrails import run_action, safe_for_true_intent
 from agent.reply import PROMPT_VERSION as REPLY_PROMPT
 from agent.reply import ReplyWriter
 from memory.examples import ExampleIndex
+from memory.rules import rules_block
 from memory.store import Memory
 from policy.store import Policies
 from sim.banking77 import Ticket
@@ -57,7 +58,8 @@ class Agent:
             if self.index
             else []
         )
-        c = self.classifier.classify(ticket.text, examples)
+        rules = rules_block(self.memory.rules) if self.memory else ""
+        c = self.classifier.classify(ticket.text, examples, rules)
         calls = [c.result]
         trace.update(
             guesses=[{"intent": g.intent, "score": g.score} for g in c.guesses],

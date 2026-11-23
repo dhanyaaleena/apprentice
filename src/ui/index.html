@@ -1328,10 +1328,10 @@ async function loadMemory() {
   mem.run = d.run;
   $("mem-run").innerHTML = d.runs.map((r) => `<option ${r === d.run ? "selected" : ""}>${esc(r)}</option>`).join("");
   $("mem-meta").textContent = `${d.versions.length} versions · live v${d.live}`;
-  $("mem-versions").innerHTML = `<table><tr><th>Version</th><th class="num">Examples</th><th class="num">Rules</th><th>Note</th><th>Created</th></tr>` +
+  $("mem-versions").innerHTML = `<table><tr><th>Version</th><th class="num">Examples</th><th class="num">Rules</th><th class="num">Prompt +tokens</th><th>Note</th><th>Created</th></tr>` +
     d.versions.slice().reverse().map((v) => `<tr class="click ${d.detail && v.version === d.detail.version ? "sel" : ""}" data-v="${v.version}">
       <td><b>v${v.version}</b>${v.live ? ' <span class="badge use">live</span>' : ""}${v.ok ? "" : ' <span class="badge run">corrupt</span>'}</td>
-      <td class="num">${v.ok ? int(v.examples) : "–"}</td><td class="num">${v.ok ? int(v.rules) : "–"}</td>
+      <td class="num">${v.ok ? int(v.examples) : "–"}</td><td class="num">${v.ok ? int(v.rules) : "–"}</td><td class="num">${v.ok ? "~" + int(v.prompt_tokens) : "–"}</td>
       <td style="white-space:normal">${esc(v.note || "")}</td><td>${v.created ? when(v.created) : "–"}</td></tr>`).join("") + `</table>`;
   $("mem-versions").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => { mem.version = +tr.dataset.v; loadMemory(); });
 

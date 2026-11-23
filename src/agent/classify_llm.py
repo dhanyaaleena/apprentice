@@ -115,6 +115,14 @@ class IntentClassifier:
         self.system = self._system_prompt()
         self.schema = _schema(self.intents)
 
+    def system_blocks(self, rules: str = "") -> list[dict]:
+        """The intent list, then the rules if any. Both are the same for every ticket within a
+        memory version, so the cache breakpoint sits on the last block: rules are cached too."""
+        cache = {"cache_control": {"type": "ephemeral"}}
+        if not rules:
+            return [{"type": "text", "text": self.system, **cache}]
+        return [{"type": "text", "text": self.system}, {"type": "text", "text": rules, **cache}]
+
     def _system_prompt(self) -> str:
         lines = [INSTRUCTIONS]
         for c in self.catalog:
@@ -122,13 +130,15 @@ class IntentClassifier:
             lines.append(f"- {c.intent}: {c.description}. Examples: {examples}")
         return "\n".join(lines)
 
-    def classify(self, message: str, examples: list[dict] | None = None) -> Classification:
-        """Top 3 intents. `examples`: similar past tickets a reviewer labelled (from memory)."""
+    def classify(
+        self, message: str, examples: list[dict] | None = None, rules: str = ""
+    ) -> Classification:
+        """Top 3 intents. `examples`: similar past tickets a reviewer labelled; `rules`: the
+        memory version's rules block. Both come from memory."""
         result = self.client.complete(
             [{"role": "user", "content": user_message(message, examples)}],
             role=self.role,
-            # The intent list is identical on every call: cache it.
-            system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
+            system=self.system_blocks(rules),
             max_tokens=self.max_tokens,
             effort=self.effort,
             output_config={"format": {"type": "json_schema", "schema": self.schema}},

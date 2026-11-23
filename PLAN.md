@@ -258,7 +258,7 @@ Done when: dev accuracy with and without examples is compared.
 
 **Day 13: rules**
 
-- [ ] Rule writing from repeated mix-ups; caps and pruning
+- [x] Rule writing from repeated mix-ups; caps and pruning
 
 Done when: rules are generated from weeks 1-2 corrections and prompt tokens are tracked per version.
 
