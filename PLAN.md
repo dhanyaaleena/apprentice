@@ -278,13 +278,13 @@ Done when: B beats A on weeks 3-8 and at least one rejected update is logged wit
 
 **Day 16: training sets**
 
-- [ ] Weekly training set builder: reviewer labels + confident large-model labels, hashed and versioned
+- [x] Weekly training set builder: reviewer labels + confident large-model labels, hashed and versioned
 
 Done when: counts and hashes are printed per week.
 
 **Day 17: baseline small model**
 
-- [ ] Frozen embeddings + logistic regression
+- [x] Frozen embeddings + logistic regression
 
 Done when: its eval accuracy is reported for each week's training set.
 

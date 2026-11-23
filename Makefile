@@ -1,4 +1,4 @@
-.PHONY: examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -74,8 +74,14 @@ simulate:  ## Day 7: run an arm through the 8-week stream: make simulate ARM=fro
 eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval ARM=frozen
 	$(UV) run python -m eval.run_eval --arm $(ARM) $(if $(MODEL),--model $(MODEL)) --limit $(LIMIT)
 
-train:  ## Day 16-18
-	@echo "train: not implemented yet (PLAN.md Day 16)"; exit 1
+train-sets:  ## Day 16: weekly training sets from a simulation run (no API calls): make train-sets [RUN=…]
+	$(UV) run python -m small_model.run_dataset $(if $(RUN),--run $(RUN))
+
+baseline:  ## Day 17: embeddings + logistic regression per weekly training set (local, free): make baseline [RUN=…]
+	$(UV) run python -m small_model.run_baseline $(if $(RUN),--run $(RUN))
+
+train:  ## Day 17-18
+	@echo "train: not implemented yet (PLAN.md Day 17)"; exit 1
 
 examples-dev:  ## Day 12: dev accuracy with vs without the 5 most similar corrections
 	$(UV) run python -m memory.run_examples

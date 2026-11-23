@@ -21,6 +21,7 @@ from ui.memory_view import memory_overview
 from ui.policies import policies_overview
 from ui.results import results_overview
 from ui.simulation import simulation_overview
+from ui.small_model_view import train_sets_overview
 
 ROOT = Path.cwd()
 INDEX = Path(__file__).with_name("index.html")
@@ -77,6 +78,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/memory":
             v = arg("version")
             self._json(memory_overview(ROOT, arg("run"), int(v) if v.isdigit() else None))
+        elif path == "/api/train_sets":
+            w = arg("week")
+            self._json(
+                train_sets_overview(
+                    ROOT, arg("run"), int(w) if w.isdigit() else None, arg("variant") or "full"
+                )
+            )
         elif path == "/api/simulation":
             self._json(simulation_overview(ROOT))
         elif path == "/api/results":

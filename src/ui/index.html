@@ -312,6 +312,7 @@
     <button data-tab="agent" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
     <button data-tab="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg>Simulation</button>
     <button data-tab="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.5 4.6V17h7v-3.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6zM9.5 21h5"/></svg>Memory</button>
+    <button data-tab="smallmodel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>Small model</button>
     <button data-tab="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
     <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Review</button>
     <div class="side-group">Knowledge</div>
@@ -388,6 +389,25 @@
     <div id="mem-gate"></div></section>
   <section class="panel" id="mem-log-panel"><h2>Pointer history<span class="sub">Every time the live version changed, and why (accepted by the gate, or a rollback).</span></h2>
     <div class="scroll" id="mem-log"></div></section>
+</main>
+
+<main id="tab-smallmodel" class="hidden">
+  <div class="page-head"><h2>Small model</h2>
+    <p>The slow loop trains a small, fast classifier each week on the labels the system has collected, so the big model
+      only handles tickets the small one isn't sure about. These are its weekly training sets: reviewer labels (which always
+      win) plus the big model's own answers where it was at least 90% sure. Each week's set is written once and hashed.</p></div>
+  <section class="panel" id="sm-empty" style="display:none"></section>
+  <div class="filters" id="sm-runbar"><span class="sub">Built from run</span><select id="sm-run" aria-label="Run"></select>
+    <span class="sub">Labels</span><select id="sm-variant" aria-label="Variant"></select><span class="sub" id="sm-meta"></span></div>
+  <section class="panel" id="sm-models-panel"><h2>Baseline model: accuracy by week<span class="sub">Frozen sentence embeddings + logistic regression, trained on each week's set and scored on the 1,000 weekly-eval tickets (never trained on). It runs on this Mac in about a second.</span></h2>
+    <div id="sm-mchart"></div><div class="scroll" id="sm-models"></div><p class="sub" id="sm-mnote" style="margin:10px 0 0"></p></section>
+  <section class="panel" id="sm-weeks-panel"><h2>Training sets by week<span class="sub">Week n holds everything collected in weeks 1 to n. Click a week to look inside.</span></h2>
+    <div id="sm-chart"></div><div class="scroll" id="sm-weeks"></div></section>
+  <section class="two" id="sm-body">
+    <div class="panel"><h2 id="sm-title">Intents</h2><div class="scroll" id="sm-intents" style="max-height:520px"></div></div>
+    <div class="panel"><h2>Where the big model's labels are wrong<span class="sub">Model labels the small model would learn from that don't match the true intent. Reviewers fix these only if they happen to check the ticket.</span></h2>
+      <div class="scroll" id="sm-wrong" style="max-height:520px"></div></div>
+  </section>
 </main>
 
 <main id="tab-results" class="hidden">
@@ -553,12 +573,13 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["agent", "simulation", "memory", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["agent", "simulation", "memory", "smallmodel", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "simulation") loadSimulation();
   if (b.dataset.tab === "memory") loadMemory();
+  if (b.dataset.tab === "smallmodel") loadSmall();
   if (b.dataset.tab === "review") { loadReview(); let m = new URLSearchParams(location.search).get("review") || "intents"; if (!location.search.includes("review=")) { try { m = localStorage.getItem("reviewMode") || m; } catch (e) {} } setReviewMode(m); }
   if (b.dataset.tab === "storage") loadStorage();
   if (b.dataset.tab === "dataset") loadDataset();
@@ -1318,6 +1339,89 @@ $("sim-run").addEventListener("change", () => { simRun = $("sim-run").value; sim
 
 // ---- Memory ------------------------------------------------------------------------------
 let mem = { run: "", version: null };
+
+const sm = { run: "", variant: "full", week: null };
+async function loadSmall() {
+  const q = new URLSearchParams({ run: sm.run, variant: sm.variant, ...(sm.week == null ? {} : { week: sm.week }) });
+  const d = await (await fetch(`/api/train_sets?${q}`, { cache: "no-store" })).json();
+  const empty = !d.run;
+  $("sm-empty").style.display = empty ? "" : "none";
+  for (const id of ["sm-runbar", "sm-weeks-panel", "sm-body", "sm-models-panel"]) $(id).style.display = empty ? "none" : "";
+  if (empty) { $("sm-empty").innerHTML = `<h2>No training sets yet</h2><p class="sub">Run <code>make train-sets</code> to build them from a simulation run (no API calls).</p>`; return; }
+  sm.run = d.run; sm.variant = d.variant;
+  const det = d.detail; sm.week = det ? det.week : null;
+  $("sm-run").innerHTML = d.runs.map((r) => `<option ${r === d.run ? "selected" : ""}>${esc(r)}</option>`).join("");
+  const vname = (v) => v === "full" ? "Reviewer + big model (≥ 90% sure)" : "Reviewer labels only (ablation)";
+  $("sm-variant").innerHTML = d.variants.map((v) => `<option value="${esc(v)}" ${v === d.variant ? "selected" : ""}>${vname(v)}</option>`).join("");
+  $("sm-meta").textContent = `${d.weeks.length} weeks`;
+  smModels(d.models || []);
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  // stacked bars: reviewer vs model rows per week
+  const max = Math.max(1, ...d.weeks.map((w) => w.stats.rows));
+  $("sm-chart").innerHTML = `<div style="display:flex;gap:10px;align-items:flex-end;height:150px;margin:4px 0 14px">` + d.weeks.map((w) => {
+    const r = w.stats.reviewer, m = w.stats.model, H = 130;
+    return `<div class="click" data-w="${w.week}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer">
+      <div style="width:100%;max-width:56px;display:flex;flex-direction:column;justify-content:flex-end;height:${H}px;${w.week === sm.week ? "outline:2px solid var(--ink);outline-offset:2px;" : ""}">
+        <div title="${m} big-model labels" style="height:${(H * m / max).toFixed(1)}px;background:var(--bar);opacity:.45"></div>
+        <div title="${r} reviewer labels" style="height:${(H * r / max).toFixed(1)}px;background:var(--bar)"></div></div>
+      <span class="sub">W${w.week}</span></div>`;
+  }).join("") + `</div><p class="sub" style="margin:0 0 10px"><span style="display:inline-block;width:10px;height:10px;background:var(--bar);vertical-align:middle"></span> reviewer labels &nbsp;
+    <span style="display:inline-block;width:10px;height:10px;background:var(--bar);opacity:.45;vertical-align:middle"></span> big-model labels</p>`;
+  $("sm-weeks").innerHTML = `<table><tr><th>Week</th><th class="num">Rows</th><th class="num">Train</th><th class="num">Held out<br><span class="sub">for calibration</span></th>
+    <th class="num">Reviewer</th><th class="num">Big model</th><th class="num">New this week</th><th class="num">Intents</th><th class="num">Big-model labels right</th><th>Hash (sha256)</th><th>File</th></tr>` +
+    d.weeks.map((w) => { const s = w.stats; return `<tr class="click ${w.week === sm.week ? "sel" : ""}" data-w="${w.week}">
+      <td><b>Week ${w.week}</b></td><td class="num">${int(s.rows)}</td><td class="num">${int(s.train)}</td><td class="num">${int(s.calib)}</td>
+      <td class="num">${int(s.reviewer)}</td><td class="num">${int(s.model)}</td><td class="num">${int(s.new_this_week)}</td><td class="num">${int(s.intents)} <span class="sub">of 77</span></td>
+      <td class="num">${s.model ? `${p(s.model_label_accuracy)} <span class="sub">(${int(s.model_label_wrong)} wrong)</span>` : "–"}</td>
+      <td><code title="${esc(w.sha256)}">${esc(w.sha256.slice(0, 16))}…</code></td><td><code class="sub">${esc(w.path.split("/").pop())}</code></td></tr>`; }).join("") + `</table>`;
+  for (const el of document.querySelectorAll("#sm-weeks tr[data-w], #sm-chart [data-w]")) el.addEventListener("click", () => { sm.week = +el.dataset.w; loadSmall(); });
+  if (!det) return;
+  $("sm-title").innerHTML = `Week ${det.week}: training rows per intent<span class="sub">${det.missing_file ? "The file is missing on disk." : `${det.intents.length} intents. Rare intents are where a small model struggles most.`}</span>`;
+  const imax = Math.max(1, ...det.intents.map((i) => i.reviewer + i.model));
+  $("sm-intents").innerHTML = `<table><tr><th>Intent</th><th class="num">Reviewer</th><th class="num">Big model</th></tr>` +
+    det.intents.map((i) => `<tr><td>${esc(i.intent)}<div class="bar" style="display:flex;margin-top:4px;width:${(100 * (i.reviewer + i.model) / imax).toFixed(1)}%"><i style="width:${(100 * i.reviewer / Math.max(1, i.reviewer + i.model)).toFixed(1)}%;border-radius:0"></i><i style="flex:1;opacity:.45;border-radius:0"></i></div></td>
+      <td class="num">${int(i.reviewer)}</td><td class="num">${int(i.model)}</td></tr>`).join("") + `</table>`;
+  $("sm-wrong").innerHTML = det.model_wrong.length ? `<table>` +
+    det.model_wrong.map((r) => `<tr><td style="white-space:normal">${esc(r.text)}
+      <div class="sub" style="margin-top:3px">big model said <b>${esc(r.label)}</b> (${p(r.confidence)} sure) · true intent <b>${esc(r.true_intent)}</b> · week ${int(r.week)}</div></td></tr>`).join("") + `</table>` +
+    (det.model_wrong.length >= 60 ? `<p class="sub">Showing the first 60.</p>` : "")
+    : `<div class="empty">${sm.variant === "full" ? "None: every big-model label in this set matches the true intent." : "This set has reviewer labels only."}</div>`;
+}
+function smModels(models) {
+  const base = models.filter((m) => m.kind === "baseline");
+  $("sm-models-panel").style.display = base.length ? "" : "none";
+  if (!base.length) return;
+  const series = [["full", "Reviewer + big-model labels", "var(--bar)", ""], ["reviewer_only", "Reviewer labels only", "var(--muted)", "5 4"]];
+  const haiku = base.find((m) => m.training.haiku_eval_accuracy != null)?.training.haiku_eval_accuracy;
+  const weeks = [...new Set(base.map((m) => m.week))].sort((a, b) => a - b);
+  const el = $("sm-mchart"), W = el.clientWidth || 900, H = 240, L = 44, R = 150, T = 14, B = 34;
+  const x = (w) => L + (weeks.length > 1 ? (w - weeks[0]) / (weeks[weeks.length - 1] - weeks[0]) : 0.5) * (W - L - R);
+  const y = (v) => T + (1 - v) * (H - T - B);
+  let svg = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${100 * v}%</text>`).join("");
+  svg += weeks.map((w) => `<text x="${x(w)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">W${w}</text>`).join("");
+  if (weeks.includes(5)) svg += `<line x1="${x(5)}" x2="${x(5)}" y1="${T}" y2="${H - B}" stroke="var(--warn)" stroke-dasharray="3 3"/><text x="${x(5) + 4}" y="${T + 10}" font-size="11" fill="var(--warn)">new intents arrive</text>`;
+  if (haiku != null) svg += `<line x1="${L}" x2="${W - R}" y1="${y(haiku)}" y2="${y(haiku)}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${L + 6}" y="${y(haiku) - 6}" font-size="11" fill="var(--ink)">Haiku, no training: ${(100 * haiku).toFixed(1)}%</text>`;
+  for (const [v, name, color, dash] of series) {
+    const pts = base.filter((m) => m.variant === v).sort((a, b) => a.week - b.week);
+    if (!pts.length) continue;
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.5" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${pts.map((m) => `${x(m.week)},${y(m.metrics.accuracy)}`).join(" ")}"/>`;
+    svg += pts.map((m) => `<circle cx="${x(m.week)}" cy="${y(m.metrics.accuracy)}" r="3.5" fill="${color}"><title>${name}, week ${m.week}: ${(100 * m.metrics.accuracy).toFixed(1)}%</title></circle>`).join("");
+    const last = pts[pts.length - 1];
+    svg += `<text x="${W - R + 6}" y="${y(last.metrics.accuracy) + 4}" font-size="11" fill="${color}">${name.replace(" labels", "")}</text>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Baseline accuracy by week">${svg}</svg>`;
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  $("sm-models").innerHTML = `<table><tr><th>Week</th><th>Trained on</th><th class="num">Train rows</th><th class="num">Intents known</th><th class="num">Accuracy</th><th class="num">Macro-F1</th>
+    <th class="num">New intents</th><th class="num">Unknown-intent tickets<br><span class="sub">of them ≥ 90% sure</span></th><th class="num">Training time</th><th>Model hash</th></tr>` +
+    base.slice().sort((a, b) => a.variant.localeCompare(b.variant) || a.week - b.week).map((m) => `<tr><td><b>Week ${m.week}</b></td>
+      <td>${m.variant === "full" ? "reviewer + big model" : "reviewer only"}</td><td class="num">${int(m.training.train_rows)}</td><td class="num">${int(m.training.classes)}</td>
+      <td class="num"><b>${p(m.metrics.accuracy)}</b></td><td class="num">${m.metrics.macro_f1.toFixed(3)}</td><td class="num">${p(m.metrics.drift_accuracy)}</td>
+      <td class="num">${int(m.metrics.unseen_tickets)} <span class="sub">(${int(m.metrics.unseen_confident)} sure)</span></td><td class="num">${m.training.seconds}s</td>
+      <td><code title="${esc(m.sha256)}">${esc(m.sha256.slice(0, 12))}…</code></td></tr>`).join("") + `</table>`;
+  $("sm-mnote").textContent = `Accuracy is on the same 1,000 eval tickets as Haiku's ${haiku == null ? "" : p(haiku) + " "}(Haiku sees no training data, only the intent list). Until week 5 the small model has never seen the 10 new intents, so the ${base[0].metrics.drift_tickets} eval tickets that belong to them can't be right; "≥ 90% sure" counts how often it was confidently wrong on them, which would slip past routing. The slow loop will send a ticket to the small model only when its calibrated confidence clears a threshold (Day 19).`;
+}
+$("sm-run").addEventListener("change", () => { sm.run = $("sm-run").value; sm.week = null; loadSmall(); });
+$("sm-variant").addEventListener("change", () => { sm.variant = $("sm-variant").value; loadSmall(); });
 
 async function loadMemory() {
   const q = new URLSearchParams({ run: mem.run, ...(mem.version == null ? {} : { version: mem.version }) });

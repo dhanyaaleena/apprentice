@@ -35,6 +35,7 @@ slow_loop:
   calibration_holdout: 0.20
   routed_accuracy_max_gap: 0.005
   per_intent_max_drop: 0.10
+  baseline_c: 10.0          # logistic regression inverse regularisation (Day 17)
 
 judge:
   replies_per_week: 100
