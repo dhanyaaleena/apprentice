@@ -302,7 +302,7 @@ Done when: coverage and routed accuracy are reported on the held-out slice.
 
 **Day 20: deploy gate**
 
-- [ ] Deploy gate with the per-intent check; model cards
+- [x] Deploy gate with the per-intent check; model cards
 
 Done when: a test shows a deliberately weaker model is refused.
 

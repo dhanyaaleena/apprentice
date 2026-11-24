@@ -399,6 +399,8 @@
   <section class="panel" id="sm-empty" style="display:none"></section>
   <div class="filters" id="sm-runbar"><span class="sub">Built from run</span><select id="sm-run" aria-label="Run"></select>
     <span class="sub">Labels</span><select id="sm-variant" aria-label="Variant"></select><span class="sub" id="sm-meta"></span></div>
+  <section class="panel" id="sm-gate-panel" style="display:none"><h2>Deploy gate: does a new small model go live?<span class="sub">Each week's candidate is scored on the 1,000 weekly-eval tickets as the whole system (the small model where its router lets it answer, Haiku elsewhere) against what is live. It goes live only if the system is at least as accurate, no more expensive, and no intent with 10+ eval tickets falls more than 10 points. Click a row for its model card.</span></h2>
+    <div id="sm-gate"></div></section>
   <section class="panel" id="sm-route-panel" style="display:none"><h2>Routing: which tickets the small model takes<span class="sub">Each week's router uses the small model trained on weeks 1 to n. Its confidence is temperature-scaled and its threshold picked on 600 random dev tickets so routed accuracy stays within 0.5 points of Haiku's: tickets above the threshold skip Haiku's classification call and get a cheap reply. "Next week" is the real test: week n+1's stream tickets, routed by week n's router.</span></h2>
     <div class="filters"><span class="sub">Small model</span><select id="sm-route-model" aria-label="Small model"></select></div>
     <div id="sm-route-chart"></div><div class="scroll" id="sm-route"></div><p class="sub" id="sm-route-note" style="margin:10px 0 0"></p></section>
@@ -1362,6 +1364,7 @@ async function loadSmall() {
   const vname = (v) => v === "full" ? "Reviewer + big model (≥ 90% sure)" : "Reviewer labels only (ablation)";
   $("sm-variant").innerHTML = d.variants.map((v) => `<option value="${esc(v)}" ${v === d.variant ? "selected" : ""}>${vname(v)}</option>`).join("");
   $("sm-meta").textContent = `${d.weeks.length} weeks`;
+  smGate(d.deploy || { decisions: [] });
   smRouting(d.routers || []);
   smStudies(d.studies);
   smOtherStudies(d.studies);
@@ -1398,6 +1401,35 @@ async function loadSmall() {
       <div class="sub" style="margin-top:3px">big model said <b>${esc(r.label)}</b> (${p(r.confidence)} sure) · true intent <b>${esc(r.true_intent)}</b> · week ${int(r.week)}</div></td></tr>`).join("") + `</table>` +
     (det.model_wrong.length >= 60 ? `<p class="sub">Showing the first 60.</p>` : "")
     : `<div class="empty">${sm.variant === "full" ? "None: every big-model label in this set matches the true intent." : "This set has reviewer labels only."}</div>`;
+}
+function smGate(dep) {
+  const rows = dep.decisions || [];
+  $("sm-gate-panel").style.display = rows.length ? "" : "none";
+  if (!rows.length) return;
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  $("sm-gate").innerHTML = `<p style="margin:0 0 12px">Live small model: <b>${esc(dep.live || "none")}</b>${dep.live === "none" ? ' <span class="sub">(Haiku answers every ticket)</span>' : ""}</p>
+    <div class="scroll"><table><tr><th>Week</th><th>Candidate</th><th>Against</th><th>Decision</th><th class="num">System accuracy</th><th class="num">Live</th>
+      <th class="num">$ / 1k</th><th class="num">To small model</th><th>Why</th></tr>` +
+    rows.map((r, i) => { const c = r.decision.candidate_score, l = r.decision.current_score;
+      return `<tr class="click" data-g="${i}"><td><b>${int(r.week)}</b></td><td>${esc(r.candidate)}</td><td>${esc(r.current)}</td>
+        <td><span class="tag ${r.accepted ? "ok" : "no"}">${r.accepted ? "accepted" : "refused"}</span></td>
+        <td class="num"><b>${p(c.accuracy)}</b></td><td class="num">${p(l.accuracy)}</td><td class="num">$${c.cost_per_1000.toFixed(3)} <span class="sub">$${l.cost_per_1000.toFixed(3)}</span></td>
+        <td class="num">${p(c.coverage)}</td><td style="white-space:normal;min-width:320px">${esc(r.reason)}</td></tr>
+        <tr class="hidden" id="sm-card-${i}"><td colspan="9" style="white-space:normal">${smCard(r)}</td></tr>`; }).join("") + `</table></div>`;
+  for (const tr of document.querySelectorAll("#sm-gate tr[data-g]")) tr.addEventListener("click", () => $("sm-card-" + tr.dataset.g).classList.toggle("hidden"));
+}
+function smCard(r) {
+  const c = r.card, p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  const drops = r.decision.intent_drops || [];
+  const td = c && c.training_data;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;padding:6px 0">
+    <div><div class="sub">Model card</div><b>${esc(r.candidate)}</b><div class="sub">trained on weeks ${esc(c ? c.trained_on_weeks : "–")}</div></div>
+    <div><div class="sub">Training data</div>${td ? `${int(td.train)} rows · ${int(td.reviewer)} reviewer · ${int(td.model)} Haiku · ${int(td.intents)} intents` : "–"}</div>
+    <div><div class="sub">Routing</div>${c ? `temperature ${c.routing.temperature.toFixed(2)} · threshold ${c.routing.threshold.toFixed(3)} · chosen on ${esc(c.routing.chosen_on)}` : "–"}</div>
+    <div><div class="sub">Weekly eval</div>${c ? `system ${p(c.weekly_eval.system_accuracy)} · small model takes ${p(c.weekly_eval.coverage)} · $${c.weekly_eval.cost_per_1000.toFixed(3)} / 1k` : "–"}</div>
+  </div>` + (drops.length ? `<div class="sub" style="margin:6px 0 4px">Intents that fell (judged when they have 10+ eval tickets)</div><table><tr><th>Intent</th><th class="num">Tickets</th><th class="num">Live</th><th class="num">Candidate</th><th class="num">Drop</th></tr>` +
+    drops.slice(0, 8).map((d) => `<tr><td>${esc(d.intent)}</td><td class="num">${int(d.tickets)}</td><td class="num">${p(d.current)}</td><td class="num">${p(d.candidate)}</td>
+      <td class="num" style="color:${d.drop > 0.1 ? "var(--bad)" : "inherit"}">${(100 * d.drop).toFixed(0)} pts</td></tr>`).join("") + `</table>` : "");
 }
 let smRouteModel = "combined";
 function smRouting(rows) {

@@ -62,7 +62,21 @@ def train_sets_overview(
         routers = RouterStore(db).rows(run)
     except Exception:  # noqa: BLE001 - the view must load even before Day 19 ran
         routers = []
+    try:
+        import json as _json
+
+        from small_model.deploy_gate import GateLog, LivePointer
+
+        live = LivePointer(root / "runs" / run / "small_models")
+        gate = GateLog(db).rows(run)
+        for g in gate:
+            card = root / g["card_path"] if g.get("card_path") else None
+            g["card"] = _json.loads(card.read_text()) if card and card.exists() else None
+        deploy = {"live": live.get(), "history": live.history(), "decisions": gate}
+    except Exception:  # noqa: BLE001 - the view must load before Day 20 ran
+        deploy = {"live": None, "history": [], "decisions": []}
     return {
+        "deploy": deploy,
         "routers": routers,
         "decision": decision,
         "studies": studies,
