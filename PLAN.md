@@ -296,7 +296,7 @@ Done when: it is compared with the baseline and the keep-or-drop decision is wri
 
 **Day 19: routing**
 
-- [ ] Temperature scaling, threshold selection, router, cheap reply path
+- [x] Temperature scaling, threshold selection, router, cheap reply path
 
 Done when: coverage and routed accuracy are reported on the held-out slice.
 

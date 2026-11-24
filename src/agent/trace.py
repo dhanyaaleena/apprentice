@@ -64,6 +64,10 @@ LATER_COLUMNS = {
     "calibrated_score": "REAL",
     "memory_examples_json": "TEXT",
     "arm": "TEXT",
+    "route": "TEXT",  # small | large (Day 19 router), null without a router
+    "small_intent": "TEXT",
+    "small_confidence": "REAL",
+    "router": "TEXT",
 }
 
 

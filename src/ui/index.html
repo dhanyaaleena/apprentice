@@ -399,6 +399,9 @@
   <section class="panel" id="sm-empty" style="display:none"></section>
   <div class="filters" id="sm-runbar"><span class="sub">Built from run</span><select id="sm-run" aria-label="Run"></select>
     <span class="sub">Labels</span><select id="sm-variant" aria-label="Variant"></select><span class="sub" id="sm-meta"></span></div>
+  <section class="panel" id="sm-route-panel" style="display:none"><h2>Routing: which tickets the small model takes<span class="sub">Each week's router uses the small model trained on weeks 1 to n. Its confidence is temperature-scaled and its threshold picked on 600 random dev tickets so routed accuracy stays within 0.5 points of Haiku's: tickets above the threshold skip Haiku's classification call and get a cheap reply. "Next week" is the real test: week n+1's stream tickets, routed by week n's router.</span></h2>
+    <div class="filters"><span class="sub">Small model</span><select id="sm-route-model" aria-label="Small model"></select></div>
+    <div id="sm-route-chart"></div><div class="scroll" id="sm-route"></div><p class="sub" id="sm-route-note" style="margin:10px 0 0"></p></section>
   <section class="panel" id="sm-models-panel"><h2>Small models: accuracy by week<span class="sub">Each model is trained on one week's set and scored on the 1,000 weekly-eval tickets (never trained on). Baseline: frozen sentence embeddings + logistic regression, on this Mac in about a second. Fine-tuned: ModernBERT-base trained on Kaggle's free GPU.</span></h2>
     <div id="sm-decision"></div>
     <div id="sm-mchart"></div><div class="scroll" id="sm-models"></div><p class="sub" id="sm-mnote" style="margin:10px 0 0"></p></section>
@@ -1351,7 +1354,7 @@ async function loadSmall() {
   const d = await (await fetch(`/api/train_sets?${q}`, { cache: "no-store" })).json();
   const empty = !d.run;
   $("sm-empty").style.display = empty ? "" : "none";
-  for (const id of ["sm-runbar", "sm-weeks-panel", "sm-body", "sm-models-panel"]) $(id).style.display = empty ? "none" : "";
+  for (const id of ["sm-runbar", "sm-weeks-panel", "sm-body", "sm-models-panel", "sm-route-panel"]) $(id).style.display = empty ? "none" : "";
   if (empty) { $("sm-empty").innerHTML = `<h2>No training sets yet</h2><p class="sub">Run <code>make train-sets</code> to build them from a simulation run (no API calls).</p>`; return; }
   sm.run = d.run; sm.variant = d.variant;
   const det = d.detail; sm.week = det ? det.week : null;
@@ -1359,6 +1362,7 @@ async function loadSmall() {
   const vname = (v) => v === "full" ? "Reviewer + big model (≥ 90% sure)" : "Reviewer labels only (ablation)";
   $("sm-variant").innerHTML = d.variants.map((v) => `<option value="${esc(v)}" ${v === d.variant ? "selected" : ""}>${vname(v)}</option>`).join("");
   $("sm-meta").textContent = `${d.weeks.length} weeks`;
+  smRouting(d.routers || []);
   smStudies(d.studies);
   smOtherStudies(d.studies);
   smDecision = d.decision;
@@ -1394,6 +1398,45 @@ async function loadSmall() {
       <div class="sub" style="margin-top:3px">big model said <b>${esc(r.label)}</b> (${p(r.confidence)} sure) · true intent <b>${esc(r.true_intent)}</b> · week ${int(r.week)}</div></td></tr>`).join("") + `</table>` +
     (det.model_wrong.length >= 60 ? `<p class="sub">Showing the first 60.</p>` : "")
     : `<div class="empty">${sm.variant === "full" ? "None: every big-model label in this set matches the true intent." : "This set has reviewer labels only."}</div>`;
+}
+let smRouteModel = "combined";
+function smRouting(rows) {
+  $("sm-route-panel").style.display = rows.length ? "" : "none";
+  if (!rows.length) return;
+  const models = [...new Set(rows.map((r) => r.model))];
+  if (!models.includes(smRouteModel)) smRouteModel = models[0];
+  $("sm-route-model").innerHTML = models.map((m) => `<option ${m === smRouteModel ? "selected" : ""}>${esc(m)}</option>`).join("");
+  $("sm-route-model").onchange = () => { smRouteModel = $("sm-route-model").value; smRouting(rows); };
+  const rs = rows.filter((r) => r.model === smRouteModel).sort((a, b) => a.week - b.week);
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  const pts = rs.filter((r) => r.next_week);
+  const el = $("sm-route-chart"), W = el.clientWidth || 900, H = 220, L = 44, R = 170, T = 14, B = 30;
+  const ws = pts.map((r) => r.next_week.week);
+  const x = (w) => L + (ws.length > 1 ? (w - ws[0]) / (ws[ws.length - 1] - ws[0]) : 0.5) * (W - L - R);
+  const y = (v) => T + (1 - v) * (H - T - B);
+  let svg = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${100 * v}%</text>`).join("");
+  svg += ws.map((w) => `<text x="${x(w)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">W${w}</text>`).join("");
+  const labels = [];
+  for (const [key, name, color, dash] of [["coverage", "Share to small model", "var(--bar)", ""], ["routed_accuracy", "Routed accuracy", "#6b4fbb", ""], ["haiku_accuracy", "Haiku alone", "var(--muted)", "5 4"]]) {
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.5" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${pts.map((r) => `${x(r.next_week.week)},${y(r.next_week[key])}`).join(" ")}"/>`;
+    svg += pts.map((r) => `<circle cx="${x(r.next_week.week)}" cy="${y(r.next_week[key])}" r="3" fill="${color}"><title>${name}, week ${r.next_week.week}: ${p(r.next_week[key])}</title></circle>`).join("");
+    if (pts.length) labels.push({ y: y(pts[pts.length - 1].next_week[key]) + 4, name, color });
+  }
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 13);
+  svg += labels.map((l) => `<text x="${W - R + 6}" y="${l.y}" font-size="11" fill="${l.color}">${l.name}</text>`).join("");
+  el.innerHTML = pts.length ? `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Routing by week">${svg}</svg>` : "";
+  $("sm-route").innerHTML = `<table><tr><th>Router (trained to week)</th><th class="num">Temperature</th><th class="num">Threshold</th>
+      <th class="num">Dev: to small</th><th class="num">Dev: routed</th><th class="num">Held-out: to small</th><th class="num">Held-out: routed / Haiku</th>
+      <th class="num">Next week: to small</th><th class="num">Next week: routed / Haiku</th><th class="num">New intents sent to small</th><th class="num">$ / 1k tickets<br><span class="sub">Haiku only</span></th></tr>` +
+    rs.map((r) => { const d = r.calib, h = d.heldout || {}, n = r.next_week;
+      return `<tr><td><b>Week ${r.week}</b></td><td class="num">${r.temperature.toFixed(2)}</td><td class="num">${r.threshold.toFixed(3)}</td>
+        <td class="num">${p(d.coverage)}</td><td class="num">${p(d.routed_accuracy)} <span class="sub">Haiku ${p(d.large_accuracy)}</span></td>
+        <td class="num">${p(h.coverage)}</td><td class="num">${p(h.routed_accuracy)} <span class="sub">/ ${p(h.haiku_accuracy)}</span></td>
+        <td class="num">${n ? p(n.coverage) : "–"}</td><td class="num">${n ? `<b>${p(n.routed_accuracy)}</b> <span class="sub">/ ${p(n.haiku_accuracy)}</span>` : "–"}</td>
+        <td class="num" style="color:${n && n.unknown_routed_to_small ? "var(--bad)" : "inherit"}">${n && n.unknown_tickets ? `${n.unknown_routed_to_small} of ${n.unknown_tickets}` : "–"}</td>
+        <td class="num">${n ? `$${n.cost_per_1000.toFixed(3)} <span class="sub">$${n.haiku_cost_per_1000.toFixed(3)}</span>` : "–"}</td></tr>`; }).join("") + `</table>`;
+  $("sm-route-note").textContent = `Held-out: the week's own held-out reviewer labels, the slice PLAN.md names. In this run the reviewer saw only Haiku's least-sure tickets (Haiku is right on ~55% of them), so "match Haiku" there is met by routing everything; that is why the threshold is picked on random dev tickets instead. "New intents sent to small": tickets whose intent the router's model has never seen, which it can only get wrong.`;
 }
 const STUDY_TEXT = {
   data_mix: ["Fine-tuning study, run 2: more training data",

@@ -73,5 +73,7 @@ def build(
         ReplyWriter(client) if replies else None,
         policies,
         calibrator,
+        # replies for tickets the slow loop's router keeps away from the large model (Day 19)
+        cheap_writer=ReplyWriter(client, role="cheap_reply") if replies else None,
     )
     return Setup(client, agent, splits, tickets, model, cal_name)

@@ -35,6 +35,9 @@ slow_loop:
   calibration_holdout: 0.20
   routed_accuracy_max_gap: 0.005
   per_intent_max_drop: 0.10
+  router:
+    model: combined          # the small model the router uses (Day 19): baseline | mpnet | combined
+    mix_weight: 0.5          # mpnet's share in the combined model, chosen on dev
   baseline_c: 10.0          # logistic regression inverse regularisation (Day 17)
   finetune:                 # Day 18, on Kaggle's free GPU
     model: answerdotai/ModernBERT-base

@@ -56,7 +56,14 @@ def train_sets_overview(
         if doc.exists()
         else None
     )
+    try:
+        from small_model.run_router import RouterStore
+
+        routers = RouterStore(db).rows(run)
+    except Exception:  # noqa: BLE001 - the view must load even before Day 19 ran
+        routers = []
     return {
+        "routers": routers,
         "decision": decision,
         "studies": studies,
         "models": models,

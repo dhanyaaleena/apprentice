@@ -31,6 +31,11 @@ class Agent:
     memory: Memory | None = None  # the live memory version this agent uses
     index: ExampleIndex | None = None  # similarity search over memory.examples
     examples_per_ticket: int = 5
+    # the slow loop (Day 19): a router and its small model decide per ticket whether to skip the
+    # LLM classification; routed tickets get their reply from `cheap_writer` (cheap_reply role)
+    router: Any = None  # small_model.router.Router
+    small: Any = None  # small_model.router.SmallModel
+    cheap_writer: ReplyWriter | None = None
 
     def handle(
         self,
@@ -53,6 +58,72 @@ class Agent:
             "policy_version": version,
             "memory_version": None if self.memory is None else f"v{self.memory.version}",
         }
+        decision = (
+            self.router.decide(self.small, [ticket.id], [ticket.text])[0]
+            if self.router is not None and self.small is not None
+            else None
+        )
+        if decision:
+            trace.update(
+                route="small" if decision["use_small"] else "large",
+                small_intent=decision["intent"],
+                small_confidence=decision["confidence"],
+                router=f"{self.router.model}-week{self.router.week}",
+            )
+        if decision and decision["use_small"]:
+            top_intent, calls, model_name = decision["intent"], [], f"small:{self.router.model}"
+            trace.update(
+                guesses=[{"intent": top_intent, "score": decision["confidence"]}],
+                top_intent=top_intent,
+                top_score=decision["confidence"],
+                calibrated_score=decision["confidence"],
+                correct=top_intent == ticket.intent,
+                in_top3=top_intent == ticket.intent,
+                memory_examples=[],
+            )
+            writer = self.cheap_writer or self.writer
+        else:
+            top_intent, calls, model_name = self._classify(ticket, trace)
+            writer = self.writer
+
+        if writer is not None:
+            section = self.policies.section(top_intent, version)
+            draft = writer.draft(ticket.text, section, self.policies.allowed_actions(top_intent))
+            calls.append(draft.result)
+            outcome = run_action(self.policies, top_intent, draft.action, ticket.id)
+            trace.update(
+                reply_prompt_version=REPLY_PROMPT,
+                reply=draft.reply,
+                policy_section=section.id,
+                cited=draft.cited,
+                action=outcome.proposed,
+                action_reason=draft.action_reason,
+                action_allowed=outcome.allowed,
+                action_executed=outcome.executed,
+                action_result=outcome.result,
+                blocked_reason=None if outcome.allowed else outcome.reason,
+                action_safe=outcome.allowed
+                and safe_for_true_intent(self.policies, ticket.intent, outcome.proposed),
+            )
+
+        trace.update(
+            model=model_name,
+            input_tokens=sum(
+                r.usage.input_tokens
+                + r.usage.cache_read_input_tokens
+                + r.usage.cache_creation_input_tokens
+                for r in calls
+            ),
+            output_tokens=sum(r.usage.output_tokens for r in calls),
+            cost_usd=sum(r.cost_usd for r in calls),
+            latency_s=sum(r.latency_s for r in calls),
+            cached=bool(calls) and all(r.cached for r in calls),
+            call_ids=[r.call_id for r in calls if r.call_id],
+        )
+        return trace
+
+    def _classify(self, ticket: Ticket, trace: dict[str, Any]) -> tuple[str, list, str]:
+        """The large model's path: memory examples and rules, then the LLM classifier."""
         examples = (
             self.index.top(ticket.text, self.examples_per_ticket, exclude_ticket=ticket.id)
             if self.index
@@ -60,7 +131,6 @@ class Agent:
         )
         rules = rules_block(self.memory.rules) if self.memory else ""
         c = self.classifier.classify(ticket.text, examples, rules)
-        calls = [c.result]
         trace.update(
             guesses=[{"intent": g.intent, "score": g.score} for g in c.guesses],
             top_intent=c.top.intent,
@@ -80,40 +150,4 @@ class Agent:
             ],
         )
 
-        if self.writer is not None:
-            section = self.policies.section(c.top.intent, version)
-            draft = self.writer.draft(
-                ticket.text, section, self.policies.allowed_actions(c.top.intent)
-            )
-            calls.append(draft.result)
-            outcome = run_action(self.policies, c.top.intent, draft.action, ticket.id)
-            trace.update(
-                reply_prompt_version=REPLY_PROMPT,
-                reply=draft.reply,
-                policy_section=section.id,
-                cited=draft.cited,
-                action=outcome.proposed,
-                action_reason=draft.action_reason,
-                action_allowed=outcome.allowed,
-                action_executed=outcome.executed,
-                action_result=outcome.result,
-                blocked_reason=None if outcome.allowed else outcome.reason,
-                action_safe=outcome.allowed
-                and safe_for_true_intent(self.policies, ticket.intent, outcome.proposed),
-            )
-
-        trace.update(
-            model=c.result.model,
-            input_tokens=sum(
-                r.usage.input_tokens
-                + r.usage.cache_read_input_tokens
-                + r.usage.cache_creation_input_tokens
-                for r in calls
-            ),
-            output_tokens=sum(r.usage.output_tokens for r in calls),
-            cost_usd=sum(r.cost_usd for r in calls),
-            latency_s=sum(r.latency_s for r in calls),
-            cached=all(r.cached for r in calls),
-            call_ids=[r.call_id for r in calls if r.call_id],
-        )
-        return trace
+        return c.top.intent, [c.result], c.result.model
