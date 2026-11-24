@@ -1464,7 +1464,7 @@ function smModels(models) {
   const base = models.filter((m) => m.kind === "baseline" || m.kind === "finetune");
   $("sm-models-panel").style.display = base.length ? "" : "none";
   if (!base.length) return;
-  const series = [["finetune", "full", "Fine-tuned ModernBERT", "var(--warn)", ""], ["baseline", "full", "Baseline", "var(--bar)", ""], ["baseline", "reviewer_only", "Baseline, reviewer labels only", "var(--muted)", "5 4"]];
+  const series = [["finetune", "mpnet", "Fine-tuned mpnet (final)", "#6b4fbb", ""], ["finetune", "full", "Fine-tuned ModernBERT (Day 18)", "var(--warn)", ""], ["baseline", "full", "Baseline", "var(--bar)", ""], ["baseline", "reviewer_only", "Baseline, reviewer labels only", "var(--muted)", "5 4"]];
   const haiku = base.find((m) => m.training.haiku_eval_accuracy != null)?.training.haiku_eval_accuracy;
   const weeks = [...new Set(base.map((m) => m.week))].sort((a, b) => a - b);
   const el = $("sm-mchart"), W = el.clientWidth || 900, H = 240, L = 44, R = 190, T = 14, B = 34;
@@ -1491,8 +1491,8 @@ function smModels(models) {
   $("sm-decision").innerHTML = smDecision ? `<div class="result ${smDecision.includes("KEEP") ? "ok" : "no"}" style="margin:0 0 14px">${esc(smDecision.replace(/\*\*/g, ""))} <span class="sub">Written to docs/decisions/day18-encoder.md.</span></div>` : "";
   $("sm-models").innerHTML = `<table><tr><th>Week</th><th>Model</th><th>Trained on</th><th class="num">Train rows</th><th class="num">Intents known</th><th class="num">Accuracy</th><th class="num">Macro-F1</th>
     <th class="num">New intents</th><th class="num">Unknown-intent tickets<br><span class="sub">of them ≥ 90% sure</span></th><th class="num">Training time</th><th>Model hash</th></tr>` +
-    base.slice().sort((a, b) => b.kind.localeCompare(a.kind) || a.variant.localeCompare(b.variant) || a.week - b.week).map((m) => `<tr><td><b>Week ${m.week}</b></td><td>${m.kind === "finetune" ? "fine-tuned ModernBERT" : "baseline"}</td>
-      <td>${m.variant === "full" ? "reviewer + big model" : "reviewer only"}</td><td class="num">${int(m.training.train_rows)}</td><td class="num">${int(m.training.classes)}</td>
+    base.slice().sort((a, b) => b.kind.localeCompare(a.kind) || a.variant.localeCompare(b.variant) || a.week - b.week).map((m) => `<tr><td><b>Week ${m.week}</b></td><td>${m.kind !== "finetune" ? "baseline" : m.variant.startsWith("mpnet") ? `fine-tuned mpnet${m.variant.includes("seed") ? " (" + m.variant.split("-").pop() + ")" : ""}` : "fine-tuned ModernBERT"}</td>
+      <td>${m.variant === "reviewer_only" ? "reviewer only" : m.variant.startsWith("mpnet") ? "reviewer + big model ≥ 0.80 + rewordings" : "reviewer + big model"}</td><td class="num">${int(m.training.train_rows)}</td><td class="num">${int(m.training.classes)}</td>
       <td class="num"><b>${p(m.metrics.accuracy)}</b></td><td class="num">${m.metrics.macro_f1.toFixed(3)}</td><td class="num">${p(m.metrics.drift_accuracy)}</td>
       <td class="num">${int(m.metrics.unseen_tickets)} <span class="sub">(${int(m.metrics.unseen_confident)} sure)</span></td><td class="num">${m.kind === "finetune" ? `${Math.round(m.training.train_seconds)}s <span class="sub">GPU</span>` : `${m.training.seconds}s`}</td>
       <td><code title="${esc(m.sha256)}">${esc(m.sha256.slice(0, 12))}…</code></td></tr>`).join("") + `</table>`;

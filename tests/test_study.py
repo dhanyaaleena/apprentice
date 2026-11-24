@@ -149,3 +149,23 @@ def test_mix_jobs_point_at_one_file_per_data_mix():
         ("b", "mix_base.parquet", "base"),
     ]
     assert jobs[0]["hp"] == {"min_steps": 2500, "model": "m", "lr": 5e-5}
+
+
+def test_final_jobs_cover_every_week_plus_extra_seeds():
+    st = {
+        "weeks": [1, 2, 8],
+        "extra_seeds": [1, 2],
+        "recipe": {"min_steps": 2500},
+        "model": {"model": "mpnet", "lr": 5e-5, "pooling": "mean"},
+    }
+    jobs = study.final_jobs(st)
+    assert [j["id"] for j in jobs] == ["week1", "week2", "week8", "week8_seed1", "week8_seed2"]
+    assert all(j["infer_sets"] is None for j in jobs)  # every stream, eval and dev ticket
+    assert jobs[4]["hp"]["seed"] == 2 and jobs[4]["train_file"] == "final_week8.parquet"
+    assert jobs[0]["hp"] == {
+        "min_steps": 2500,
+        "model": "mpnet",
+        "lr": 5e-5,
+        "pooling": "mean",
+        "seed": 0,
+    }

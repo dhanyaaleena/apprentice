@@ -72,6 +72,16 @@ slow_loop:
           - {name: mpnet-rewrites, model: sentence-transformers/all-mpnet-base-v2, lr: 5.0e-5, pooling: mean, data: rewrites}
           - {name: mpnet-both, model: sentence-transformers/all-mpnet-base-v2, lr: 5.0e-5, pooling: mean, data: both}
           - {name: bge-both, model: BAAI/bge-base-en-v1.5, lr: 5.0e-5, pooling: cls, data: both}
+      final:                # run 3: the chosen setup on every week; extra seeds at week 8; eval once
+        type: final
+        source_run: sim-frozen-s0-full-classify-v1-reply-v1-claude-haiku-5-5
+        weeks: [1, 2, 3, 4, 5, 6, 7, 8]
+        extra_seeds: [1, 2]
+        data: both
+        rewrites_week: 8    # the rewordings file (make augment WEEK=8)
+        variant: mpnet      # name in the small_models table and runs/<run>/small_models/
+        model: {model: sentence-transformers/all-mpnet-base-v2, lr: 5.0e-5, pooling: mean}
+        recipe: {epochs: 3, min_steps: 2500, max_epochs: 15, label_smoothing: 0.1, select_on: calib}
 
 judge:
   replies_per_week: 100

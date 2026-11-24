@@ -195,8 +195,7 @@ def run_job(job, hp, root, out_dir, infer_all, AutoTokenizer, AutoConfig, AutoMo
     t0 = time.time()
     model.train()
     step, losses, history = 0, [0.0], []
-    best = (-1.0, 0, None)  # (calib accuracy, epoch, inference logits)
-    infer_s = 0.0
+    best_acc, best_epoch, best_state = -1.0, epochs, None
     for epoch in range(epochs):
         order = np.random.permutation(len(df))
         losses = []
@@ -219,22 +218,24 @@ def run_job(job, hp, root, out_dir, infer_all, AutoTokenizer, AutoConfig, AutoMo
             acc = float((predict(calib["text"].tolist()).argmax(1) == calib_y).mean())
             history.append({"epoch": epoch + 1, "loss": float(np.mean(losses)), "calib_acc": acc})
             line += f", calib {acc:.3f}"
-            if acc > best[0]:
-                t1 = time.time()
-                best = (acc, epoch + 1, predict(infer["text"].tolist()))
-                infer_s = time.time() - t1
+            if acc > best_acc:  # keep a CPU copy of the best epoch's weights
+                best_acc, best_epoch = acc, epoch + 1
+                best_state = {
+                    k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()
+                }
         print(line, flush=True)
     train_s = time.time() - t0
-    if not select:
-        t1 = time.time()
-        best = (None, epochs, predict(infer["text"].tolist()))
-        infer_s = time.time() - t1
+    if best_state is not None:
+        model.load_state_dict(best_state)
+    t1 = time.time()
+    logits_best = predict(infer["text"].tolist())  # once, with the kept epoch's weights
+    infer_s = time.time() - t1
 
     np.savez_compressed(
         os.path.join(out_dir, f"{job['id']}.npz"),
         ticket_ids=np.array(infer["ticket_id"].tolist()),
         classes=np.array(classes),
-        logits=best[2].astype(np.float16),
+        logits=logits_best.astype(np.float16),
     )
     result = {
         **job.get("meta", {}),
@@ -243,8 +244,8 @@ def run_job(job, hp, root, out_dir, infer_all, AutoTokenizer, AutoConfig, AutoMo
         "calib_rows": len(calib),
         "classes": len(classes),
         "epochs": epochs,
-        "best_epoch": best[1],
-        "best_calib_acc": best[0],
+        "best_epoch": best_epoch,
+        "best_calib_acc": best_acc if select else None,
         "history": history,
         "steps": step,
         "train_seconds": round(train_s, 1),

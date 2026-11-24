@@ -73,6 +73,8 @@ def push(name: str) -> int:
         return push_weekly(name, st)
     if st.get("type") == "data_mix":
         return push_mix(name, st)
+    if st.get("type") == "final":
+        return push_final(name, st)
     splits = json.loads((ROOT / "data/splits/splits.json").read_text())
     tickets = load_all()
     sets = subsets(splits, tickets, st["sizes"], int(st.get("seed", 0)))
@@ -107,6 +109,8 @@ def pull(name: str) -> int:
         return pull_weekly(name, st)
     if st.get("type") == "data_mix":
         return pull_mix(name, st)
+    if st.get("type") == "final":
+        return pull_final(name, st)
     got = ft.download(f"study:{name}")
     if got is None:
         return 1
@@ -418,7 +422,15 @@ def mix_rows(st: dict[str, Any], mix: str) -> list[dict[str, Any]]:
             traces, labels, min_conf=0.80, holdout_rate=float(cfg["calibration_holdout"])
         )
     if mix in ("rewrites", "both"):
-        rows = sorted(rows + augment.load(run, week), key=lambda r: r["ticket_id"])
+        # rewrites come from one file (week 8's); keep only those whose source message is a
+        # reviewer-labelled training row of THIS week's set, so earlier weeks see no later data
+        ok = {r["ticket_id"] for r in rows if r["source"] == "reviewer" and r["split"] == "train"}
+        extra = [
+            r
+            for r in augment.load(run, int(st.get("rewrites_week", week)))
+            if r["ticket_id"].rsplit("-r", 1)[0] in ok
+        ]
+        rows = sorted(rows + extra, key=lambda r: r["ticket_id"])
     return rows
 
 
@@ -527,6 +539,171 @@ def pull_mix(name: str, st: dict[str, Any]) -> int:
         )
         results.append((job["config"], week, job, m))
     return write_weekly_findings(name, {**st, "weeks": [week]}, results, {week: refs})
+
+
+# --- final: the chosen setup on every weekly set, extra seeds at the last week, eval once -----
+
+
+def final_jobs(st: dict[str, Any]) -> list[dict[str, Any]]:
+    hp = {**st.get("recipe", {}), **st["model"]}
+    last = max(st["weeks"])
+    jobs = [
+        {
+            "id": f"week{w}",
+            "train_file": f"final_week{w}.parquet",
+            "infer_sets": None,
+            "hp": {**hp, "seed": 0},
+            "meta": {"week": w, "seed": 0},
+        }
+        for w in st["weeks"]
+    ]
+    jobs += [
+        {
+            "id": f"week{last}_seed{sd}",
+            "train_file": f"final_week{last}.parquet",
+            "infer_sets": None,
+            "hp": {**hp, "seed": sd},
+            "meta": {"week": last, "seed": sd},
+        }
+        for sd in st.get("extra_seeds", [])
+    ]
+    return jobs
+
+
+def final_rows(st: dict[str, Any], week: int) -> list[dict[str, Any]]:
+    return mix_rows({**st, "week": week, "rewrites_week": int(st["rewrites_week"])}, st["data"])
+
+
+def push_final(name: str, st: dict[str, Any]) -> int:
+    d = ft.new_bundle()
+    hashes = {}
+    for w in st["weeks"]:
+        rows = final_rows(st, w)
+        pq.write_table(pa.Table.from_pylist(rows), d / f"final_week{w}.parquet")
+        hashes[w] = rows_hash(rows)
+        print(f"  week {w}: {sum(r['split'] == 'train' for r in rows):,} training rows")
+    jobs = final_jobs(st)
+    for j in jobs:
+        j["meta"]["train_set_sha256"] = hashes[j["meta"]["week"]]
+    ft.write_infer(d)
+    bundle = ft.write_manifest(d, f"study:{name}", jobs, {k: ft.settings()[k] for k in ft.HP_KEYS})
+    print(f"study {name}: {len(jobs)} jobs ({', '.join(j['id'] for j in jobs)}), bundle {bundle}")
+    ft.upload_and_run(d, f"study {name}")
+    print(f"started; tell Claude when it finishes, or run `make study-pull STUDY={name}`")
+    return 0
+
+
+def pull_final(name: str, st: dict[str, Any]) -> int:
+    """Score every week's model on the weekly eval tickets (the final report, done once) next to
+    the baseline, record them in the small_models table under the source run, and decide."""
+    got = ft.download(f"study:{name}")
+    if got is None:
+        return 1
+    tmp, summary = got
+    splits = json.loads((ROOT / "data/splits/splits.json").read_text())
+    tickets = load_all()
+    eval_ids = sorted(splits["eval_weekly"])
+    gold = [tickets[t].intent for t in eval_ids]
+    drift = set(splits["drift_intents"])
+    run = st["source_run"]
+    out = ROOT / "runs" / run / "small_models" / st["variant"]
+    out.mkdir(parents=True, exist_ok=True)
+    reg = ModelRegistry()
+    results = []
+    for job in summary["jobs"]:
+        w, sd = job["week"], job["seed"]
+        if job["train_set_sha256"] != rows_hash(final_rows(st, w)):
+            raise SystemExit(f"{job['id']}: Kaggle trained on different rows than rebuilt here")
+        dest = out / f"{job['id']}.npz"
+        if not dest.exists():  # written once; holds logits for every stream, eval and dev ticket
+            shutil.copy(tmp / f"{job['id']}.npz", dest)
+        m = score_logits(dest, eval_ids, gold, drift)
+        variant = st["variant"] if sd == 0 else f"{st['variant']}-seed{sd}"
+        reg.save(
+            run_id=run,
+            week=w,
+            variant=variant,
+            kind="finetune",
+            path=str(dest.relative_to(ROOT)),
+            sha256=file_hash(dest),
+            train_set_sha256=job["train_set_sha256"],
+            training=job,
+            metrics={**m, "eval_set": "eval"},
+        )
+        base = reg.get(run, w, "full", "baseline")
+        results.append((w, sd, job, m, base["metrics"] if base else None))
+    return write_final_findings(name, st, results)
+
+
+def write_final_findings(name: str, st: dict[str, Any], results: list) -> int:
+    p = lambda v: "–" if v is None else f"{100 * v:.1f}%"  # noqa: E731
+    need = float(ft.settings()["min_gain"])
+    last = max(st["weeks"])
+    main = sorted((r for r in results if r[1] == 0), key=lambda r: r[0])
+    seeds = [r for r in results if r[0] == last]
+    accs = np.array([r[3]["accuracy"] for r in seeds])
+    base_last = next(r[4]["accuracy"] for r in main if r[0] == last)
+    gain = float(accs.mean() - base_last)
+    keep = gain >= need
+    verdict = (
+        "KEEP: the fine-tuned model becomes the slow loop's small model"
+        if keep
+        else "DROP: keep the baseline as the slow loop's small model"
+    )
+    reason = (
+        f"Week {last} on the 1,000 eval tickets: fine-tuned {100 * accs.mean():.1f}% "
+        f"(± {100 * accs.std(ddof=1) if len(accs) > 1 else 0:.1f} over {len(accs)} seeds) vs "
+        f"baseline {100 * base_last:.1f}% ({100 * gain:+.1f} points; the bar is "
+        f"+{100 * need:.0f})."
+    )
+    print(f"\n{name}: weekly eval accuracy (1,000 tickets, never used to choose anything)")
+    print(f"  {'week':>4} {'baseline':>8} {'fine-tuned':>10} {'gain':>6} {'unknown, sure':>13}")
+    for w, _, _job, m, b in main:
+        print(
+            f"  {w:>4} {p(b['accuracy'] if b else None):>8} {p(m['accuracy']):>10} "
+            f"{100 * (m['accuracy'] - b['accuracy']) if b else 0:>+6.1f} "
+            f"{m['unseen_confident']:>5} of {m['unseen_tickets']:<5}"
+        )
+    print(f"\n{verdict}. {reason}")
+    doc = ROOT / "docs" / "decisions" / "finetune-final.md"
+    lines = [
+        "# Fine-tuning: final model",
+        "",
+        f"**Decision: {verdict}.** {reason}",
+        "",
+        f"Setup chosen on the dev tickets in runs 1-2: `{st['model']['model']}` "
+        f"({st['model'].get('pooling')} pooling, lr {st['model']['lr']}), "
+        + ", ".join(f"{k} {v}" for k, v in st.get("recipe", {}).items())
+        + f"; data mix `{st['data']}` (reviewer labels + Haiku labels down to 0.80 + Haiku "
+        "rewordings of reviewer-labelled messages reviewed by that week). Scored here once on "
+        "the weekly eval tickets, which no step of the study used.",
+        "",
+        "| Week | Training rows | Baseline | Fine-tuned | Gain | New intents (baseline / "
+        "fine-tuned) | Unknown intents, ≥ 90% sure | GPU train |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for w, _, job, m, b in main:
+        lines.append(
+            f"| {w} | {job['train_rows']:,} | {p(b['accuracy'] if b else None)} | "
+            f"{p(m['accuracy'])} | {100 * (m['accuracy'] - b['accuracy']) if b else 0:+.1f} | "
+            f"{p(b['drift_accuracy'] if b else None)} / {p(m['drift_accuracy'])} | "
+            f"{m['unseen_confident']} of {m['unseen_tickets']} | {job['train_seconds']:.0f}s |"
+        )
+    lines += [
+        "",
+        f"Week {last} seeds: "
+        + ", ".join(
+            f"seed {sd} {p(m['accuracy'])}" for _, sd, _, m, _ in sorted(seeds, key=lambda r: r[1])
+        ),
+        "",
+        f"Logits for every stream, eval and dev ticket are kept in "
+        f"`runs/{st['source_run']}/small_models/{st['variant']}/` for routing; recorded in the "
+        "`small_models` table.",
+    ]
+    doc.parent.mkdir(parents=True, exist_ok=True)
+    doc.write_text("\n".join(lines) + "\n")
+    print(f"decision written to {doc.relative_to(ROOT)}")
+    return 0
 
 
 def write_findings(name: str, results: list, summary: dict[str, Any]) -> int:
