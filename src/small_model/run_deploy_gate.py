@@ -125,20 +125,29 @@ def card(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", default=DEFAULT_RUN)
+    parser.add_argument("--model", default="", help="router kind (default: config router.model)")
     args = parser.parse_args()
     cfg = yaml.safe_load((ROOT / "config/run.yaml").read_text())["slow_loop"]
-    kind = cfg.get("router", {}).get("model", "combined")
+    kind = args.model or cfg.get("router", {}).get("model", "combined")
     weight = float(cfg.get("router", {}).get("mix_weight", 0.5))
     policy = GatePolicy.from_config(cfg)
     run = args.run
     folder = ROOT / "runs" / run / "small_models"
     live, log = LivePointer(folder), GateLog()
-    if log.rows(run):
+    if any(
+        r["candidate"].startswith(f"{kind}-week")
+        and r["decision"].get("policy", "v1") == policy.name
+        for r in log.rows(run)
+    ):
         print(
             f"the deploy gate already ran for {run} (live: {live.get()}); see the Small model "
             "tab. Gate decisions are a log: they are not re-run."
         )
         return 0
+    if live.get() != NONE and not any(
+        r["decision"].get("policy", "v1") == policy.name for r in log.rows(run)
+    ):
+        live.set(NONE, f"deploy gate re-run from scratch under policy {policy.name}")
     scorer = Scorer(run)
     embedder = Embedder()
     stats = {s["week"]: s["stats"] for s in TrainSetStore().sets(run) if s["variant"] == "full"}
@@ -155,8 +164,9 @@ def main() -> int:
         name = live.get()
         if name == NONE:
             return scorer.score(NONE, None, None)
-        w = int(name.rsplit("week", 1)[1])
-        return scorer.score(name, routers[w], small_model(kind, run, w, embedder, weight))
+        live_kind, w = name.rsplit("-week", 1)[0], int(name.rsplit("week", 1)[1])
+        r = Router.load(ROOT / "runs" / run / "routers" / f"{live_kind}-week{w}.json")
+        return scorer.score(name, r, small_model(live_kind, run, w, embedder, weight))
 
     haiku_acc = np.mean([h == g for h, g in zip(scorer.haiku, scorer.gold, strict=True)])
     print(
@@ -173,7 +183,7 @@ def main() -> int:
         cand = scorer.score(name, routers[w], small_model(kind, run, w, embedder, weight))
         cur = current_score()
         d = decide(cand, cur, policy)
-        path = folder / "cards" / f"{name}.json"
+        path = folder / "cards" / card_name(name, policy)
         write_card(path, card(name, w, routers[w], cand, d, stats.get(w)))
         log.save(run, w, d, str(path.relative_to(ROOT)))
         if d.accepted:
@@ -186,8 +196,11 @@ def main() -> int:
         if not d.accepted:
             print(f"           why: {d.reason}")
 
-    # a deliberately weaker real model: the baseline trained on reviewer labels only
+    # a deliberately weaker real model: the baseline trained on reviewer labels only (once)
     w = 8
+    if (folder / "cards" / card_name(f"baseline-reviewer-only-week{w}", policy)).exists():
+        print(f"live small model now: {live.get()}")
+        return 0
     weak = SmallModel(
         "baseline-reviewer-only",
         embedder=embedder,
@@ -211,7 +224,7 @@ def main() -> int:
     name = f"{weak.name}-week{w}"
     cand, cur = scorer.score(name, weak_router, weak), current_score()
     d = decide(cand, cur, policy)
-    path = folder / "cards" / f"{name}.json"
+    path = folder / "cards" / card_name(name, policy)
     write_card(path, card(name, w, weak_router, cand, d, None))
     log.save(run, w, d, str(path.relative_to(ROOT)))
     if d.accepted:
@@ -221,7 +234,38 @@ def main() -> int:
         f"{'ACCEPTED (!)' if d.accepted else 'REFUSED'} - {d.reason}"
     )
     print(f"live small model now: {live.get()}")
+    equivalence_check(run, scorer, policy)
     return 0 if not d.accepted else 1
+
+
+def equivalence_check(run: str, scorer: Scorer, policy: GatePolicy) -> None:
+    """Two copies of the same fine-tuned model that differ only by random seed: the per-intent
+    check should not call either one's intents collapsed."""
+    folder = ROOT / "runs" / run / "small_models" / "mpnet"
+    router = Router.load(ROOT / "runs" / run / "routers" / "mpnet-week8.json")
+    a = scorer.score("mpnet-week8-seed0", router, SmallModel("mpnet", logits=folder / "week8.npz"))
+    b = scorer.score(
+        "mpnet-week8-seed1", router, SmallModel("mpnet", logits=folder / "week8_seed1.npz")
+    )
+    v1 = GatePolicy(policy.per_intent_max_drop, policy.min_tickets)
+    flagged = {}
+    for pol in (v1, policy):
+        d = decide(b, a, pol)
+        thr = pol.per_intent_max_drop + 1e-9
+        flagged[pol.name] = [
+            x["intent"]
+            for x in d.intent_drops
+            if x["drop"] > thr and (pol.significance is None or x.get("p", 0) < pol.significance)
+        ]
+    print(
+        f"\nequivalence check (same model, seed 1 vs seed 0; {100 * b.accuracy:.1f}% vs "
+        f"{100 * a.accuracy:.1f}%): intents flagged as collapsed: v1 {len(flagged['v1'])} "
+        f"{flagged['v1']}, {policy.name} {len(flagged[policy.name])} {flagged[policy.name]}"
+    )
+
+
+def card_name(name: str, policy: GatePolicy) -> str:
+    return f"{name}.json" if policy.name == "v1" else f"{name}--{policy.name}.json"
 
 
 if __name__ == "__main__":

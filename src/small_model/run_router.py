@@ -38,11 +38,18 @@ from small_model.router import (
     apply_temperature,
     choose_threshold,
     fit_temperature,
+    protected_intents,
 )
 from small_model.run_dataset import DEFAULT_RUN
 
 ROOT = Path(__file__).resolve().parents[2]
-MODELS = ("baseline", "mpnet", "combined")
+MODELS = (
+    "baseline",
+    "mpnet",
+    "combined",
+    "guarded",
+    "guarded-full",
+)  # guarded: combined + per-intent guard
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS routers (
@@ -115,6 +122,8 @@ def small_model(kind: str, run: str, week: int, embedder: Embedder, weight: floa
         return SmallModel(kind, baseline=base, embedder=embedder)
     if kind == "mpnet":
         return SmallModel(kind, logits=logits)
+    if kind.startswith("guarded"):
+        kind = "combined"
     return SmallModel(kind, baseline=base, logits=logits, weight=weight, embedder=embedder)
 
 
@@ -137,16 +146,20 @@ DEV_HAIKU_RUNS = (  # Haiku's answers on 600 random dev tickets, already paid fo
 )
 
 
-def dev_slice() -> list[dict[str, Any]]:
+DEV_HAIKU_RUNS_FULL = (*DEV_HAIKU_RUNS, "dev-rest-classify-v1-claude-haiku-5-5")  # make dev-haiku
+
+
+def dev_slice(full: bool = False) -> list[dict[str, Any]]:
     """Dev tickets with true labels and Haiku's answer: a fair sample of all traffic. (The
     reviewed tickets are not: the reviewer saw only Haiku's least-sure tickets, where Haiku is
     right ~55% of the time, so "match Haiku" there is met by routing everything.)"""
+    runs = DEV_HAIKU_RUNS_FULL if full else DEV_HAIKU_RUNS
     with sqlite3.connect(DEFAULT_DB) as db:
         db.row_factory = sqlite3.Row
         rows = db.execute(
             f"SELECT ticket_id, message, gold_intent, top_intent FROM traces WHERE run_id IN "
-            f"({','.join('?' * len(DEV_HAIKU_RUNS))}) AND error IS NULL ORDER BY ticket_id",
-            DEV_HAIKU_RUNS,
+            f"({','.join('?' * len(runs))}) AND error IS NULL ORDER BY ticket_id",
+            runs,
         ).fetchall()
     seen, out = set(), []
     for r in rows:
@@ -187,21 +200,22 @@ def main() -> int:
     allweeks = {k: v for d in haiku.values() for k, v in d.items()}
     sets = {s["week"]: s for s in TrainSetStore().sets(run) if s["variant"] == "full"}
     classify_cost, reply_cost = call_costs(run)
-    dev = dev_slice()
-    dev_ids, dev_texts = [d["ticket_id"] for d in dev], [d["message"] for d in dev]
-    dev_gold = [d["gold_intent"] for d in dev]
-    dev_haiku = [d["top_intent"] == d["gold_intent"] for d in dev]
+    slices = {False: dev_slice(), True: dev_slice(full=True)}
     embedder = Embedder()
     store = RouterStore()
     out_dir = ROOT / "runs" / run / "routers"
     print(
-        f"{run}: temperature and threshold chosen on {len(dev)} random dev tickets "
-        f"(Haiku {100 * np.mean(dev_haiku):.1f}% right); routed accuracy may trail Haiku's by "
-        f"at most {100 * gap:.1f} points"
+        f"{run}: temperature and threshold chosen on random dev tickets Haiku answered "
+        f"({len(slices[False])}, or {len(slices[True])} for *-full routers); routed accuracy "
+        f"may trail Haiku's by at most {100 * gap:.1f} points"
     )
     print(f"recorded cost per ticket: classify ${classify_cost:.6f}, reply ${reply_cost:.6f}")
     pct = lambda v: "   –  " if v is None else f"{100 * v:5.1f}%"  # noqa: E731
     for kind in MODELS:
+        dev = slices[kind.endswith("-full")]
+        dev_ids, dev_texts = [d["ticket_id"] for d in dev], [d["message"] for d in dev]
+        dev_gold = [d["gold_intent"] for d in dev]
+        dev_haiku = [d["top_intent"] == d["gold_intent"] for d in dev]
         print(f"\n{kind}")
         print(
             f"  {'wk':>2} {'T':>5} {'thresh':>6} | dev: {'cover':>6} {'routed':>6} {'Haiku':>6} "
@@ -215,11 +229,17 @@ def main() -> int:
             t = fit_temperature(p, [pos.get(g, -1) for g in dev_gold])
             q = apply_temperature(p, t)
             conf = q.max(axis=1)
-            small_ok = [sm.classes[i] == g for i, g in zip(q.argmax(axis=1), dev_gold, strict=True)]
-            th = choose_threshold(conf, small_ok, dev_haiku, gap)
-            router = Router(
-                kind, w, t, th.threshold, calib={"slice": "dev", **th.__dict__}, sources=sm.sources
-            )
+            small_pred = [sm.classes[i] for i in q.argmax(axis=1)]
+            small_ok = [a == g for a, g in zip(small_pred, dev_gold, strict=True)]
+            protect = []
+            if kind.startswith("guarded"):  # intents the small model is clearly weaker at, on dev
+                protect = protected_intents(dev_gold, small_pred, [d["top_intent"] for d in dev])
+            router = Router(kind, w, t, 1.0, protect=protect)
+            allowed = ~router.guarded(sm, q)
+            th = choose_threshold(conf, small_ok, dev_haiku, gap, allowed=allowed)
+            router.threshold = th.threshold
+            router.calib = {"slice": "dev", **th.__dict__, "protected": protect}
+            router.sources = sm.sources
             path = out_dir / f"{kind}-week{w}.json"
             if path.exists():
                 old = Router.load(path)

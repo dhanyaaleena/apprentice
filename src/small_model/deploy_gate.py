@@ -42,6 +42,10 @@ class SystemScore:
     cost_per_1000: float
     coverage: float  # share of tickets the small model answered
     per_intent: dict[str, list[float]] = field(default_factory=dict)  # intent -> [n, accuracy]
+    # per eval ticket, in a fixed order: the true intent and whether the system got it right
+    # (lets the gate compare two systems ticket by ticket)
+    gold: list[str] = field(default_factory=list)
+    right: list[bool] = field(default_factory=list)
 
 
 def score_system(
@@ -73,6 +77,8 @@ def score_system(
         cost_per_1000=1000 * (classify_cost * (1 - cover) + reply_cost),
         coverage=cover,
         per_intent={k: [len(v), sum(v) / len(v)] for k, v in sorted(by.items())},
+        gold=list(gold),
+        right=right,
     )
 
 
@@ -82,13 +88,36 @@ class GatePolicy:
     min_tickets: int = 10  # only judge intents with at least this many eval tickets
     accuracy_tolerance: float = 1e-9
     cost_tolerance: float = 1e-9
+    # v2 (sample-aware): an intent's drop only counts if a one-sided sign test on the tickets
+    # the two systems disagree on is below this level. None: the v1 rule (any drop > max_drop).
+    significance: float | None = None
+    name: str = "v1"
 
     @classmethod
     def from_config(cls, slow_loop: dict[str, Any]) -> GatePolicy:
+        sig = slow_loop.get("per_intent_significance")
+        cost_tol = slow_loop.get("cost_tolerance_per_1000")
+        name = "v1" if sig is None else "v2-sample-aware"
+        if sig is not None and cost_tol is not None:
+            name = "v2.1-sample-aware"  # + a rounding-level cost tolerance (Day 20)
         return cls(
             per_intent_max_drop=float(slow_loop.get("per_intent_max_drop", 0.10)),
             min_tickets=int(slow_loop.get("per_intent_min_tickets", 10)),
+            significance=None if sig is None else float(sig),
+            cost_tolerance=1e-9 if cost_tol is None else float(cost_tol),
+            name=name,
         )
+
+
+def sign_test(lost: int, gained: int) -> float:
+    """One-sided: the chance of losing at least `lost` of the `lost + gained` tickets the two
+    systems disagree on if neither were really better."""
+    from math import comb
+
+    n = lost + gained
+    if n == 0:
+        return 1.0
+    return sum(comb(n, k) for k in range(lost, n + 1)) / 2**n
 
 
 @dataclass
@@ -101,6 +130,7 @@ class GateDecision:
     current_score: dict[str, Any]
     intent_drops: list[dict[str, Any]]  # every judged intent that fell, worst first
     ts: float = field(default_factory=time.time)
+    policy: str = "v1"
 
 
 def decide(candidate: SystemScore, current: SystemScore, policy: GatePolicy) -> GateDecision:
@@ -115,28 +145,41 @@ def decide(candidate: SystemScore, current: SystemScore, policy: GatePolicy) -> 
             f"${current.cost_per_1000:.3f} per 1,000"
         )
     drops = []
+    paired = bool(candidate.right) and candidate.gold == current.gold
     for intent, (n, acc) in candidate.per_intent.items():
         cur = current.per_intent.get(intent)
         if cur is None or n < policy.min_tickets:
             continue
         if acc < cur[1]:
-            drops.append(
-                {
-                    "intent": intent,
-                    "tickets": int(n),
-                    "current": cur[1],
-                    "candidate": acc,
-                    "drop": cur[1] - acc,
-                }
-            )
+            d = {
+                "intent": intent,
+                "tickets": int(n),
+                "current": cur[1],
+                "candidate": acc,
+                "drop": cur[1] - acc,
+            }
+            if paired:
+                idx = [i for i, g in enumerate(candidate.gold) if g == intent]
+                d["lost"] = sum(current.right[i] and not candidate.right[i] for i in idx)
+                d["gained"] = sum(candidate.right[i] and not current.right[i] for i in idx)
+                d["p"] = sign_test(d["lost"], d["gained"])
+            drops.append(d)
     drops.sort(key=lambda d: -d["drop"])
     too_far = [d for d in drops if d["drop"] > policy.per_intent_max_drop + 1e-9]
+    if policy.significance is not None:
+        too_far = [d for d in too_far if d.get("p", 0.0) < policy.significance]
     if too_far:
         worst = too_far[0]
+        clear = " clearly" if policy.significance is not None else ""
         problems.append(
-            f"{len(too_far)} intent(s) fell more than {100 * policy.per_intent_max_drop:.0f} "
-            f"points, worst {worst['intent']} {100 * worst['current']:.0f}% -> "
-            f"{100 * worst['candidate']:.0f}%"
+            f"{len(too_far)} intent(s) fell{clear} more than "
+            f"{100 * policy.per_intent_max_drop:.0f} points, worst {worst['intent']} "
+            f"{100 * worst['current']:.0f}% -> {100 * worst['candidate']:.0f}%"
+            + (
+                f" ({worst['lost']} tickets lost, {worst['gained']} gained)"
+                if "lost" in worst
+                else ""
+            )
         )
     reason = (
         "; ".join(problems)
@@ -144,7 +187,8 @@ def decide(candidate: SystemScore, current: SystemScore, policy: GatePolicy) -> 
         else (
             f"accuracy {100 * current.accuracy:.1f}% -> {100 * candidate.accuracy:.1f}%, "
             f"${current.cost_per_1000:.3f} -> ${candidate.cost_per_1000:.3f} per 1,000, "
-            f"no intent fell more than {100 * policy.per_intent_max_drop:.0f} points"
+            f"no intent fell{' clearly' if policy.significance is not None else ''} more "
+            f"than {100 * policy.per_intent_max_drop:.0f} points"
         )
     )
     return GateDecision(
@@ -155,6 +199,7 @@ def decide(candidate: SystemScore, current: SystemScore, policy: GatePolicy) -> 
         _brief(candidate),
         _brief(current),
         drops[:20],
+        policy=policy.name,
     )
 
 

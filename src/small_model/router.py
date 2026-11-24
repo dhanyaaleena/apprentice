@@ -139,15 +139,18 @@ def choose_threshold(
     small_ok: Sequence[bool],
     large_ok: Sequence[bool],
     max_gap: float = 0.005,
+    allowed: Sequence[bool] | None = None,
 ) -> Threshold:
     """The lowest threshold (most tickets to the small model) whose routed accuracy stays within
-    `max_gap` of the large model's. Ties in confidence move together."""
+    `max_gap` of the large model's. Ties in confidence move together. Tickets not `allowed`
+    (the per-intent guard) always go to the large model."""
     conf, s, g = np.asarray(conf, float), np.asarray(small_ok, bool), np.asarray(large_ok, bool)
+    ok = np.ones(len(conf), bool) if allowed is None else np.asarray(allowed, bool)
     n = len(conf)
     large = float(g.mean()) if n else 0.0
     best = Threshold(1.01, 0.0, large, large, None, n, max_gap)  # nothing qualifies: route none
     for t in sorted(set(conf.tolist())):
-        take = conf >= t
+        take = (conf >= t) & ok
         routed = float(np.where(take, s, g).mean())
         if routed >= large - max_gap - 1e-12:
             return Threshold(
@@ -162,6 +165,30 @@ def choose_threshold(
     return best
 
 
+def protected_intents(
+    gold: Sequence[str],
+    small_pred: Sequence[str],
+    large_pred: Sequence[str],
+    *,
+    min_tickets: int = 4,
+    margin: float = 0.15,
+) -> list[str]:
+    """Intents whose tickets the large model gets right clearly more often than the small one
+    (by at least `margin`, with at least `min_tickets` examples)."""
+    by: dict[str, list[tuple[bool, bool]]] = {}
+    for g, s_, l_ in zip(gold, small_pred, large_pred, strict=True):
+        by.setdefault(g, []).append((s_ == g, l_ == g))
+    out = []
+    for intent, xs in by.items():
+        if len(xs) < min_tickets:
+            continue
+        small_acc = sum(a for a, _ in xs) / len(xs)
+        large_acc = sum(b for _, b in xs) / len(xs)
+        if large_acc - small_acc >= margin:
+            out.append(intent)
+    return sorted(out)
+
+
 # --- the router -----------------------------------------------------------------------------
 
 
@@ -173,6 +200,21 @@ class Router:
     threshold: float
     calib: dict[str, Any] = field(default_factory=dict)  # the held-out slice it was chosen on
     sources: dict[str, Any] = field(default_factory=dict)
+    # per-intent guard: a ticket goes to the large model if any of the small model's top
+    # `protect_top_k` guesses is a protected intent (one it is clearly weaker at than the large
+    # model on dev), since those tickets get lost to a neighbouring intent
+    protect: list[str] = field(default_factory=list)
+    protect_top_k: int = 2
+
+    def guarded(self, small: SmallModel, p: np.ndarray) -> np.ndarray:
+        """True where the guard sends the ticket to the large model."""
+        if not self.protect:
+            return np.zeros(len(p), bool)
+        cols = [small.classes.index(c) for c in self.protect if c in small.classes]
+        if not cols:
+            return np.zeros(len(p), bool)
+        top = np.argsort(-p, axis=1)[:, : self.protect_top_k]
+        return np.isin(top, cols).any(axis=1)
 
     def decide(
         self, small: SmallModel, ticket_ids: Sequence[str], texts: Sequence[str]
@@ -180,14 +222,16 @@ class Router:
         p = apply_temperature(small.probs(ticket_ids, texts), self.temperature)
         idx = p.argmax(axis=1)
         conf = p[np.arange(len(idx)), idx]
+        guard = self.guarded(small, p)
         return [
             {
                 "ticket_id": t,
                 "intent": small.classes[i],
                 "confidence": float(c),
-                "use_small": bool(c >= self.threshold),
+                "use_small": bool(c >= self.threshold and not gd),
+                "guarded": bool(gd),
             }
-            for t, i, c in zip(ticket_ids, idx, conf, strict=True)
+            for t, i, c, gd in zip(ticket_ids, idx, conf, guard, strict=True)
         ]
 
     def save(self, path: Path) -> None:

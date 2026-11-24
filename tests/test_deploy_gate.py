@@ -111,3 +111,41 @@ def test_live_pointer_log_and_cards(tmp_path: Path):
         raise AssertionError("overwrote a card")
     except FileExistsError:
         pass
+
+
+V2 = GatePolicy(per_intent_max_drop=0.10, min_tickets=10, significance=0.05, name="v2-sample-aware")
+
+
+def test_v2_still_refuses_the_weaker_model_and_a_collapse():
+    current = system("good", {"a", "b", "c"})
+    d = decide(system("weaker", {"a", "b"}), current, V2)
+    assert not d.accepted and "fell clearly" in d.reason and d.policy == "v2-sample-aware"
+    assert d.intent_drops[0]["lost"] == 20 and d.intent_drops[0]["p"] < 1e-5
+
+    gold = ["a"] * 20 + ["b"] * 20 + ["c"] * 20 + ["d"] * 20
+    haiku = [g if i % 5 else "x" for i, g in enumerate(gold)]
+    cur = score_system(NONE, gold, haiku, None, None, **COSTS)
+    small = [g if (g != "c" or i % 4 == 0) else "wrong" for i, g in enumerate(gold)]
+    cand = score_system("cand", gold, haiku, [True] * len(gold), small, **COSTS)
+    assert not decide(cand, cur, V2).accepted  # c: 80% -> 25%, 12 lost vs 1 gained
+
+
+def test_v2_ignores_a_two_ticket_wobble_that_v1_refuses():
+    gold = ["a"] * 12 + ["b"] * 12
+    cur_ans = list(gold)
+    cand_ans = list(gold)
+    cand_ans[0] = cand_ans[1] = "wrong"  # a: 100% -> 83%, two tickets
+    cand_ans[12] = "a"  # b loses one too...
+    cur_ans[13] = "x"  # ...but gains one elsewhere in b
+    cur = score_system("cur", gold, cur_ans, None, None, **COSTS)
+    cand = score_system("cand", gold, cur_ans, [True] * 24, cand_ans, **COSTS)
+    cand.accuracy = cur.accuracy  # isolate the per-intent rule
+    assert not decide(cand, cur, POLICY).accepted  # v1: a fell 17 points
+    d = decide(cand, cur, V2)
+    assert d.accepted, d.reason  # v2: 2 lost, 0 gained is p = 0.25, not clear
+    assert d.intent_drops[0]["lost"] == 2 and d.intent_drops[0]["p"] == 0.25
+
+
+def test_an_identical_model_is_never_refused_by_v2():
+    s = system("same", {"a", "b"})
+    assert decide(s, system("same-again", {"a", "b"}), V2).accepted

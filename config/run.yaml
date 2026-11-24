@@ -36,6 +36,10 @@ slow_loop:
   routed_accuracy_max_gap: 0.005
   per_intent_max_drop: 0.10
   per_intent_min_tickets: 10   # deploy gate: only judge intents with this many eval tickets
+  cost_tolerance_per_1000: 0.001  # v2.1: 'no more expensive' ignores < $0.001 per 1,000 tickets
+  per_intent_significance: 0.05  # v2: a drop counts only if a sign test on the tickets the two
+                                 # systems disagree on is clear (Day 20: with ~13 eval tickets per
+                                 # intent, v1 flagged ~9 intents comparing Haiku with itself)
   router:
     model: combined          # the small model the router uses (Day 19): baseline | mpnet | combined
     mix_weight: 0.5          # mpnet's share in the combined model, chosen on dev

@@ -115,3 +115,27 @@ def test_combined_weights_the_two_models(tmp_path: Path):
     )
     p = sm.probs(["a"], ["t"])[0]
     assert p == pytest.approx([0.5, 0.5], abs=1e-3)
+
+
+def test_protected_intents_and_the_guard(tmp_path: Path):
+    from small_model.router import protected_intents
+
+    gold = ["x"] * 5 + ["y"] * 5 + ["z"] * 2
+    small = ["y"] * 5 + ["y"] * 5 + ["y"] * 2  # loses every x and z ticket to y
+    large = list(gold)
+    # x: large clearly better with 5 tickets -> protected; z: too few tickets to judge
+    assert protected_intents(gold, small, large, min_tickets=4) == ["x"]
+
+    np.savez(
+        tmp_path / "ft.npz",
+        ticket_ids=np.array(["a", "b"]),
+        classes=np.array(["x", "y", "z"]),
+        logits=np.array([[1.0, 5.0, 0.0], [0.0, 5.0, 1.0]], dtype=np.float16),
+    )
+    sm = SmallModel("m", logits=tmp_path / "ft.npz")
+    r = Router("guarded", 8, 1.0, 0.5, protect=["x"], protect_top_k=2)
+    d = r.decide(sm, ["a", "b"], ["", ""])
+    assert d[0]["guarded"] and not d[0]["use_small"]  # x is its runner-up guess
+    assert not d[1]["guarded"] and d[1]["use_small"]
+    th = choose_threshold([0.99, 0.98], [True, True], [False, False], allowed=[False, True])
+    assert th.coverage == 0.5  # the guarded ticket stays with the large model
