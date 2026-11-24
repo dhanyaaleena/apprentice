@@ -132,3 +132,20 @@ def test_dashboard_study_points_carry_variant_and_safety(tmp_path):
         24,
         3,
     )
+
+
+def test_mix_jobs_point_at_one_file_per_data_mix():
+    st = {
+        "week": 8,
+        "recipe": {"min_steps": 2500},
+        "configs": [
+            {"name": "a", "model": "m", "lr": 5e-5, "data": "both"},
+            {"name": "b", "model": "m2", "lr": 5e-5, "data": "base"},
+        ],
+    }
+    jobs = study.mix_jobs(st)
+    assert [(j["id"], j["train_file"], j["meta"]["data"]) for j in jobs] == [
+        ("a", "mix_both.parquet", "both"),
+        ("b", "mix_base.parquet", "base"),
+    ]
+    assert jobs[0]["hp"] == {"min_steps": 2500, "model": "m", "lr": 5e-5}

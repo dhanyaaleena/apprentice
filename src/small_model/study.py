@@ -71,6 +71,8 @@ def push(name: str) -> int:
     st = study_config(name)
     if st.get("type") == "weekly_sets":
         return push_weekly(name, st)
+    if st.get("type") == "data_mix":
+        return push_mix(name, st)
     splits = json.loads((ROOT / "data/splits/splits.json").read_text())
     tickets = load_all()
     sets = subsets(splits, tickets, st["sizes"], int(st.get("seed", 0)))
@@ -103,6 +105,8 @@ def pull(name: str) -> int:
     st = study_config(name)
     if st.get("type") == "weekly_sets":
         return pull_weekly(name, st)
+    if st.get("type") == "data_mix":
+        return pull_mix(name, st)
     got = ft.download(f"study:{name}")
     if got is None:
         return 1
@@ -305,13 +309,14 @@ def pull_weekly(name: str, st: dict[str, Any]) -> int:
 def write_weekly_findings(name: str, st: dict[str, Any], results: list, refs: dict) -> int:
     weeks = st["weeks"]
     p = lambda v: "–" if v is None else f"{100 * v:.1f}%"  # noqa: E731
+    ref_names = sorted(refs[weeks[0]], key=lambda r: (r != "baseline", r))
     print(f"\nstudy {name}: dev accuracy (2,003 tickets) on the real weekly training sets")
     head = "  " + f"{'model':<24}" + "".join(f"{'week ' + str(w):>10}" for w in weeks)
     print(head)
     table: dict[str, dict[int, dict]] = {}
     for cfg, w, job, m in results:
         table.setdefault(cfg, {})[w] = {"m": m, "job": job}
-    for ref in ("baseline", "modernbert-day18"):
+    for ref in ref_names:
         print(
             "  "
             + f"{ref + ' (ref)':<24}"
@@ -352,7 +357,7 @@ def write_weekly_findings(name: str, st: dict[str, Any], results: list, refs: di
         f"| Unknown intents, ≥ 90% sure (week {weeks[0]}) |",
         "|---|" + "---|" * (len(weeks) + 3),
     ]
-    for ref in ("baseline", "modernbert-day18"):
+    for ref in ref_names:
         lines.append(
             f"| {ref} (reference) | "
             + " | ".join(p(refs[w].get(ref, {}).get("accuracy")) for w in weeks)
@@ -378,6 +383,150 @@ def write_weekly_findings(name: str, st: dict[str, Any], results: list, refs: di
     doc.write_text("\n".join(lines) + "\n")
     print(f"findings written to {doc.relative_to(ROOT)}")
     return 0
+
+
+# --- data_mix studies: one week, several training-data mixes --------------------------------
+
+MIXES = ("base", "conf80", "rewrites", "both")
+
+
+def mix_rows(st: dict[str, Any], mix: str) -> list[dict[str, Any]]:
+    """Week `st['week']`'s training rows for one data mix; deterministic, so push and pull agree.
+    base: the recorded weekly set. conf80: rebuilt with Haiku labels down to 0.80. rewrites/both:
+    base/conf80 plus the Haiku rewordings of reviewer-labelled training messages."""
+    from agent.trace import TraceStore
+    from sim.reviewer import LabelStore
+    from small_model import augment
+    from small_model.dataset import build_rows
+
+    run, week = st["source_run"], int(st["week"])
+    if mix not in MIXES:
+        raise SystemExit(f"unknown data mix {mix!r}")
+    if mix in ("base", "rewrites"):
+        ts = next(
+            s for s in TrainSetStore().sets(run) if s["week"] == week and s["variant"] == "full"
+        )
+        rows = read(ROOT / ts["path"])
+        if rows_hash(rows) != ts["sha256"]:
+            raise SystemExit(f"{ts['path']} does not match its recorded hash")
+    else:
+        cfg = yaml.safe_load((ROOT / "config/run.yaml").read_text())["slow_loop"]
+        store = TraceStore()
+        traces = [{**t, "week": w} for w in range(1, week + 1) for t in store.week_rows(run, w)]
+        labels = [lab for lab in LabelStore().labels(run) if lab["week"] <= week]
+        rows = build_rows(
+            traces, labels, min_conf=0.80, holdout_rate=float(cfg["calibration_holdout"])
+        )
+    if mix in ("rewrites", "both"):
+        rows = sorted(rows + augment.load(run, week), key=lambda r: r["ticket_id"])
+    return rows
+
+
+def mix_jobs(st: dict[str, Any]) -> list[dict[str, Any]]:
+    recipe = st.get("recipe", {})
+    return [
+        {
+            "id": c["name"],
+            "train_file": f"mix_{c['data']}.parquet",
+            "infer_sets": ["dev"],
+            "hp": {**recipe, **{k: v for k, v in c.items() if k not in ("name", "data")}},
+            "meta": {"config": c["name"], "week": int(st["week"]), "data": c["data"]},
+        }
+        for c in st["configs"]
+    ]
+
+
+def push_mix(name: str, st: dict[str, Any]) -> int:
+    d = ft.new_bundle()
+    hashes, sizes = {}, {}
+    for mix in sorted({c["data"] for c in st["configs"]}):
+        rows = mix_rows(st, mix)
+        pq.write_table(pa.Table.from_pylist(rows), d / f"mix_{mix}.parquet")
+        hashes[mix], sizes[mix] = rows_hash(rows), sum(r["split"] == "train" for r in rows)
+    jobs = mix_jobs(st)
+    for j in jobs:
+        j["meta"]["train_set_sha256"] = hashes[j["meta"]["data"]]
+    ft.write_infer(d)
+    bundle = ft.write_manifest(d, f"study:{name}", jobs, {k: ft.settings()[k] for k in ft.HP_KEYS})
+    print(
+        f"study {name}: {len(jobs)} jobs; training rows per mix: "
+        + ", ".join(f"{m} {n:,}" for m, n in sizes.items())
+        + f"; bundle {bundle}"
+    )
+    ft.upload_and_run(d, f"study {name}")
+    print(f"started; tell Claude when it finishes, or run `make study-pull STUDY={name}`")
+    return 0
+
+
+def pull_mix(name: str, st: dict[str, Any]) -> int:
+    got = ft.download(f"study:{name}")
+    if got is None:
+        return 1
+    tmp, summary = got
+    from small_model.baseline import LinearModel
+
+    splits = json.loads((ROOT / "data/splits/splits.json").read_text())
+    tickets = load_all()
+    dev = sorted(splits["dev"])
+    gold = [tickets[t].intent for t in dev]
+    drift = set(splits["drift_intents"])
+    week = int(st["week"])
+    src = ROOT / "runs" / st["source_run"] / "small_models"
+    run_id = f"study-{name}"
+    out = ROOT / "runs" / run_id
+    out.mkdir(parents=True, exist_ok=True)
+    reg = ModelRegistry()
+    embedder = Embedder()
+    x_dev = embedder.encode([tickets[t].text for t in dev])
+    mixes = {m: mix_rows(st, m) for m in sorted({c["data"] for c in st["configs"]})}
+    refs: dict[str, dict[str, Any]] = {}
+    for mix, rows in mixes.items():  # the baseline on each mix, here
+        path = out / f"baseline-{mix}.npz"
+        if path.exists():
+            bm = LinearModel.load(path)
+        else:
+            bm, _ = train(rows, embedder, c=float(st.get("baseline_c", 10.0)))
+            bm.save(path)
+        pred, conf = bm.predict(x_dev)
+        m = score(gold, pred, conf, drift=drift, known=set(bm.classes))
+        m.pop("per_intent")
+        refs["baseline" if mix == "base" else f"baseline-{mix}"] = m
+    day18 = src / "finetune" / f"finetune-week{week}.npz"
+    if day18.exists():
+        refs["modernbert-day18"] = score_logits(day18, dev, gold, drift)
+    for variant, m in refs.items():
+        reg.save(
+            run_id=run_id,
+            week=week,
+            variant=variant,
+            kind="reference",
+            path="",
+            sha256="",
+            train_set_sha256="",
+            training={},
+            metrics={**m, "eval_set": "dev"},
+        )
+    results = []
+    for job in summary["jobs"]:
+        if job["train_set_sha256"] != rows_hash(mixes[job["data"]]):
+            raise SystemExit(f"{job['id']}: Kaggle trained on different rows than rebuilt here")
+        dest = out / f"{job['id']}.npz"
+        if not dest.exists():
+            shutil.copy(tmp / f"{job['id']}.npz", dest)
+        m = score_logits(dest, dev, gold, drift)
+        reg.save(
+            run_id=run_id,
+            week=week,
+            variant=job["config"],
+            kind="finetune",
+            path=str(dest.relative_to(ROOT)),
+            sha256=file_hash(dest),
+            train_set_sha256=job["train_set_sha256"],
+            training=job,
+            metrics={**m, "eval_set": "dev"},
+        )
+        results.append((job["config"], week, job, m))
+    return write_weekly_findings(name, {**st, "weeks": [week]}, results, {week: refs})
 
 
 def write_findings(name: str, results: list, summary: dict[str, Any]) -> int:

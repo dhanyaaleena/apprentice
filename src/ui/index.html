@@ -1396,6 +1396,8 @@ async function loadSmall() {
     : `<div class="empty">${sm.variant === "full" ? "None: every big-model label in this set matches the true intent." : "This set has reviewer labels only."}</div>`;
 }
 const STUDY_TEXT = {
+  data_mix: ["Fine-tuning study, run 2: more training data",
+    "Week 8 only, scored on the 2,003 dev tickets, at least 2,500 training steps. Data mixes: base (reviewer + Haiku labels ≥ 0.90, 5,125 rows), conf80 (Haiku labels down to 0.80, 7,189), rewrites (+5,818 Haiku rewordings of reviewer-labelled messages, 10,943), both (13,007). References include the baseline trained on each mix."],
   backbones: ["Fine-tuning study, run 1: better starting models and recipe",
     "Real weekly training sets (reviewer + Haiku labels), scored on the 2,003 dev tickets. Each model trains for at least 1,000 steps with label smoothing 0.1, keeping the epoch that did best on the set's own held-out reviewer labels. References: the baseline and Day 18's ModernBERT."],
 };
@@ -1421,7 +1423,7 @@ function smOtherStudies(studies) {
           ${weeks.map((w) => `<td class="num">${p(at(v, w)?.accuracy)}</td>`).join("")}
           <td class="num" style="color:${gap == null ? "inherit" : gap > 0 ? "var(--good)" : "var(--bad)"}">${gap == null ? "–" : (gap > 0 ? "+" : "") + (100 * gap).toFixed(1)}</td>
           <td class="num">${l?.best_epoch ? `${l.best_epoch} of ${l.epochs}` : "–"}</td>
-          <td class="num">${f?.unseen_confident == null ? "–" : `${f.unseen_confident} <span class="sub">of ${f.unseen_tickets}</span>`}</td>
+          <td class="num">${f?.unseen_confident == null || !f.unseen_tickets ? "–" : `${f.unseen_confident} <span class="sub">of ${f.unseen_tickets}</span>`}</td>
           <td class="num">${l?.train_seconds ? Math.round(l.train_seconds) + "s" : "–"}</td></tr>`; }).join("") +
       `</table></div><p class="sub" style="margin:10px 0 0">Highlighted: the best fine-tuned model at week ${last}. "Unknown intents ≥ 90% sure" counts dev tickets whose intent the model never saw in training but it labelled with at least 90% confidence: those would slip past routing.</p></section>`;
   }).join("");

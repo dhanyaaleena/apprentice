@@ -1,4 +1,4 @@
-.PHONY: study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -82,6 +82,9 @@ baseline:  ## Day 17: embeddings + logistic regression per weekly training set (
 
 finetune-push:  ## Day 18: upload training sets to a private Kaggle dataset and start the GPU notebook
 	$(UV) run python -m small_model.finetune push $(if $(RUN),--run $(RUN))
+
+augment:  ## Fine-tuning run 2: Haiku rewords week-8 reviewer-labelled training messages (~$0.15)
+	$(UV) run python -m small_model.augment $(if $(RUN),--run $(RUN)) $(if $(WEEK),--week $(WEEK))
 
 study-push:  ## Fine-tuning study on Kaggle: make study-push STUDY=learning_curve
 	$(UV) run python -m small_model.study push $(if $(STUDY),--study $(STUDY))

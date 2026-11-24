@@ -10,3 +10,4 @@ data/train_sets/
 dist/
 data/raw/
 data/kaggle/
+data/augment/

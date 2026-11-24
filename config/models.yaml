@@ -15,6 +15,7 @@ roles:
   agent: claude-haiku-5-5
   cheap_reply: claude-haiku-5-5
   rule_writer: claude-haiku-5-5
+  augmenter: claude-haiku-5-5   # writes rewordings of reviewer-labelled messages (fine-tuning run 2)
   judge: claude-opus-5-5
 
 # cache_write is the 5-minute-TTL prompt-cache write price (1.25x input).
