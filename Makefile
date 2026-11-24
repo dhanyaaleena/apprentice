@@ -1,4 +1,4 @@
-.PHONY: baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -79,6 +79,21 @@ train-sets:  ## Day 16: weekly training sets from a simulation run (no API calls
 
 baseline:  ## Day 17: embeddings + logistic regression per weekly training set (local, free): make baseline [RUN=…]
 	$(UV) run python -m small_model.run_baseline $(if $(RUN),--run $(RUN))
+
+finetune-push:  ## Day 18: upload training sets to a private Kaggle dataset and start the GPU notebook
+	$(UV) run python -m small_model.finetune push $(if $(RUN),--run $(RUN))
+
+study-push:  ## Fine-tuning study on Kaggle: make study-push STUDY=learning_curve
+	$(UV) run python -m small_model.study push $(if $(STUDY),--study $(STUDY))
+
+study-pull:  ## Score a finished study on the dev tickets and write its findings
+	$(UV) run python -m small_model.study pull $(if $(STUDY),--study $(STUDY))
+
+finetune-status:  ## Day 18: is the Kaggle notebook still running?
+	$(UV) run python -m small_model.finetune status
+
+finetune-pull:  ## Day 18: download the logits, score against the baseline, write the decision
+	$(UV) run python -m small_model.finetune pull $(if $(RUN),--run $(RUN))
 
 train:  ## Day 17-18
 	@echo "train: not implemented yet (PLAN.md Day 17)"; exit 1

@@ -36,6 +36,19 @@ slow_loop:
   routed_accuracy_max_gap: 0.005
   per_intent_max_drop: 0.10
   baseline_c: 10.0          # logistic regression inverse regularisation (Day 17)
+  finetune:                 # Day 18, on Kaggle's free GPU
+    model: answerdotai/ModernBERT-base
+    epochs: 5
+    lr: 5.0e-5
+    batch_size: 32
+    max_length: 64
+    min_gain: 0.02          # keep the encoder only if it beats the baseline by >= 2 points
+    dataset: apprentice-train-sets   # private Kaggle dataset
+    kernel: apprentice-finetune      # private Kaggle notebook
+    studies:                # controlled experiments (make study-push / study-pull)
+      learning_curve:       # true labels, nested subsets of the stream; scored on dev
+        sizes: [500, 1000, 2000, 4000, 8000]
+        seed: 0
 
 judge:
   replies_per_week: 100

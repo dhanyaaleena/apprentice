@@ -290,7 +290,7 @@ Done when: its eval accuracy is reported for each week's training set.
 
 **Day 18: fine-tuned encoder**
 
-- [ ] Fine-tune ModernBERT-base (or similar) on a free GPU
+- [x] Fine-tune ModernBERT-base (or similar) on a free GPU
 
 Done when: it is compared with the baseline and the keep-or-drop decision is written down.
 

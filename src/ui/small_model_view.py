@@ -46,7 +46,16 @@ def train_sets_overview(
     models = ModelRegistry(db).models(run)
     for m in models:
         m["metrics"].pop("per_intent", None)  # large; not needed for the overview
+    doc = root / "docs" / "decisions" / "day18-encoder.md"
+    decision = (
+        next(
+            (ln.strip() for ln in doc.read_text().splitlines() if ln.startswith("**Decision")), None
+        )
+        if doc.exists()
+        else None
+    )
     return {
+        "decision": decision,
         "models": models,
         "runs": runs,
         "run": run,
