@@ -47,8 +47,20 @@ slow_loop:
     kernel: apprentice-finetune      # private Kaggle notebook
     studies:                # controlled experiments (make study-push / study-pull)
       learning_curve:       # true labels, nested subsets of the stream; scored on dev
+        type: learning_curve
         sizes: [500, 1000, 2000, 4000, 8000]
         seed: 0
+      backbones:            # run 1: better starting models + recipe, on the real weekly sets
+        type: weekly_sets
+        source_run: sim-frozen-s0-full-classify-v1-reply-v1-claude-haiku-5-5
+        weeks: [2, 8]
+        recipe: {epochs: 3, min_steps: 1000, max_epochs: 30, label_smoothing: 0.1, select_on: calib}
+        configs:
+          - {name: modernbert, model: answerdotai/ModernBERT-base, lr: 8.0e-5, pooling: mean}
+          - {name: bge-base, model: BAAI/bge-base-en-v1.5, lr: 5.0e-5, pooling: cls}
+          - {name: mpnet-base, model: sentence-transformers/all-mpnet-base-v2, lr: 5.0e-5, pooling: mean}
+          - {name: bge-base-no-smoothing, model: BAAI/bge-base-en-v1.5, lr: 5.0e-5, pooling: cls,
+             label_smoothing: 0.0, weeks: [8]}
 
 judge:
   replies_per_week: 100

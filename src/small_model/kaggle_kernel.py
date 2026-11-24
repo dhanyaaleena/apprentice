@@ -64,10 +64,10 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     gpu = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
     jobs = manifest["jobs"]
-    print(f"device {gpu}; model {base_hp['model']}; {len(jobs)} jobs", flush=True)
+    models = sorted({job.get("hp", {}).get("model", base_hp["model"]) for job in jobs})
+    print(f"device {gpu}; {len(jobs)} jobs; models {', '.join(models)}", flush=True)
 
     infer_all = pd.read_parquet(os.path.join(root, "infer.parquet"))
-    tok = AutoTokenizer.from_pretrained(base_hp["model"])
     summary = []
     for job in jobs:
         hp = {**base_hp, **job.get("hp", {})}
@@ -77,12 +77,14 @@ def main() -> None:
             root,
             out_dir,
             infer_all,
-            tok,
+            AutoTokenizer,
             AutoConfig,
             AutoModelForSequenceClassification,
             device,
         )
         row["gpu"] = gpu
+        if device == "cuda":  # the job's model is gone once run_job returns
+            torch.cuda.empty_cache()
         summary.append(row)
         print(json.dumps(row), flush=True)
 
@@ -100,24 +102,65 @@ def main() -> None:
     print("done", flush=True)
 
 
-def run_job(job, hp, root, out_dir, infer_all, tok, AutoConfig, AutoModel, device):  # noqa: N803
-    """Train one model on one training file; write logits for the job's inference sets."""
+class PooledClassifier(torch.nn.Module):
+    """Encoder + pooling + a linear layer. `pooling`: "cls" (first token) or "mean" (average
+    over real tokens), whichever the encoder was pre-trained to produce sentence vectors with."""
+
+    def __init__(self, encoder, hidden: int, n_classes: int, pooling: str):
+        super().__init__()
+        self.encoder, self.pooling = encoder, pooling
+        self.dropout = torch.nn.Dropout(0.1)
+        self.head = torch.nn.Linear(hidden, n_classes)
+
+    def forward(self, input_ids, attention_mask, **kw):
+        h = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+        if self.pooling == "cls":
+            v = h[:, 0]
+        else:
+            m = attention_mask.unsqueeze(-1).to(h.dtype)
+            v = (h * m).sum(1) / m.sum(1).clamp(min=1.0)
+        return self.head(self.dropout(v))
+
+
+def build_model(hp, n_classes, AutoConfig, AutoModelForSeq, device):  # noqa: N803
+    from transformers import AutoModel
+
+    config = AutoConfig.from_pretrained(hp["model"], num_labels=n_classes)
+    if hasattr(config, "reference_compile"):  # older ModernBERT code: skip torch.compile
+        config.reference_compile = False
+    if hp.get("pooling"):
+        enc = AutoModel.from_pretrained(hp["model"], config=config)
+        model = PooledClassifier(enc, config.hidden_size, n_classes, hp["pooling"])
+        return model.to(device), lambda out: out
+    model = AutoModelForSeq.from_pretrained(hp["model"], config=config)
+    return model.to(device), lambda out: out.logits
+
+
+def run_job(job, hp, root, out_dir, infer_all, AutoTokenizer, AutoConfig, AutoModelForSeq, device):  # noqa: N803
+    """Train one model on one training file; write logits for the job's inference sets.
+
+    Recipe options (all optional): `min_steps` / `max_epochs` (train at least that many steps),
+    `label_smoothing`, `pooling` (use a pooled head), `select_on: "calib"` (keep the epoch that
+    does best on the file's own held-out calibration rows; never dev or eval)."""
     seed_all(hp["seed"])
-    df = pd.read_parquet(os.path.join(root, job["train_file"]))
-    df = df[df["split"] == "train"].reset_index(drop=True)
+    full = pd.read_parquet(os.path.join(root, job["train_file"]))
+    df = full[full["split"] == "train"].reset_index(drop=True)
+    calib = full[full["split"] == "calib"].reset_index(drop=True)
     sets = job.get("infer_sets")
     infer = infer_all if not sets else infer_all[infer_all["set"].isin(sets)].reset_index(drop=True)
     classes = sorted(df["label"].unique())
     idx = {c: i for i, c in enumerate(classes)}
     y = torch.tensor([idx[c] for c in df["label"]])
-    config = AutoConfig.from_pretrained(hp["model"], num_labels=len(classes))
-    if hasattr(config, "reference_compile"):  # older ModernBERT code: skip torch.compile
-        config.reference_compile = False
-    model = AutoModel.from_pretrained(hp["model"], config=config).to(device)
+    tok = AutoTokenizer.from_pretrained(hp["model"])
+    model, logits_of = build_model(hp, len(classes), AutoConfig, AutoModelForSeq, device)
     opt = torch.optim.AdamW(model.parameters(), lr=hp["lr"], weight_decay=0.01)
     loss_fn = torch.nn.CrossEntropyLoss(label_smoothing=float(hp.get("label_smoothing", 0.0)))
     steps_per_epoch = math.ceil(len(df) / hp["batch_size"])
-    total = steps_per_epoch * hp["epochs"]
+    epochs = hp["epochs"]
+    if hp.get("min_steps"):
+        epochs = max(epochs, math.ceil(hp["min_steps"] / steps_per_epoch))
+    epochs = min(epochs, hp.get("max_epochs", epochs))
+    total = steps_per_epoch * epochs
     warm = max(1, int(0.1 * total))
 
     def lr_at(s: int) -> float:
@@ -131,21 +174,36 @@ def run_job(job, hp, root, out_dir, infer_all, tok, AutoConfig, AutoModel, devic
         scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
 
     def encode(texts):
-        return tok(
+        enc = tok(
             texts, padding=True, truncation=True, max_length=hp["max_length"], return_tensors="pt"
         ).to(device)
+        return {k: v for k, v in enc.items() if k in ("input_ids", "attention_mask")}
 
+    def predict(texts):
+        model.eval()
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(texts), 256):
+                with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
+                    out.append(logits_of(model(**encode(texts[i : i + 256]))).float().cpu().numpy())
+        model.train()
+        return np.concatenate(out) if out else np.zeros((0, len(classes)), dtype=np.float32)
+
+    select = hp.get("select_on") == "calib" and len(calib) > 0
+    calib_y = np.array([idx.get(c, -1) for c in calib["label"]]) if select else None
     texts = df["text"].tolist()
     t0 = time.time()
     model.train()
-    step, losses = 0, [0.0]
-    for epoch in range(hp["epochs"]):
+    step, losses, history = 0, [0.0], []
+    best = (-1.0, 0, None)  # (calib accuracy, epoch, inference logits)
+    infer_s = 0.0
+    for epoch in range(epochs):
         order = np.random.permutation(len(df))
         losses = []
         for b in range(0, len(order), hp["batch_size"]):
             sel = order[b : b + hp["batch_size"]]
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
-                logits = model(**encode([texts[i] for i in sel])).logits
+                logits = logits_of(model(**encode([texts[i] for i in sel])))
             loss = loss_fn(logits.float(), y[sel].to(device))
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
@@ -156,30 +214,38 @@ def run_job(job, hp, root, out_dir, infer_all, tok, AutoConfig, AutoModel, devic
             sched.step()
             step += 1
             losses.append(loss.item())
-        print(f"{job['id']} epoch {epoch + 1}: loss {np.mean(losses):.4f}", flush=True)
+        line = f"{job['id']} epoch {epoch + 1}/{epochs}: loss {np.mean(losses):.4f}"
+        if select:
+            acc = float((predict(calib["text"].tolist()).argmax(1) == calib_y).mean())
+            history.append({"epoch": epoch + 1, "loss": float(np.mean(losses)), "calib_acc": acc})
+            line += f", calib {acc:.3f}"
+            if acc > best[0]:
+                t1 = time.time()
+                best = (acc, epoch + 1, predict(infer["text"].tolist()))
+                infer_s = time.time() - t1
+        print(line, flush=True)
     train_s = time.time() - t0
+    if not select:
+        t1 = time.time()
+        best = (None, epochs, predict(infer["text"].tolist()))
+        infer_s = time.time() - t1
 
-    model.eval()
-    t1 = time.time()
-    out = np.zeros((len(infer), len(classes)), dtype=np.float32)
-    texts = infer["text"].tolist()
-    with torch.no_grad():
-        for i in range(0, len(texts), 256):
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
-                z = model(**encode(texts[i : i + 256])).logits
-            out[i : i + len(z)] = z.float().cpu().numpy()
-    infer_s = time.time() - t1
     np.savez_compressed(
         os.path.join(out_dir, f"{job['id']}.npz"),
         ticket_ids=np.array(infer["ticket_id"].tolist()),
         classes=np.array(classes),
-        logits=out.astype(np.float16),
+        logits=best[2].astype(np.float16),
     )
     result = {
         **job.get("meta", {}),
         "id": job["id"],
         "train_rows": len(df),
+        "calib_rows": len(calib),
         "classes": len(classes),
+        "epochs": epochs,
+        "best_epoch": best[1],
+        "best_calib_acc": best[0],
+        "history": history,
         "steps": step,
         "train_seconds": round(train_s, 1),
         "infer_seconds": round(infer_s, 1),
@@ -187,9 +253,6 @@ def run_job(job, hp, root, out_dir, infer_all, tok, AutoConfig, AutoModel, devic
         "final_loss": float(np.mean(losses)),
         "hp": hp,
     }
-    del model, opt
-    if device == "cuda":
-        torch.cuda.empty_cache()
     return result
 
 

@@ -31,7 +31,7 @@ from memory.embed import Embedder
 from sim.banking77 import load_all
 from small_model import finetune as ft
 from small_model.baseline import file_hash, train
-from small_model.dataset import rows_hash
+from small_model.dataset import TrainSetStore, read, rows_hash
 from small_model.evaluate import score
 from small_model.registry import ModelRegistry
 
@@ -69,6 +69,8 @@ def subsets(splits: dict[str, Any], tickets: dict, sizes: list[int], seed: int) 
 
 def push(name: str) -> int:
     st = study_config(name)
+    if st.get("type") == "weekly_sets":
+        return push_weekly(name, st)
     splits = json.loads((ROOT / "data/splits/splits.json").read_text())
     tickets = load_all()
     sets = subsets(splits, tickets, st["sizes"], int(st.get("seed", 0)))
@@ -99,6 +101,8 @@ def push(name: str) -> int:
 
 def pull(name: str) -> int:
     st = study_config(name)
+    if st.get("type") == "weekly_sets":
+        return pull_weekly(name, st)
     got = ft.download(f"study:{name}")
     if got is None:
         return 1
@@ -168,6 +172,212 @@ def pull(name: str) -> int:
         )
         results.append((n, job, m_b, m_ft))
     return write_findings(name, results, summary)
+
+
+# --- weekly_sets studies: several models/recipes on the real (noisy) weekly training sets ----
+
+
+def weekly_jobs(st: dict[str, Any]) -> list[dict[str, Any]]:
+    """One job per (config, week). A config may limit itself to some weeks."""
+    jobs = []
+    recipe = st.get("recipe", {})
+    for c in st["configs"]:
+        hp = {**recipe, **{k: v for k, v in c.items() if k not in ("name", "weeks")}}
+        for w in c.get("weeks", st["weeks"]):
+            jobs.append(
+                {
+                    "id": f"{c['name']}_week{w}",
+                    "train_file": f"train_week{w}.parquet",
+                    "infer_sets": ["dev"],
+                    "hp": hp,
+                    "meta": {"config": c["name"], "week": w},
+                }
+            )
+    return jobs
+
+
+def push_weekly(name: str, st: dict[str, Any]) -> int:
+    sets = {s["week"]: s for s in TrainSetStore().sets(st["source_run"]) if s["variant"] == "full"}
+    d = ft.new_bundle()
+    hashes = {}
+    for w in st["weeks"]:
+        s = sets[w]
+        if rows_hash(read(ROOT / s["path"])) != s["sha256"]:
+            raise SystemExit(f"{s['path']} does not match its recorded hash")
+        shutil.copy(ROOT / s["path"], d / f"train_week{w}.parquet")
+        hashes[w] = s["sha256"]
+    jobs = weekly_jobs(st)
+    for j in jobs:
+        j["meta"]["train_set_sha256"] = hashes[j["meta"]["week"]]
+    ft.write_infer(d)
+    hp = {k: ft.settings()[k] for k in ft.HP_KEYS}
+    bundle = ft.write_manifest(d, f"study:{name}", jobs, hp)
+    print(f"study {name}: {len(jobs)} jobs ({', '.join(j['id'] for j in jobs)}), bundle {bundle}")
+    ft.upload_and_run(d, f"study {name}")
+    print(f"started; tell Claude when it finishes, or run `make study-pull STUDY={name}`")
+    return 0
+
+
+def score_logits(path: Path, ids: list[str], gold: list[str], drift: set[str]) -> dict[str, Any]:
+    z = np.load(path, allow_pickle=False)
+    pos = {t: i for i, t in enumerate(z["ticket_ids"].tolist())}
+    classes = [str(c) for c in z["classes"]]
+    p = ft.softmax(z["logits"][[pos[t] for t in ids]].astype(np.float32))
+    m = score(
+        gold, [classes[i] for i in p.argmax(axis=1)], p.max(axis=1), drift=drift, known=set(classes)
+    )
+    m.pop("per_intent")
+    return m
+
+
+def pull_weekly(name: str, st: dict[str, Any]) -> int:
+    got = ft.download(f"study:{name}")
+    if got is None:
+        return 1
+    tmp, summary = got
+    splits = json.loads((ROOT / "data/splits/splits.json").read_text())
+    tickets = load_all()
+    dev = sorted(splits["dev"])
+    gold = [tickets[t].intent for t in dev]
+    drift = set(splits["drift_intents"])
+    src = ROOT / "runs" / st["source_run"] / "small_models"
+    run_id = f"study-{name}"
+    out = ROOT / "runs" / run_id
+    out.mkdir(parents=True, exist_ok=True)
+    reg = ModelRegistry()
+    hashes = {
+        s["week"]: s["sha256"]
+        for s in TrainSetStore().sets(st["source_run"])
+        if s["variant"] == "full"
+    }
+
+    # references on the same dev tickets: the baseline and Day 18's ModernBERT recipe
+    from small_model.baseline import LinearModel
+
+    x_dev = Embedder().encode([tickets[t].text for t in dev])
+    refs: dict[int, dict[str, Any]] = {}
+    for w in st["weeks"]:
+        bm = LinearModel.load(src / f"baseline-week{w}.npz")
+        pred, conf = bm.predict(x_dev)
+        mb = score(gold, pred, conf, drift=drift, known=set(bm.classes))
+        mb.pop("per_intent")
+        refs[w] = {"baseline": mb}
+        day18 = src / "finetune" / f"finetune-week{w}.npz"
+        if day18.exists():
+            refs[w]["modernbert-day18"] = score_logits(day18, dev, gold, drift)
+        for variant, m in refs[w].items():
+            reg.save(
+                run_id=run_id,
+                week=w,
+                variant=variant,
+                kind="reference",
+                path=str((src / f"baseline-week{w}.npz").relative_to(ROOT)),
+                sha256="",
+                train_set_sha256=hashes[w],
+                training={},
+                metrics={**m, "eval_set": "dev"},
+            )
+
+    results = []
+    for job in summary["jobs"]:
+        w, cfg = job["week"], job["config"]
+        if job["train_set_sha256"] != hashes.get(w):
+            raise SystemExit(f"{job['id']}: trained on a different set than recorded")
+        dest = out / f"{job['id']}.npz"
+        if not dest.exists():
+            shutil.copy(tmp / f"{job['id']}.npz", dest)
+        m = score_logits(dest, dev, gold, drift)
+        reg.save(
+            run_id=run_id,
+            week=w,
+            variant=cfg,
+            kind="finetune",
+            path=str(dest.relative_to(ROOT)),
+            sha256=file_hash(dest),
+            train_set_sha256=job["train_set_sha256"],
+            training=job,
+            metrics={**m, "eval_set": "dev"},
+        )
+        results.append((cfg, w, job, m))
+    return write_weekly_findings(name, st, results, refs)
+
+
+def write_weekly_findings(name: str, st: dict[str, Any], results: list, refs: dict) -> int:
+    weeks = st["weeks"]
+    p = lambda v: "–" if v is None else f"{100 * v:.1f}%"  # noqa: E731
+    print(f"\nstudy {name}: dev accuracy (2,003 tickets) on the real weekly training sets")
+    head = "  " + f"{'model':<24}" + "".join(f"{'week ' + str(w):>10}" for w in weeks)
+    print(head)
+    table: dict[str, dict[int, dict]] = {}
+    for cfg, w, job, m in results:
+        table.setdefault(cfg, {})[w] = {"m": m, "job": job}
+    for ref in ("baseline", "modernbert-day18"):
+        print(
+            "  "
+            + f"{ref + ' (ref)':<24}"
+            + "".join(f"{p(refs[w].get(ref, {}).get('accuracy')):>10}" for w in weeks)
+        )
+    for cfg, by in table.items():
+        print(
+            "  "
+            + f"{cfg:<24}"
+            + "".join(f"{p(by[w]['m']['accuracy']) if w in by else '':>10}" for w in weeks)
+        )
+    last = weeks[-1]
+    best_cfg = max(
+        (c for c in table if last in table[c]), key=lambda c: table[c][last]["m"]["accuracy"]
+    )
+    best = table[best_cfg][last]["m"]["accuracy"]
+    base = refs[last]["baseline"]["accuracy"]
+    finding = (
+        f"Best at week {last}: {best_cfg}, {p(best)} on dev vs the baseline's {p(base)} "
+        f"({100 * (best - base):+.1f} points)."
+    )
+    print(f"\n{finding}")
+    doc = ROOT / "docs" / "decisions" / f"finetune-study-{name.replace('_', '-')}.md"
+    lines = [
+        f"# Fine-tuning study: {name}",
+        "",
+        f"**Finding:** {finding}",
+        "",
+        f"Real weekly training sets from `{st['source_run']}` (reviewer + Haiku labels), "
+        "scored on the 2,003 dev tickets; the eval tickets are not used. Recipe: "
+        + ", ".join(f"{k} {v}" for k, v in st.get("recipe", {}).items())
+        + ". The epoch kept is the one that did best on each set's own held-out "
+        "calibration rows.",
+        "",
+        "| Model | "
+        + " | ".join(f"Week {w}" for w in weeks)
+        + f" | Best epoch (week {last}) | GPU train (week {last}) "
+        f"| Unknown intents, ≥ 90% sure (week {weeks[0]}) |",
+        "|---|" + "---|" * (len(weeks) + 3),
+    ]
+    for ref in ("baseline", "modernbert-day18"):
+        lines.append(
+            f"| {ref} (reference) | "
+            + " | ".join(p(refs[w].get(ref, {}).get("accuracy")) for w in weeks)
+            + " | – | – | "
+            + str(refs[weeks[0]].get(ref, {}).get("unseen_confident", "–"))
+            + " |"
+        )
+    for cfg, by in table.items():
+        j = by.get(last, {}).get("job", {})
+        first = by.get(weeks[0], {}).get("m", {})
+        lines.append(
+            f"| {cfg} | "
+            + " | ".join(p(by[w]["m"]["accuracy"]) if w in by else "–" for w in weeks)
+            + f" | {j.get('best_epoch', '–')} of {j.get('epochs', '–')} | "
+            f"{j.get('train_seconds', 0):.0f}s | {first.get('unseen_confident', '–')} |"
+        )
+    lines += [
+        "",
+        f"Computed by `make study-pull STUDY={name}` from `runs/study-{name}/`; "
+        f"recorded in the `small_models` table (run `study-{name}`).",
+    ]
+    doc.parent.mkdir(parents=True, exist_ok=True)
+    doc.write_text("\n".join(lines) + "\n")
+    print(f"findings written to {doc.relative_to(ROOT)}")
+    return 0
 
 
 def write_findings(name: str, results: list, summary: dict[str, Any]) -> int:

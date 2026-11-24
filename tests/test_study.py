@@ -46,3 +46,89 @@ def test_findings_name_the_crossover(tmp_path, monkeypatch):
     study.write_findings("learning_curve", res, {"hyperparameters": hp})
     doc = (tmp_path / "docs/decisions/finetune-study-learning-curve.md").read_text()
     assert "never overtakes" in doc
+
+
+def test_dashboard_lists_study_points(tmp_path):
+    from small_model.registry import ModelRegistry
+    from ui.small_model_view import studies_overview
+
+    db = tmp_path / "runs" / "calls.db"
+    db.parent.mkdir()
+    reg = ModelRegistry(db)
+    for kind, acc in (("baseline", 0.8), ("finetune", 0.9)):
+        reg.save(
+            run_id="study-learning_curve",
+            week=500,
+            variant="true_labels",
+            kind=kind,
+            path="p",
+            sha256="h",
+            train_set_sha256="t",
+            training={"train_seconds": 5},
+            metrics={"accuracy": acc, "eval_set": "dev"},
+        )
+    reg.save(
+        run_id="sim-x",
+        week=1,
+        variant="full",
+        kind="baseline",
+        path="p",
+        sha256="h",
+        train_set_sha256="t",
+        training={},
+        metrics={"accuracy": 0.5},
+    )
+    doc = tmp_path / "docs/decisions/finetune-study-learning-curve.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text("# x\n\n**Finding:** ModernBERT wins.\n")
+    (s,) = studies_overview(tmp_path, db)
+    assert s["name"] == "learning_curve" and s["finding"] == "ModernBERT wins."
+    assert [(p["kind"], p["accuracy"]) for p in s["points"]] == [
+        ("baseline", 0.8),
+        ("finetune", 0.9),
+    ]
+
+
+def test_weekly_jobs_expand_configs_and_weeks():
+    st = {
+        "weeks": [2, 8],
+        "recipe": {"min_steps": 1000, "label_smoothing": 0.1},
+        "configs": [
+            {"name": "a", "model": "m1", "lr": 5e-5},
+            {"name": "b", "model": "m2", "lr": 8e-5, "label_smoothing": 0.0, "weeks": [8]},
+        ],
+    }
+    jobs = study.weekly_jobs(st)
+    assert [j["id"] for j in jobs] == ["a_week2", "a_week8", "b_week8"]
+    assert jobs[0]["hp"] == {"min_steps": 1000, "label_smoothing": 0.1, "model": "m1", "lr": 5e-5}
+    assert (
+        jobs[2]["hp"]["label_smoothing"] == 0.0 and jobs[2]["train_file"] == "train_week8.parquet"
+    )
+    assert all(j["infer_sets"] == ["dev"] for j in jobs)
+
+
+def test_dashboard_study_points_carry_variant_and_safety(tmp_path):
+    from small_model.registry import ModelRegistry
+    from ui.small_model_view import studies_overview
+
+    db = tmp_path / "runs" / "calls.db"
+    db.parent.mkdir()
+    ModelRegistry(db).save(
+        run_id="study-backbones",
+        week=2,
+        variant="bge-base",
+        kind="finetune",
+        path="p",
+        sha256="h",
+        train_set_sha256="t",
+        training={"best_epoch": 9, "epochs": 24, "train_seconds": 100},
+        metrics={"accuracy": 0.8, "unseen_confident": 3, "unseen_tickets": 200},
+    )
+    (s,) = studies_overview(tmp_path, db)
+    (pt,) = s["points"]
+    assert (pt["variant"], pt["best_epoch"], pt["epochs"], pt["unseen_confident"]) == (
+        "bge-base",
+        9,
+        24,
+        3,
+    )

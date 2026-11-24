@@ -402,6 +402,9 @@
   <section class="panel" id="sm-models-panel"><h2>Small models: accuracy by week<span class="sub">Each model is trained on one week's set and scored on the 1,000 weekly-eval tickets (never trained on). Baseline: frozen sentence embeddings + logistic regression, on this Mac in about a second. Fine-tuned: ModernBERT-base trained on Kaggle's free GPU.</span></h2>
     <div id="sm-decision"></div>
     <div id="sm-mchart"></div><div class="scroll" id="sm-models"></div><p class="sub" id="sm-mnote" style="margin:10px 0 0"></p></section>
+  <section class="panel" id="sm-study-panel" style="display:none"><h2>Fine-tuning study: does ModernBERT win with more data?<span class="sub">Upper-bound experiment, not an arm: both models train on the same nested random subsets of the stream with their true labels, and are scored on the 2,003 dev tickets (the eval tickets are kept for the final report).</span></h2>
+    <div id="sm-study"></div></section>
+  <div id="sm-other-studies"></div>
   <section class="panel" id="sm-weeks-panel"><h2>Training sets by week<span class="sub">Week n holds everything collected in weeks 1 to n. Click a week to look inside.</span></h2>
     <div id="sm-chart"></div><div class="scroll" id="sm-weeks"></div></section>
   <section class="two" id="sm-body">
@@ -1356,6 +1359,8 @@ async function loadSmall() {
   const vname = (v) => v === "full" ? "Reviewer + big model (≥ 90% sure)" : "Reviewer labels only (ablation)";
   $("sm-variant").innerHTML = d.variants.map((v) => `<option value="${esc(v)}" ${v === d.variant ? "selected" : ""}>${vname(v)}</option>`).join("");
   $("sm-meta").textContent = `${d.weeks.length} weeks`;
+  smStudies(d.studies);
+  smOtherStudies(d.studies);
   smDecision = d.decision;
   smModels(d.models || []);
   const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
@@ -1389,6 +1394,69 @@ async function loadSmall() {
       <div class="sub" style="margin-top:3px">big model said <b>${esc(r.label)}</b> (${p(r.confidence)} sure) · true intent <b>${esc(r.true_intent)}</b> · week ${int(r.week)}</div></td></tr>`).join("") + `</table>` +
     (det.model_wrong.length >= 60 ? `<p class="sub">Showing the first 60.</p>` : "")
     : `<div class="empty">${sm.variant === "full" ? "None: every big-model label in this set matches the true intent." : "This set has reviewer labels only."}</div>`;
+}
+const STUDY_TEXT = {
+  backbones: ["Fine-tuning study, run 1: better starting models and recipe",
+    "Real weekly training sets (reviewer + Haiku labels), scored on the 2,003 dev tickets. Each model trains for at least 1,000 steps with label smoothing 0.1, keeping the epoch that did best on the set's own held-out reviewer labels. References: the baseline and Day 18's ModernBERT."],
+};
+function smOtherStudies(studies) {
+  const others = (studies || []).filter((x) => x.name !== "learning_curve");
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  $("sm-other-studies").innerHTML = others.map((s) => {
+    const weeks = [...new Set(s.points.map((q) => q.size))].sort((a, b) => a - b);
+    const isRef = (v) => s.points.find((q) => q.variant === v).kind === "reference";
+    const variants = [...new Set(s.points.map((q) => q.variant))].sort((a, b) => isRef(b) - isRef(a));
+    const at = (v, w) => s.points.find((q) => q.variant === v && q.size === w);
+    const last = weeks[weeks.length - 1];
+    const base = at("baseline", last)?.accuracy;
+    const bestRow = variants.filter((v) => at(v, last)?.kind === "finetune").sort((a, b) => at(b, last).accuracy - at(a, last).accuracy)[0];
+    const [title, sub] = STUDY_TEXT[s.name] || [`Fine-tuning study: ${s.name}`, "Scored on the 2,003 dev tickets."];
+    return `<section class="panel"><h2>${esc(title)}<span class="sub">${esc(sub)}</span></h2>
+      ${s.finding ? `<div class="result" style="margin:0 0 14px">${esc(s.finding)}</div>` : ""}
+      <div class="scroll"><table><tr><th>Model</th>${weeks.map((w) => `<th class="num">Week ${w}</th>`).join("")}<th class="num">vs baseline, week ${last}</th>
+        <th class="num">Best epoch, week ${last}</th><th class="num">Unknown intents ≥ 90% sure, week ${weeks[0]}</th><th class="num">GPU training, week ${last}</th></tr>` +
+      variants.map((v) => { const l = at(v, last), f = at(v, weeks[0]); const ref = l?.kind === "reference";
+        const gap = l && base != null && v !== "baseline" ? l.accuracy - base : null;
+        return `<tr${v === bestRow ? ' class="sel"' : ""}><td>${ref ? `<span class="sub">reference:</span> ` : ""}<b>${esc(v)}</b></td>
+          ${weeks.map((w) => `<td class="num">${p(at(v, w)?.accuracy)}</td>`).join("")}
+          <td class="num" style="color:${gap == null ? "inherit" : gap > 0 ? "var(--good)" : "var(--bad)"}">${gap == null ? "–" : (gap > 0 ? "+" : "") + (100 * gap).toFixed(1)}</td>
+          <td class="num">${l?.best_epoch ? `${l.best_epoch} of ${l.epochs}` : "–"}</td>
+          <td class="num">${f?.unseen_confident == null ? "–" : `${f.unseen_confident} <span class="sub">of ${f.unseen_tickets}</span>`}</td>
+          <td class="num">${l?.train_seconds ? Math.round(l.train_seconds) + "s" : "–"}</td></tr>`; }).join("") +
+      `</table></div><p class="sub" style="margin:10px 0 0">Highlighted: the best fine-tuned model at week ${last}. "Unknown intents ≥ 90% sure" counts dev tickets whose intent the model never saw in training but it labelled with at least 90% confidence: those would slip past routing.</p></section>`;
+  }).join("");
+}
+function smStudies(studies) {
+  const s = (studies || []).find((x) => x.name === "learning_curve");
+  $("sm-study-panel").style.display = s ? "" : "none";
+  if (!s) return;
+  const sizes = [...new Set(s.points.map((p) => p.size))].sort((a, b) => a - b);
+  const el = $("sm-study"), W = el.clientWidth || 900, H = 250, L = 44, R = 130, T = 14, B = 40;
+  const lx = (n) => L + (Math.log(n) - Math.log(sizes[0])) / Math.max(1e-9, Math.log(sizes[sizes.length - 1]) - Math.log(sizes[0])) * (W - L - R);
+  const y = (v) => T + (1 - v) * (H - T - B);
+  let svg = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${100 * v}%</text>`).join("");
+  svg += sizes.map((n) => `<text x="${lx(n)}" y="${H - 22}" text-anchor="middle" font-size="11" fill="var(--muted)">${n.toLocaleString()}</text>`).join("");
+  svg += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">training tickets (log scale)</text>`;
+  const labels = [];
+  for (const [kind, name, color] of [["finetune", "ModernBERT", "var(--warn)"], ["baseline", "Baseline", "var(--bar)"]]) {
+    const pts = s.points.filter((p) => p.kind === kind);
+    if (!pts.length) continue;
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map((p) => `${lx(p.size)},${y(p.accuracy)}`).join(" ")}"/>`;
+    svg += pts.map((p) => `<circle cx="${lx(p.size)}" cy="${y(p.accuracy)}" r="3.5" fill="${color}"><title>${name}, ${p.size.toLocaleString()} tickets: ${(100 * p.accuracy).toFixed(1)}%</title></circle>`).join("");
+    labels.push({ y: y(pts[pts.length - 1].accuracy) + 4, name, color });
+  }
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 13);
+  svg += labels.map((l) => `<text x="${W - R + 6}" y="${l.y}" font-size="11" fill="${l.color}">${l.name}</text>`).join("");
+  const p = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+  const row = (n, k) => s.points.find((q) => q.size === n && q.kind === k);
+  el.innerHTML = (s.finding ? `<div class="result" style="margin:0 0 14px">${esc(s.finding)}</div>` : "") +
+    `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Accuracy by training size">${svg}</svg>` +
+    `<div class="scroll"><table><tr><th>Training tickets</th><th class="num">Baseline</th><th class="num">ModernBERT</th><th class="num">Gap</th><th class="num">ModernBERT GPU training</th></tr>` +
+    sizes.map((n) => { const b = row(n, "baseline"), f = row(n, "finetune"); const gap = b && f ? f.accuracy - b.accuracy : null;
+      return `<tr><td><b>${n.toLocaleString()}</b></td><td class="num">${p(b?.accuracy)}</td><td class="num">${p(f?.accuracy)}</td>
+        <td class="num" style="color:${gap == null ? "inherit" : gap > 0 ? "var(--good)" : "var(--bad)"}">${gap == null ? "–" : (gap > 0 ? "+" : "") + (100 * gap).toFixed(1)}</td>
+        <td class="num">${f?.train_seconds == null ? "–" : Math.round(f.train_seconds) + "s"}</td></tr>`; }).join("") + `</table></div>`;
 }
 function smModels(models) {
   const base = models.filter((m) => m.kind === "baseline" || m.kind === "finetune");
@@ -1426,7 +1494,7 @@ function smModels(models) {
       <td class="num"><b>${p(m.metrics.accuracy)}</b></td><td class="num">${m.metrics.macro_f1.toFixed(3)}</td><td class="num">${p(m.metrics.drift_accuracy)}</td>
       <td class="num">${int(m.metrics.unseen_tickets)} <span class="sub">(${int(m.metrics.unseen_confident)} sure)</span></td><td class="num">${m.kind === "finetune" ? `${Math.round(m.training.train_seconds)}s <span class="sub">GPU</span>` : `${m.training.seconds}s`}</td>
       <td><code title="${esc(m.sha256)}">${esc(m.sha256.slice(0, 12))}…</code></td></tr>`).join("") + `</table>`;
-  $("sm-mnote").textContent = `Accuracy is on the same 1,000 eval tickets as Haiku's ${haiku == null ? "" : p(haiku) + " "}(Haiku sees no training data, only the intent list). Until week 5 the small model has never seen the 10 new intents, so the ${base[0].metrics.drift_tickets} eval tickets that belong to them can't be right; "≥ 90% sure" counts how often it was confidently wrong on them, which would slip past routing. The slow loop will send a ticket to the small model only when its calibrated confidence clears a threshold (Day 19).`;
+  $("sm-mnote").textContent = `Accuracy is on the same 1,000 eval tickets as Haiku's ${haiku == null ? "" : p(haiku) + " "}(Haiku sees no training data, only the intent list). Until week 5 the small model has never seen most of the 10 new intents (${base[0].metrics.drift_tickets} eval tickets belong to them; a few of Haiku's wrong labels sneak two of them in early), so the ${(base.find((m) => m.week === 1 && m.kind === "baseline" && m.variant === "full") || base[0]).metrics.unseen_tickets} week-1 eval tickets whose intent it has never seen can't be right; "≥ 90% sure" counts how often it was confidently wrong on them, which would slip past routing. The slow loop will send a ticket to the small model only when its calibrated confidence clears a threshold (Day 19).`;
 }
 $("sm-run").addEventListener("change", () => { sm.run = $("sm-run").value; sm.week = null; loadSmall(); });
 $("sm-variant").addEventListener("change", () => { sm.variant = $("sm-variant").value; loadSmall(); });
