@@ -43,6 +43,16 @@ CREATE TABLE IF NOT EXISTS calls (
 );
 CREATE INDEX IF NOT EXISTS calls_run ON calls(run_id);
 CREATE INDEX IF NOT EXISTS calls_ts ON calls(ts);
+-- covering indexes for the dashboard's cost summaries: they never read the large JSON columns
+CREATE INDEX IF NOT EXISTS calls_cost ON calls(cached, input_tokens, output_tokens, cost_usd);
+CREATE INDEX IF NOT EXISTS calls_latency ON calls(cached, latency_s);
+CREATE INDEX IF NOT EXISTS calls_by_run
+    ON calls(run_id, cached, input_tokens, output_tokens, cost_usd);
+CREATE INDEX IF NOT EXISTS calls_by_model
+    ON calls(model, cached, input_tokens, output_tokens, cost_usd);
+CREATE INDEX IF NOT EXISTS calls_by_role
+    ON calls(role, cached, input_tokens, output_tokens, cost_usd);
+CREATE INDEX IF NOT EXISTS calls_timeline ON calls(cached, ts, run_id, cost_usd);
 """
 
 SUMMARY_COLUMNS = """
@@ -141,13 +151,16 @@ class CallStore:
             r["cache_hit_rate"] = r["cache_hits"] / r["calls"] if r["calls"] else 0.0
         return rows
 
-    def timeline(self) -> list[dict[str, Any]]:
-        """Cumulative money spent after each API call (cache hits spend nothing)."""
+    def timeline(self, bucket_s: int = 600) -> list[dict[str, Any]]:
+        """Cumulative money spent, one point per `bucket_s` seconds that had API calls (cache hits
+        spend nothing). Bucketed in SQL so a project with ~100k calls stays a few hundred points."""
         points, total = [], 0.0
         for r in self._all(
-            "SELECT ts, run_id, cost_usd FROM calls WHERE cached = 0 ORDER BY ts, id"
+            "SELECT MAX(ts) AS ts, MAX(run_id) AS run_id, SUM(cost_usd) AS cost FROM calls "
+            "WHERE cached = 0 GROUP BY CAST(ts / ? AS INTEGER) ORDER BY 1",
+            (bucket_s,),
         ):
-            total += r["cost_usd"]
+            total += r["cost"] or 0.0
             points.append({"ts": r["ts"], "run_id": r["run_id"], "spent_usd": total})
         return points
 

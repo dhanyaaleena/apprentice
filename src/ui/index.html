@@ -289,15 +289,50 @@
     main { padding: 20px 16px 56px; }
     .bench { grid-template-columns: 1fr; }
   }
+  /* ---- Findings & progress ---- */
+  #fd-body > .panel, #fd-body > .two, #phases > .panel, #tab-progress > .panel { margin-bottom: 16px; }
+  .tag.next { background: var(--accent-soft); color: var(--accent); }
+  .hero-line { font-size: 19px; line-height: 1.5; max-width: 860px; margin: 4px 0 0; color: var(--ink); }
+  .hero-line b { font-weight: 650; }
+  .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .stat-tile .k { color: var(--muted); font-size: 12.5px; }
+  .stat-tile .v { font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .stat-tile .d { color: var(--ink-2); font-size: 12.5px; margin-top: 4px; line-height: 1.45; }
+  .fchart { position: relative; }
+  .fchart svg { display: block; width: 100%; height: auto; }
+  .ftip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; box-shadow: var(--shadow); white-space: nowrap; display: none; z-index: 2; }
+  .ftip .row { display: flex; align-items: center; gap: 6px; } .ftip .sw { width: 9px; height: 9px; border-radius: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .legend i.dash { height: 0; border-top: 2px dashed var(--muted); border-radius: 0; width: 16px; }
+  .ticket { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 14px 16px; background: var(--panel); }
+  .ticket h3 { margin: 0 0 6px; font-size: 14px; } .ticket q { display: block; font-size: 15px; margin: 6px 0 8px; quotes: "“" "”"; }
+  .ticket .kv { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+  .tickets { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .note-list { margin: 0; padding-left: 18px; line-height: 1.6; } .note-list li { margin: 4px 0; }
+  .tl-day { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+  .tl-day:first-child { border-top: 0; }
+  .tl-num { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 650; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--line-2); color: var(--ink-2); background: var(--raised); }
+  .tl-day.done .tl-num { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 35%, var(--line)); color: var(--good); }
+  .tl-day.partial .tl-num { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); color: var(--warn); }
+  .tl-day.now .tl-num { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--accent); }
+  .tl-title { font-weight: 600; } .tl-built { color: var(--ink-2); margin-top: 3px; line-height: 1.5; }
+  .tl-result { margin-top: 5px; line-height: 1.5; } .tl-result::before { content: "Result: "; color: var(--muted); }
+  .tl-see { font-size: 12.5px; white-space: nowrap; }
+  @media (max-width: 720px) { .tl-day { grid-template-columns: 44px 1fr; } .tl-see { grid-column: 2; } }
   /* ---- Paper: the light theme (always on; overrides the system dark mode) ---- */
-  :root[data-theme] { --shadow: 0 1px 2px rgba(20, 20, 30, .04), 0 2px 8px rgba(20, 20, 30, .04); --accent-ink: #ffffff; }
+  :root[data-theme] { --shadow: none; --accent-ink: #ffffff; --radius: 8px; --radius-s: 6px; }
   :root[data-theme="paper"] {
-    --bg: #f7f5f1; --panel: #fffefc; --raised: #f9f7f3; --ink: #23201b; --ink-2: #4a453d; --muted: #7d766b;
-    --line: #ebe6dd; --line-2: #ddd6ca;
-    --accent: #0f766e; --accent-soft: #e3f1ee; --accent-line: #b5dcd6;
-    --good: #2f7d4f; --good-soft: #e5f2e9; --warn: #b4610f; --warn-soft: #fbeedd; --bad: #b9382f; --bar: #0f766e; --series-2: #9b59b6;
+    --bg: #ffffff; --panel: #ffffff; --raised: #f8f9fa; --ink: #202124; --ink-2: #3c4043; --muted: #5f6368;
+    --line: #e8eaed; --line-2: #dadce0;
+    --accent: #1a73e8; --accent-soft: #e8f0fe; --accent-line: #c6dafc;
+    --good: #2f7d4f; --good-soft: #e5f2e9; --warn: #b4610f; --warn-soft: #fbeedd; --bad: #b9382f; --bar: #1a73e8; --series-2: #9b59b6;
   }
-  :root[data-theme] body { background: radial-gradient(1200px 380px at 70% -140px, var(--accent-soft), transparent 70%), var(--bg); }
+  :root[data-theme] body { background: var(--bg); }
+  :root[data-theme] .sidebar { background: #f8f9fa; }
 </style>
 <script>document.documentElement.dataset.theme = "paper";</script>
 </head>
@@ -308,8 +343,10 @@
     <div><div class="side-title">Larkspur Agent</div><div class="side-sub">Self-learning support</div></div>
   </div>
   <nav class="tabs" aria-label="Sections">
+    <div class="side-group">Overview</div>
+    <button data-tab="findings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>Findings</button>
     <div class="side-group">Agent</div>
-    <button data-tab="agent" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
+    <button data-tab="agent"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
     <button data-tab="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg>Simulation</button>
     <button data-tab="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.5 4.6V17h7v-3.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6zM9.5 21h5"/></svg>Memory</button>
     <button data-tab="smallmodel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>Small model</button>
@@ -331,7 +368,49 @@
 </aside>
 
 
-<main id="tab-agent">
+<main id="tab-findings">
+  <div class="page-head"><h2>What we found</h2>
+    <p class="hero-line" id="fd-hero">Loading…</p></div>
+  <section class="panel" id="fd-empty" style="display:none"></section>
+  <div id="fd-body">
+  <div class="stat-tiles" id="fd-tiles"></div>
+  <section class="panel"><h2>Accuracy by week<span class="sub">8,000 tickets, replayed three ways</span></h2>
+    <div class="legend" id="fd-acc-legend"></div><div class="fchart" id="fd-acc"></div></section>
+  <section class="two">
+    <div class="panel"><h2>Cost per 1,000 tickets</h2>
+      <div class="legend" id="fd-cost-legend"></div><div class="fchart" id="fd-cost"></div></div>
+    <div class="panel"><h2>Weekly exam<span class="sub">1,000 held-out tickets</span></h2>
+      <div class="legend" id="fd-exam-legend"></div><div class="fchart" id="fd-exam"></div></div>
+  </section>
+  <section class="panel"><h2>Three tickets</h2>
+    <div class="tickets" id="fd-tickets"></div></section>
+  <section class="panel"><h2>The small model takes over (arm C)</h2>
+    <div class="legend" id="fd-route-legend"></div><div class="fchart" id="fd-route"></div></section>
+  <section class="two">
+    <div class="panel"><h2>Fine-tuning vs data size<span class="sub">dev accuracy, log scale</span></h2>
+      <div class="legend" id="fd-lc-legend"></div><div class="fchart" id="fd-lc"></div></div>
+    <div class="panel"><h2>Small models by week<span class="sub">eval accuracy</span></h2>
+      <div class="legend" id="fd-sm-legend"></div><div class="fchart" id="fd-sm"></div></div>
+  </section>
+  <section class="two">
+    <div class="panel"><h2>Confidence intervals<span class="sub">95%, paired bootstrap</span></h2><div class="scroll" id="fd-ci"></div></div>
+    <div class="panel"><h2>Across seeds<span class="sub">weeks 3-8</span></h2><div class="scroll" id="fd-seeds"></div>
+      <p class="sub" style="margin:10px 0 0">At 250 tickets a week the gates reject most updates.</p></div>
+  </section>
+  <section class="two">
+    <div class="panel"><h2>Without Haiku's labels<span class="sub">reviewer labels only</span></h2><div class="scroll" id="fd-abl"></div></div>
+    <div class="panel"><h2>Rules changed along the way</h2>
+      <ul class="note-list">
+        <li><b>Router threshold</b> picked on dev tickets, not reviewed ones (those are all hard for Haiku).</li>
+        <li><b>Deploy gate v2.1:</b> a per-intent drop must be statistically clear; the old rule refused identical models.</li>
+        <li><b>Exam bug fixed:</b> it ignored memory and routing; arm C's exam rebuilt.</li>
+        <li><b>Cost cuts:</b> weekly candidates, exam every other week, small seeds, one ablation skipped.</li>
+      </ul></div>
+  </section>
+  </div>
+</main>
+
+<main id="tab-agent" class="hidden">
   <div class="page-head"><h2>Agent</h2>
     <p>Every ticket the agent has handled: the customer's message, the correct intent, the agent's top 3 guesses
       with confidence, and what it cost. Click a ticket to see the full trace and the exact model call.</p></div>
@@ -558,13 +637,15 @@
 </main>
 
 <main id="tab-progress" class="hidden">
-  <div class="page-head"><h2>Build progress</h2><p>The 28-day plan from PLAN.md. Ticked items are done; the outlined card is what's next.</p></div>
+  <div class="page-head"><h2>Build progress</h2><p>The 28-day plan, day by day.</p></div>
   <section class="panel">
     <h2>Overall</h2>
     <div class="progress"><i id="overall-bar" style="width:0"></i></div>
     <div class="sub" id="overall-text" style="margin-top:6px"></div>
   </section>
-  <section class="panel" id="phases"></section>
+  <section class="panel"><h2>Spend by day</h2>
+    <div class="fchart" id="pg-spend"></div></section>
+  <div id="phases"></div>
 </main>
 
 <aside id="drawer" class="hidden" aria-label="Call details"></aside>
@@ -582,12 +663,14 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["agent", "simulation", "memory", "smallmodel", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["findings", "agent", "simulation", "memory", "smallmodel", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "simulation") loadSimulation();
   if (b.dataset.tab === "memory") loadMemory();
+  if (b.dataset.tab === "findings") loadFindings();
+  if (b.dataset.tab === "progress") loadProgress();
   if (b.dataset.tab === "smallmodel") loadSmall();
   if (b.dataset.tab === "review") { loadReview(); let m = new URLSearchParams(location.search).get("review") || "intents"; if (!location.search.includes("review=")) { try { m = localStorage.getItem("reviewMode") || m; } catch (e) {} } setReviewMode(m); }
   if (b.dataset.tab === "storage") loadStorage();
@@ -1855,13 +1938,148 @@ function plan(p) {
   $("overall-text").textContent = `${p.items_done} of ${p.items_total} checklist items done` +
     (p.current_day ? ` · next up: Day ${p.current_day}` : " · all done");
   $("where").textContent = p.current_day ? `Day ${p.current_day} of 28 · ${Math.round(100 * share)}% built` : "All 28 days done";
-  $("phases").innerHTML = p.phases.map((ph) => `<div class="phase">
+  if (false) $("phases").innerHTML = p.phases.map((ph) => `<div class="phase">
     <div class="phase-head"><h2 style="margin:0">Phase ${ph.number}: ${esc(ph.name)}</h2>
       <span class="sub">days ${esc(ph.days)} · ${ph.items_done}/${ph.items_total}</span></div>
     <div class="days">${ph.day_list.map((d) => `<div class="day ${d.complete ? "done" : ""} ${d.number === p.current_day ? "now" : ""}">
       <div class="t">Day ${d.number}: ${esc(d.title)}</div>
       <ul>${d.items.map((i) => `<li class="${i.done ? "x" : ""}">${i.done ? "✓ " : ""}${esc(i.text)}</li>`).join("")}</ul>
       ${d.done_when ? `<div class="dw"><b>Done when:</b> ${esc(d.done_when)}</div>` : ""}</div>`).join("")}</div></div>`).join("");
+}
+
+const FC = { A: "#2a78d6", B: "#eb6834", C: "#1baf7a" };
+const pct1 = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
+
+/* A line chart with a hover crosshair and tooltip. series: [{name, color, dash, points: [[x, y]]}] */
+function fchart(el, cfg) {
+  const W = el.clientWidth || 860, H = cfg.height || 260, L = 48, R = 18, T = 12, B = 36;
+  const xs = [...new Set(cfg.series.flatMap((s) => s.points.map((p) => p[0])))].sort((a, b) => a - b);
+  const tx = (v) => cfg.logX ? Math.log(v) : v;
+  const x = (v) => L + (xs.length > 1 ? (tx(v) - tx(xs[0])) / (tx(xs[xs.length - 1]) - tx(xs[0])) : 0.5) * (W - L - R);
+  const y = (v) => T + (1 - (v - cfg.yMin) / (cfg.yMax - cfg.yMin)) * (H - T - B);
+  const fmt = cfg.fmt || ((v) => (100 * v).toFixed(0) + "%");
+  let s = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = cfg.yMin + i * (cfg.yMax - cfg.yMin) / 4;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+  }
+  s += xs.map((v) => `<text x="${x(v)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${cfg.xFmt ? cfg.xFmt(v) : v}</text>`).join("");
+  if (cfg.xLabel) s += `<text x="${(L + W - R) / 2}" y="${H}" text-anchor="middle" font-size="11" fill="var(--muted)">${cfg.xLabel}</text>`;
+  for (const m of cfg.marks || []) s += `<line x1="${x(m.x)}" x2="${x(m.x)}" y1="${T}" y2="${H - B}" stroke="var(--line-2)" stroke-dasharray="3 3"/><text x="${x(m.x) + 4}" y="${T + 10}" font-size="10.5" fill="var(--muted)">${esc(m.label)}</text>`;
+  for (const r of cfg.refs || []) s += `<line x1="${L}" x2="${W - R}" y1="${y(r.y)}" y2="${y(r.y)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${L + 6}" y="${y(r.y) - 6}" font-size="11" fill="var(--muted)">${esc(r.label)}</text>`;
+  for (const se of cfg.series) {
+    const pts = se.points.filter((p) => p[1] != null);
+    s += `<polyline fill="none" stroke="${se.color}" stroke-width="2" ${se.dash ? 'stroke-dasharray="6 4"' : ""} points="${pts.map((p) => `${x(p[0])},${y(p[1])}`).join(" ")}"/>`;
+    s += pts.map((p) => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${se.color}" stroke="var(--panel)" stroke-width="2"/>`).join("");
+  }
+  s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-2)" stroke-opacity=".35" style="display:none"/>`;
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="hit"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.label || "chart")}">${s}</svg><div class="ftip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".ftip"), xh = el.querySelector(".xh");
+  el.querySelector(".hit").addEventListener("mousemove", (ev) => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width;
+    const xv = xs.reduce((a, b) => Math.abs(x(b) - mx) < Math.abs(x(a) - mx) ? b : a);
+    xh.setAttribute("x1", x(xv)); xh.setAttribute("x2", x(xv)); xh.style.display = "";
+    const rows = cfg.series.map((se) => { const p = se.points.find((q) => q[0] === xv); return p && p[1] != null ? `<div class="row"><i class="sw" style="background:${se.color}"></i>${esc(se.name)}: <b>${(cfg.tipFmt || fmt)(p[1])}</b></div>` : ""; }).join("");
+    tip.innerHTML = `<div style="margin-bottom:4px;color:var(--muted)">${cfg.xName || "Week"} ${cfg.xFmt ? cfg.xFmt(xv) : xv}</div>${rows}`;
+    tip.style.display = "block";
+    const px = x(xv) * r.width / W; tip.style.left = Math.min(px + 12, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = "8px";
+  });
+  el.querySelector(".hit").addEventListener("mouseleave", () => { tip.style.display = "none"; xh.style.display = "none"; });
+}
+function flegend(el, items) {
+  el.innerHTML = items.map((i) => `<span><i class="${i.dash ? "dash" : ""}" style="${i.dash ? "" : `background:${i.color}`}"></i>${esc(i.name)}</span>`).join("");
+}
+
+let findingsData = null;
+async function loadFindings() {
+  if (!findingsData) findingsData = await (await fetch("/api/findings", { cache: "no-store" })).json();
+  const f = findingsData;
+  $("fd-empty").style.display = f.ready ? "none" : ""; $("fd-body").style.display = f.ready ? "" : "none";
+  if (!f.ready) { $("fd-hero").textContent = ""; $("fd-empty").innerHTML = `<h2>No results yet</h2><p class="sub">Run <code>make analysis</code> to build docs/results/summary.json.</p>`; return; }
+  const s = f.summary, a = s.arms, w38 = a.weeks_3_8, cost = a.weeks_6_8_cost_per_1000, ex = a.exam_week_8;
+  const d = (v) => (v > 0 ? "+" : "") + (100 * v).toFixed(1);
+  $("fd-hero").innerHTML = `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model: same accuracy at <b>a third of the cost</b>.`;
+  $("fd-tiles").innerHTML = [
+    ["Fast loop vs frozen", d(w38.B_minus_A.diff) + " pts", `${pct1(w38.accuracy.B.mean)} vs ${pct1(w38.accuracy.A.mean)}`],
+    ["Both loops vs fast loop", d(w38.C_minus_B.diff) + " pts", "no real difference"],
+    ["Cost per 1,000 tickets", "$" + cost.C.mean.toFixed(3), `vs $${cost.B.mean.toFixed(3)} fast loop`],
+    ["Week-8 exam, both vs fast", d(ex.C_minus_B.diff) + " pts", "the price of the saving"],
+  ].map(([k, v, t]) => `<div class="stat-tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${t}</div></div>`).join("");
+  const arms = [["A", "A: frozen"], ["B", "B: fast loop"], ["C", "C: both loops"]];
+  const ser = (key) => arms.map(([k, n]) => ({ name: n, color: FC[k], points: a.weekly.map((r) => [r.week, r[k][key]]) }));
+  const leg = arms.map(([k, n]) => ({ name: n, color: FC[k] }));
+  for (const id of ["fd-acc", "fd-cost", "fd-exam"]) flegend($(id + "-legend"), leg);
+  const marks = [{ x: 5, label: "new intents" }, { x: 6, label: "policy v2" }];
+  fchart($("fd-acc"), { series: ser("accuracy"), yMin: 0.75, yMax: 0.95, marks, label: "Accuracy by week", tipFmt: pct1 });
+  fchart($("fd-cost"), { series: ser("cost_per_1000"), yMin: 0, yMax: 0.32, height: 230, fmt: (v) => "$" + v.toFixed(2), tipFmt: (v) => "$" + v.toFixed(3), label: "Cost by week" });
+  fchart($("fd-exam"), { series: arms.map(([k, n]) => ({ name: n, color: FC[k], points: a.weekly.filter((r) => r[k].exam != null).map((r) => [r.week, r[k].exam]) })), yMin: 0.8, yMax: 0.96, height: 230, label: "Weekly exam", tipFmt: pct1 });
+  const rw = s.routing.new_intent_wrong_rate;
+  flegend($("fd-route-legend"), [{ name: "Share to small model", color: FC.A }, { name: "New-intent tickets it got wrong", color: FC.B }]);
+  fchart($("fd-route"), { series: [{ name: "Share to small model", color: FC.A, points: a.weekly.map((r) => [r.week, r.C.small_share]) },
+    { name: "New intents wrong", color: FC.B, points: a.weekly.map((r) => [r.week, rw[String(r.week)]]) }], yMin: 0, yMax: 1, height: 230, label: "Routing", tipFmt: pct1 });
+  const ft = s.finetuning, lc = ft.learning_curve_dev;
+  flegend($("fd-lc-legend"), [{ name: "Baseline", color: FC.A }, { name: "ModernBERT", color: FC.B }]);
+  fchart($("fd-lc"), { series: [["baseline", "Baseline", FC.A], ["finetune", "ModernBERT", FC.B]].map(([k, n, c]) => ({ name: n, color: c, points: lc.filter((q) => q.model === k).map((q) => [q.size, q.accuracy]) })),
+    yMin: 0.2, yMax: 1, logX: true, height: 230, xFmt: (v) => v.toLocaleString(), xName: "Tickets", xLabel: "training tickets", label: "Learning curve", tipFmt: pct1 });
+  const wk = [1, 2, 3, 4, 5, 6, 7, 8], fw = ft.weekly_eval;
+  flegend($("fd-sm-legend"), [{ name: "Baseline", color: FC.A }, { name: "Fine-tuned mpnet", color: FC.B }, { name: "ModernBERT (Day 18)", color: FC.C }, { name: "Haiku, no training", dash: true }]);
+  fchart($("fd-sm"), { series: [["baseline", "Baseline", FC.A], ["mpnet", "Fine-tuned mpnet", FC.B], ["modernbert_day18", "ModernBERT (Day 18)", FC.C]].map(([k, n, c]) => ({ name: n, color: c, points: wk.map((w) => [w, (fw[k] || {})[w] ?? null]) })),
+    yMin: 0.4, yMax: 1, height: 230, refs: [{ y: ft.haiku_eval, label: "Haiku, no training" }], label: "Small models by week", tipFmt: pct1 });
+  // tickets
+  $("fd-tickets").innerHTML = f.tickets.map((t) => t.key === "rejected" ? `<div class="ticket"><h3>${esc(t.title)}</h3>
+      <div class="kv">Week ${int(t.week)}: memory v${int(t.candidate)} against live v${int(t.current)}</div>
+      <q>${esc(t.reason)}</q>
+      <div class="kv">${t.broken.map((b) => `It would have broken “${esc(b.message)}”: right <b>${esc(b.right)}</b>, it said ${esc(b.candidate_said)}`).join("<br>")}</div>
+      <div class="kv" style="margin-top:8px">Refused; the live version stayed. <a href="#memory" class="go-tab" data-tab="memory">Memory tab →</a></div></div>`
+    : `<div class="ticket"><h3>${esc(t.title)}</h3><div class="kv">Week ${int(t.week)} · <code>${esc(t.ticket_id)}</code></div>
+      <q>${esc(t.message)}</q>
+      <div class="kv">True intent <b>${esc(t.gold_intent)}</b><br>${t.key === "fix" ? `Frozen agent said ${esc(t.frozen_intent)} · arm C said <b>${esc(t.top_intent)}</b> (memory ${esc(t.memory_version)})` : `Small model said <b>${esc(t.top_intent)}</b> at ${pct1(t.small_confidence)} confidence`}</div>
+
+      <button class="btn" data-trace="${int(t.id)}">Open trace</button></div>`).join("");
+  for (const b of document.querySelectorAll("#fd-tickets [data-trace]")) b.addEventListener("click", () => openTrace(+b.dataset.trace));
+  for (const a2 of document.querySelectorAll("#fd-tickets .go-tab")) a2.addEventListener("click", (e) => { e.preventDefault(); document.querySelector(`.tabs button[data-tab="${a2.dataset.tab}"]`).click(); });
+  // tables
+  const ci = (o) => `${pct1(o.mean)} <span class="sub">[${pct1(o.lo)}, ${pct1(o.hi)}]</span>`;
+  const di = (o) => `<b>${d(o.diff)}</b> <span class="sub">[${d(o.lo)}, ${d(o.hi)}]</span>`;
+  $("fd-ci").innerHTML = `<table><tr><th>Measure</th><th class="num">Value [95% CI]</th></tr>
+    <tr><td>Weeks 3-8 accuracy, A / B / C</td><td class="num">${ci(w38.accuracy.A)}<br>${ci(w38.accuracy.B)}<br>${ci(w38.accuracy.C)}</td></tr>
+    <tr><td>B − A</td><td class="num">${di(w38.B_minus_A)} pts</td></tr><tr><td>C − A</td><td class="num">${di(w38.C_minus_A)} pts</td></tr>
+    <tr><td>C − B</td><td class="num">${di(w38.C_minus_B)} pts</td></tr>
+    <tr><td>New intents, weeks 5-8: C − B</td><td class="num">${di(a.new_intents_weeks_5_8.C_minus_B)} pts</td></tr>
+    <tr><td>Week-8 exam: C − B</td><td class="num">${di(ex.C_minus_B)} pts</td></tr>
+    <tr><td>Fine-tuned mpnet − baseline, week-8 eval</td><td class="num">${di(ft.week8_mpnet_minus_baseline)} pts</td></tr></table>`;
+  $("fd-seeds").innerHTML = `<table><tr><th>Seed</th><th class="num">A</th><th class="num">B</th><th class="num">C</th><th class="num">B − A</th><th class="num">C − B</th></tr>` +
+    (f.seeds || []).map((r) => `<tr><td>${int(r.seed)} <span class="sub">${r.size === "full" ? "1,000/wk" : "250/wk"}</span></td>${["A (frozen)", "B (fast loop)", "C (both loops)"].map((k) => `<td class="num">${pct1(r.accuracy[k])}</td>`).join("")}
+      <td class="num">${d(r.paired["B-A"].diff)} <span class="sub">p ${r.paired["B-A"].p.toPrecision(2)}</span></td><td class="num">${d(r.paired["C-B"].diff)} <span class="sub">p ${r.paired["C-B"].p.toPrecision(2)}</span></td></tr>`).join("") + `</table>`;
+  const ab = (f.ablation || { rows: [] }).rows;
+  $("fd-abl").innerHTML = `<table><tr><th>Week</th><th>Labels</th><th class="num">Training rows</th><th class="num">Small model</th><th class="num">Whole system</th><th>Gate</th></tr>` +
+    ab.filter((r) => [1, 4, 6, 8].includes(r.week)).map((r) => `<tr><td>${int(r.week)}</td><td>${r.labels === "full" ? "reviewer + Haiku" : "reviewer only"}</td><td class="num">${int(r.train_rows)}</td>
+      <td class="num">${pct1(r.model_accuracy)}</td><td class="num">${pct1(r.system_accuracy)}</td><td><span class="tag ${r.gate_accepts ? "ok" : "no"}">${r.gate_accepts ? "accepts" : "refuses"}</span></td></tr>`).join("") + `</table>`;
+}
+
+async function loadProgress() {
+  const p = await (await fetch("/api/progress", { cache: "no-store" })).json();
+  const sp = p.spend_by_day || [];
+  if (sp.length) {
+    const el = $("pg-spend"), W = el.clientWidth || 860, H = 200, L = 48, R = 18, T = 14, B = 34, max = Math.max(...sp.map((x) => x.usd)) * 1.15;
+    const bw = (W - L - R) / sp.length, y = (v) => T + (1 - v / max) * (H - T - B);
+    let s = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${y(f * max)}" y2="${y(f * max)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(f * max) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">$${(f * max).toFixed(0)}</text>`).join("");
+    s += sp.map((x, i) => { const cx = L + i * bw + bw / 2, w = Math.min(46, bw - 10), top = y(x.usd);
+      return `<rect x="${cx - w / 2}" y="${top}" width="${w}" height="${H - B - top}" rx="4" fill="${FC.A}"><title>${x.date}: $${x.usd.toFixed(2)} over ${x.calls.toLocaleString()} calls</title></rect>
+        <text x="${cx}" y="${top - 5}" text-anchor="middle" font-size="11" fill="var(--ink-2)">$${x.usd.toFixed(2)}</text>
+        <text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${new Date(x.date + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}</text>`; }).join("");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spend by day">${s}</svg><p class="sub" style="margin:6px 0 0">Total: $${p.spent_total.toFixed(2)}</p>`;
+  }
+  const tabName = { storage: "Stored calls", dataset: "Dataset", policies: "Policies", agent: "Agent", results: "Results", simulation: "Simulation", review: "Review", memory: "Memory", smallmodel: "Small model", findings: "Findings" };
+  $("phases").innerHTML = p.phases.map((ph) => `<section class="panel"><h2>Phase ${ph.number}: ${esc(ph.name)}<span class="sub">Days ${esc(ph.days)} · ${ph.items_done} of ${ph.items_total} items done</span></h2>
+    ${ph.day_list.map((d) => `<div class="tl-day ${d.status} ${d.number === p.current_day ? "now" : ""}">
+      <div class="tl-num" title="${d.status === "done" ? "Done" : d.status === "partial" ? "Partly done" : "Not done yet"}">${d.status === "done" ? "✓" : d.number}</div>
+      <div><div class="tl-title">Day ${d.number}: ${esc(d.title)}${d.status === "partial" ? ' <span class="tag drift">partly done</span>' : ""}${d.number === p.current_day ? ' <span class="tag next">next</span>' : ""}</div>
+        ${d.built ? `<div class="tl-built">${esc(d.built)}</div>` : `<div class="tl-built">${d.items.map((i) => esc(i.text)).join("; ")}</div>`}
+        ${d.result ? `<div class="tl-result">${esc(d.result)}</div>` : ""}</div>
+      <div class="tl-see">${d.see ? `<a href="#${d.see}" class="go-tab" data-tab="${d.see}">${tabName[d.see] || d.see} →</a>` : ""}</div></div>`).join("")}</section>`).join("");
+  for (const a2 of document.querySelectorAll("#phases .go-tab")) a2.addEventListener("click", (e) => { e.preventDefault(); document.querySelector(`.tabs button[data-tab="${a2.dataset.tab}"]`).click(); });
 }
 
 async function refresh() {
@@ -1888,7 +2106,7 @@ setInterval(refresh, 5000);
 {
   let t = location.hash.slice(1);
   if (!t) { try { t = localStorage.getItem("tab"); } catch (e) {} }
-  (document.querySelector(`.tabs button[data-tab="${t || "agent"}"]`) || document.querySelector('.tabs button[data-tab="agent"]')).click();
+  (document.querySelector(`.tabs button[data-tab="${t || "findings"}"]`) || document.querySelector('.tabs button[data-tab="findings"]')).click();
 }
 </script>
 </body>

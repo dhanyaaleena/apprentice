@@ -71,7 +71,9 @@ def test_timeline_is_cumulative_and_skips_cache_hits(tmp_path: Path):
     add_call(store, 2, 0.01, True)
     add_call(store, 3, 0.02, False)
     points = summarize_costs(tmp_path / "calls.db")["timeline"]
-    assert [p["spent_usd"] for p in points] == pytest.approx([0.01, 0.03])
+    assert [p["spent_usd"] for p in points] == pytest.approx([0.03])  # one 10-minute bucket
+    per_second = CallStore(tmp_path / "calls.db").timeline(bucket_s=1)
+    assert [p["spent_usd"] for p in per_second] == pytest.approx([0.01, 0.03])
 
 
 def test_recent_is_newest_first_and_detail_has_request(tmp_path: Path):

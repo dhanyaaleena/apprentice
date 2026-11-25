@@ -17,6 +17,7 @@ from ui import grade_api, review_api
 from ui.agent_view import agent_overview, trace_detail, trace_page
 from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
+from ui.findings_view import findings_overview, progress_overview
 from ui.memory_view import memory_overview
 from ui.policies import policies_overview
 from ui.results import results_overview
@@ -85,6 +86,10 @@ class Handler(BaseHTTPRequestHandler):
                     ROOT, arg("run"), int(w) if w.isdigit() else None, arg("variant") or "full"
                 )
             )
+        elif path == "/api/findings":
+            self._json(findings_overview(ROOT))
+        elif path == "/api/progress":
+            self._json(progress_overview(ROOT))
         elif path == "/api/simulation":
             self._json(simulation_overview(ROOT))
         elif path == "/api/results":

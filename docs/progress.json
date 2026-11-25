@@ -1,0 +1,174 @@
+{
+ "note": "What each plan day built and found, for the dashboard's Build progress timeline. Numbers match the run records and docs/results/summary.json.",
+ "days": [
+  {
+   "day": 1,
+   "built": "LLM client: response cache, retries, token and cost accounting, a per-run budget guard; every call stored in runs/calls.db.",
+   "result": "One real call, then the same call free from the cache.",
+   "see": "storage"
+  },
+  {
+   "day": 2,
+   "built": "Banking77 download (checksum-pinned) and deterministic splits: 8 stream weeks of 1,000, dev 2,003, canary 200, weekly eval 1,000.",
+   "result": "10 intents held back until week 5; split IDs committed.",
+   "see": "dataset"
+  },
+  {
+   "day": 3,
+   "built": "Fictional Larkspur Bank policies: 19 pages, 77 sections, allowed actions per intent; policy v2 changes 13 values.",
+   "result": "Replies must cite a policy section.",
+   "see": "policies"
+  },
+  {
+   "day": 4,
+   "built": "The LLM intent classifier: the 77-intent catalog cached in the system prompt, structured output, top-3 guesses.",
+   "result": "Sonnet 84.0% on the 200 canary tickets.",
+   "see": "agent"
+  },
+  {
+   "day": 5,
+   "built": "Replies from the policy section and mock actions behind guardrails.",
+   "result": "Every reply, action and refusal traced per ticket.",
+   "see": "agent"
+  },
+  {
+   "day": 6,
+   "built": "Model benchmark and isotonic confidence calibration.",
+   "result": "Haiku 81.5% at $0.13 per 1,000 vs Sonnet 84.0% at $2.25; Haiku chosen. Calibration error 0.225 → 0.018.",
+   "see": "results"
+  },
+  {
+   "day": 7,
+   "built": "The 8-week stream simulator with the week-5 new intents and week-6 policy change; arm A (frozen).",
+   "result": "Every ticket of every week traced.",
+   "see": "simulation"
+  },
+  {
+   "day": 8,
+   "built": "The simulated reviewer (least-sure tickets plus a random sample, capped at 300 a week) and the human Review tab.",
+   "result": "Labels feed both learning loops.",
+   "see": "review"
+  },
+  {
+   "day": 9,
+   "built": "An Opus reply judge with three criteria and a grading screen.",
+   "result": "Your 50 hand grades are still pending.",
+   "see": "review"
+  },
+  {
+   "day": 10,
+   "built": "Metrics, weekly summaries and the full frozen run.",
+   "result": "Frozen Haiku: 86.3% on the weekly exam; stream 81-86%.",
+   "see": "simulation"
+  },
+  {
+   "day": 11,
+   "built": "Versioned memory: write-once versions, a live pointer, rollback.",
+   "result": "make rollback moves the pointer, never edits a version.",
+   "see": "memory"
+  },
+  {
+   "day": 12,
+   "built": "Retrieval of the 5 most similar reviewer corrections into each prompt (local embeddings).",
+   "result": "Haiku 81.5% → 90.5% on the canary for +$0.03 per 1,000.",
+   "see": "memory"
+  },
+  {
+   "day": 13,
+   "built": "One-line rules from repeated mix-ups, with caps and pruning.",
+   "result": "36 rules made it slightly worse (85.5% vs 87.0%): some encode noisy labels.",
+   "see": "memory"
+  },
+  {
+   "day": 14,
+   "built": "The regression + canary gate for memory updates.",
+   "result": "It rejected the rule-heavy version (kept 93.0% of past right answers; needs 98%).",
+   "see": "memory"
+  },
+  {
+   "day": 15,
+   "built": "Arm B: the fast loop end to end.",
+   "result": "Weeks 3-8: 88.2% vs the frozen 82.7% (+5.6 points).",
+   "see": "findings"
+  },
+  {
+   "day": 16,
+   "built": "Weekly training sets: reviewer labels plus Haiku's answers at >= 0.90 confidence, hashed and versioned.",
+   "result": "Haiku's confident labels are ~98% right.",
+   "see": "smallmodel"
+  },
+  {
+   "day": 17,
+   "built": "The baseline small model: frozen MiniLM embeddings + logistic regression.",
+   "result": "72.2% in week 1 → 91.4% in week 8; beats Haiku (86.3%) from week 5.",
+   "see": "smallmodel"
+  },
+  {
+   "day": 18,
+   "built": "Fine-tuning on Kaggle's free GPU, then a study: learning curve and three runs.",
+   "result": "Fine-tuned mpnet 92.1% vs the baseline's 91.4% at week 8: not worth a weekly GPU run, dropped.",
+   "see": "smallmodel"
+  },
+  {
+   "day": 19,
+   "built": "Routing: temperature scaling, a threshold chosen on dev, a cheap reply path.",
+   "result": "The small model takes 87% → 100% of next week's tickets.",
+   "see": "smallmodel"
+  },
+  {
+   "day": 20,
+   "built": "The deploy gate with a per-intent check, model cards, a live pointer.",
+   "result": "The plan's per-intent rule refused even identical models at this sample size; v2.1 made it sample-aware.",
+   "see": "smallmodel"
+  },
+  {
+   "day": 21,
+   "built": "Arm C: both loops end to end.",
+   "result": "Small model live after week 5; $0.09 per 1,000 vs B's $0.28 at the same accuracy.",
+   "see": "findings"
+  },
+  {
+   "day": 22,
+   "built": "Arms A, B and C with 3 seeds.",
+   "result": "At 1,000 tickets a week both loops win clearly; at 250 a week the gates are too strict to learn.",
+   "see": "findings"
+  },
+  {
+   "day": 23,
+   "built": "Ablation: the slow loop with reviewer labels only (the review-rate runs were skipped).",
+   "result": "Without Haiku's labels the small model never passes the gate.",
+   "see": "findings",
+   "status": "partial"
+  },
+  {
+   "day": 24,
+   "built": "Analysis: bootstrap CIs, paired comparisons, charts, one committed summary.",
+   "result": "B - A +5.6 [+4.7, +6.5]; C - B -0.3 [-1.1, +0.5].",
+   "see": "findings"
+  },
+  {
+   "day": 25,
+   "built": "CI on GitHub: lint, unit tests and a canary check on every pull request.",
+   "result": "Verified: a broken PR failed, a harmless one passed.",
+   "see": null
+  },
+  {
+   "day": 26,
+   "built": "README with findings, charts and three ticket traces.",
+   "result": "Followed end to end in a fresh clone.",
+   "see": null
+  },
+  {
+   "day": 27,
+   "built": "Review screen feeding the loops (optional).",
+   "result": "",
+   "see": "review"
+  },
+  {
+   "day": 28,
+   "built": "A 3-minute demo video and final polish.",
+   "result": "",
+   "see": null
+  }
+ ]
+}
