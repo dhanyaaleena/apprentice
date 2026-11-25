@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="760" height="380" fill="#fcfcfb"/>
+<text x="56" y="26" font-size="16" font-weight="600" fill="#0b0b0b">Small models on the weekly eval tickets</text>
+<text x="56" y="46" font-size="12" fill="#52514e">Each trained on that week's set (reviewer + Haiku labels).</text>
+<line x1="56" x2="610" y1="330.0" y2="330.0" stroke="#e8e7e3"/>
+<text x="48" y="334.0" text-anchor="end" font-size="11" fill="#52514e">40%</text>
+<line x1="56" x2="610" y1="265.0" y2="265.0" stroke="#e8e7e3"/>
+<text x="48" y="269.0" text-anchor="end" font-size="11" fill="#52514e">55%</text>
+<line x1="56" x2="610" y1="200.0" y2="200.0" stroke="#e8e7e3"/>
+<text x="48" y="204.0" text-anchor="end" font-size="11" fill="#52514e">70%</text>
+<line x1="56" x2="610" y1="135.0" y2="135.0" stroke="#e8e7e3"/>
+<text x="48" y="139.0" text-anchor="end" font-size="11" fill="#52514e">85%</text>
+<line x1="56" x2="610" y1="70.0" y2="70.0" stroke="#e8e7e3"/>
+<text x="48" y="74.0" text-anchor="end" font-size="11" fill="#52514e">100%</text>
+<text x="56.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">1</text>
+<text x="135.1" y="348" text-anchor="middle" font-size="11" fill="#52514e">2</text>
+<text x="214.3" y="348" text-anchor="middle" font-size="11" fill="#52514e">3</text>
+<text x="293.4" y="348" text-anchor="middle" font-size="11" fill="#52514e">4</text>
+<text x="372.6" y="348" text-anchor="middle" font-size="11" fill="#52514e">5</text>
+<text x="451.7" y="348" text-anchor="middle" font-size="11" fill="#52514e">6</text>
+<text x="530.9" y="348" text-anchor="middle" font-size="11" fill="#52514e">7</text>
+<text x="610.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">8</text>
+<text x="333" y="370" text-anchor="middle" font-size="11" fill="#52514e">Week</text>
+<text x="14" y="200" font-size="11" fill="#52514e" transform="rotate(-90 14 200)" text-anchor="middle">Accuracy</text>
+<line x1="56" x2="610" y1="129.4" y2="129.4" stroke="#52514e" stroke-dasharray="4 4"/>
+<text x="62" y="123.4" font-size="11" fill="#52514e">Haiku, no training</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="56.0,190.5 135.1,176.6 214.3,164.0 293.4,162.3 372.6,121.6 451.7,110.7 530.9,108.1 610.0,107.3"/>
+<circle cx="56.0" cy="190.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="176.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="164.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="162.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="121.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="110.7" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="108.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="107.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="56.0,192.2 135.1,163.2 214.3,162.3 293.4,155.8 372.6,109.4 451.7,105.1 530.9,106.4 610.0,102.9"/>
+<circle cx="56.0" cy="192.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="163.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="162.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="155.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="109.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="105.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="106.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="102.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="56.0,284.5 135.1,215.2 214.3,179.2 293.4,174.0 372.6,127.6 451.7,115.9 530.9,115.5 610.0,112.5"/>
+<circle cx="56.0" cy="284.5" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="215.2" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="179.2" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="174.0" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="127.6" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="115.9" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="115.5" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="112.5" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<rect x="618" y="98.93333333333331" width="8" height="8" rx="2" fill="#eb6834"/>
+<text x="630" y="106.9" font-size="12" fill="#0b0b0b">Fine-tuned mpnet</text>
+<rect x="618" y="117.26666666666665" width="8" height="8" rx="2" fill="#2a78d6"/>
+<text x="630" y="125.3" font-size="12" fill="#0b0b0b">Baseline</text>
+<rect x="618" y="136.46666666666667" width="8" height="8" rx="2" fill="#1baf7a"/>
+<text x="630" y="144.5" font-size="12" fill="#0b0b0b">ModernBERT (Day 18)</text>
+</svg>

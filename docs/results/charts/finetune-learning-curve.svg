@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="760" height="380" fill="#fcfcfb"/>
+<text x="56" y="26" font-size="16" font-weight="600" fill="#0b0b0b">Does fine-tuning win with more data?</text>
+<text x="56" y="46" font-size="12" fill="#52514e">True labels, nested subsets of the stream; scored on 2,003 dev tickets.</text>
+<line x1="56" x2="610" y1="330.0" y2="330.0" stroke="#e8e7e3"/>
+<text x="48" y="334.0" text-anchor="end" font-size="11" fill="#52514e">30%</text>
+<line x1="56" x2="610" y1="265.0" y2="265.0" stroke="#e8e7e3"/>
+<text x="48" y="269.0" text-anchor="end" font-size="11" fill="#52514e">48%</text>
+<line x1="56" x2="610" y1="200.0" y2="200.0" stroke="#e8e7e3"/>
+<text x="48" y="204.0" text-anchor="end" font-size="11" fill="#52514e">65%</text>
+<line x1="56" x2="610" y1="135.0" y2="135.0" stroke="#e8e7e3"/>
+<text x="48" y="139.0" text-anchor="end" font-size="11" fill="#52514e">82%</text>
+<line x1="56" x2="610" y1="70.0" y2="70.0" stroke="#e8e7e3"/>
+<text x="48" y="74.0" text-anchor="end" font-size="11" fill="#52514e">100%</text>
+<text x="56.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">500</text>
+<text x="194.5" y="348" text-anchor="middle" font-size="11" fill="#52514e">1,000</text>
+<text x="333.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">2,000</text>
+<text x="471.5" y="348" text-anchor="middle" font-size="11" fill="#52514e">4,000</text>
+<text x="610.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">8,000</text>
+<text x="333" y="370" text-anchor="middle" font-size="11" fill="#52514e">Training tickets (log scale)</text>
+<text x="14" y="200" font-size="11" fill="#52514e" transform="rotate(-90 14 200)" text-anchor="middle">Accuracy</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="56.0,161.2 194.5,133.0 333.0,115.1 471.5,107.5 610.0,102.3"/>
+<circle cx="56.0" cy="161.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="194.5" cy="133.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="333.0" cy="115.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="471.5" cy="107.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="102.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="56.0,316.6 194.5,180.0 333.0,133.0 471.5,107.8 610.0,98.4"/>
+<circle cx="56.0" cy="316.6" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="194.5" cy="180.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="333.0" cy="133.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="471.5" cy="107.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="98.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<rect x="618" y="94.37172812210252" width="8" height="8" rx="2" fill="#eb6834"/>
+<text x="630" y="102.4" font-size="12" fill="#0b0b0b">ModernBERT</text>
+<rect x="618" y="112.26588688395972" width="8" height="8" rx="2" fill="#2a78d6"/>
+<text x="630" y="120.3" font-size="12" fill="#0b0b0b">Baseline</text>
+</svg>

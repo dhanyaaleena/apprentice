@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="760" height="380" fill="#fcfcfb"/>
+<text x="56" y="26" font-size="16" font-weight="600" fill="#0b0b0b">Cost per 1,000 tickets by week</text>
+<text x="56" y="46" font-size="12" fill="#52514e">Recorded API cost. C's small model goes live after week 5.</text>
+<line x1="56" x2="610" y1="330.0" y2="330.0" stroke="#e8e7e3"/>
+<text x="48" y="334.0" text-anchor="end" font-size="11" fill="#52514e">$0.00</text>
+<line x1="56" x2="610" y1="265.0" y2="265.0" stroke="#e8e7e3"/>
+<text x="48" y="269.0" text-anchor="end" font-size="11" fill="#52514e">$0.08</text>
+<line x1="56" x2="610" y1="200.0" y2="200.0" stroke="#e8e7e3"/>
+<text x="48" y="204.0" text-anchor="end" font-size="11" fill="#52514e">$0.16</text>
+<line x1="56" x2="610" y1="135.0" y2="135.0" stroke="#e8e7e3"/>
+<text x="48" y="139.0" text-anchor="end" font-size="11" fill="#52514e">$0.24</text>
+<line x1="56" x2="610" y1="70.0" y2="70.0" stroke="#e8e7e3"/>
+<text x="48" y="74.0" text-anchor="end" font-size="11" fill="#52514e">$0.32</text>
+<text x="56.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">1</text>
+<text x="135.1" y="348" text-anchor="middle" font-size="11" fill="#52514e">2</text>
+<text x="214.3" y="348" text-anchor="middle" font-size="11" fill="#52514e">3</text>
+<text x="293.4" y="348" text-anchor="middle" font-size="11" fill="#52514e">4</text>
+<text x="372.6" y="348" text-anchor="middle" font-size="11" fill="#52514e">5</text>
+<text x="451.7" y="348" text-anchor="middle" font-size="11" fill="#52514e">6</text>
+<text x="530.9" y="348" text-anchor="middle" font-size="11" fill="#52514e">7</text>
+<text x="610.0" y="348" text-anchor="middle" font-size="11" fill="#52514e">8</text>
+<text x="333" y="370" text-anchor="middle" font-size="11" fill="#52514e">Week</text>
+<text x="14" y="200" font-size="11" fill="#52514e" transform="rotate(-90 14 200)" text-anchor="middle">$ per 1,000</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="56.0,150.1 135.1,151.7 214.3,152.2 293.4,152.6 372.6,152.1 451.7,152.3 530.9,151.8 610.0,151.0"/>
+<circle cx="56.0" cy="150.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="151.7" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="152.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="152.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="152.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="152.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="151.8" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="151.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="56.0,150.1 135.1,151.7 214.3,104.8 293.4,101.6 372.6,89.5 451.7,95.2 530.9,105.8 610.0,106.0"/>
+<circle cx="56.0" cy="150.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="151.7" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="104.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="101.6" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="89.5" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="95.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="105.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="106.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="56.0,150.1 135.1,128.5 214.3,111.2 293.4,104.4 372.6,103.0 451.7,256.8 530.9,256.3 610.0,256.5"/>
+<circle cx="56.0" cy="150.1" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="135.1" cy="128.5" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="214.3" cy="111.2" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="293.4" cy="104.4" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="372.6" cy="103.0" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="451.7" cy="256.8" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="530.9" cy="256.3" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="610.0" cy="256.5" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/>
+<rect x="618" y="101.97511125000003" width="8" height="8" rx="2" fill="#eb6834"/>
+<text x="630" y="110.0" font-size="12" fill="#0b0b0b">B: fast loop</text>
+<rect x="618" y="146.9653325" width="8" height="8" rx="2" fill="#2a78d6"/>
+<text x="630" y="155.0" font-size="12" fill="#0b0b0b">A: frozen</text>
+<rect x="618" y="252.52062" width="8" height="8" rx="2" fill="#1baf7a"/>
+<text x="630" y="260.5" font-size="12" fill="#0b0b0b">C: both loops</text>
+</svg>

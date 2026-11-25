@@ -328,7 +328,7 @@ Done when: ablation summaries are committed.
 
 **Day 24: analysis**
 
-- [ ] Bootstrap CIs, paired comparisons, all charts
+- [x] Bootstrap CIs, paired comparisons, all charts
 
 Done when: every number for the write-up comes from a committed summary.
 

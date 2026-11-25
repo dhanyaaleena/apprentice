@@ -1,0 +1,700 @@
+{
+ "note": "Every number in the write-up comes from this file (make analysis).",
+ "arms": {
+  "runs": {
+   "A": "sim-frozen-s0-full-classify-v1-reply-v1-claude-haiku-5-5",
+   "B": "sim-fast-s0-full-classify-v1-reply-v1-claude-haiku-5-5",
+   "C": "sim-both-s0-full-classify-v1-reply-v1-claude-haiku-5-5"
+  },
+  "weekly": [
+   {
+    "week": 1,
+    "A": {
+     "accuracy": 0.825,
+     "cost_per_1000": 0.22135924,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.825,
+     "cost_per_1000": 0.22135924,
+     "exam": null,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.825,
+     "cost_per_1000": 0.22135924,
+     "exam": null,
+     "small_share": 0.0
+    }
+   },
+   {
+    "week": 2,
+    "A": {
+     "accuracy": 0.856,
+     "cost_per_1000": 0.2194085,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.856,
+     "cost_per_1000": 0.2194085,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.876,
+     "cost_per_1000": 0.24804887,
+     "exam": 0.892,
+     "small_share": 0.0
+    }
+   },
+   {
+    "week": 3,
+    "A": {
+     "accuracy": 0.821,
+     "cost_per_1000": 0.2188489,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.873,
+     "cost_per_1000": 0.27714244,
+     "exam": null,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.885,
+     "cost_per_1000": 0.26930367,
+     "exam": null,
+     "small_share": 0.0
+    }
+   },
+   {
+    "week": 4,
+    "A": {
+     "accuracy": 0.827,
+     "cost_per_1000": 0.21838449999999998,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.879,
+     "cost_per_1000": 0.28114727,
+     "exam": 0.895,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.883,
+     "cost_per_1000": 0.277713,
+     "exam": 0.901,
+     "small_share": 0.0
+    }
+   },
+   {
+    "week": 5,
+    "A": {
+     "accuracy": 0.842,
+     "cost_per_1000": 0.21899840000000004,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.853,
+     "cost_per_1000": 0.296036875,
+     "exam": null,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.869,
+     "cost_per_1000": 0.2793618,
+     "exam": null,
+     "small_share": 0.0
+    }
+   },
+   {
+    "week": 6,
+    "A": {
+     "accuracy": 0.815,
+     "cost_per_1000": 0.2187241,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.877,
+     "cost_per_1000": 0.28898712,
+     "exam": 0.909,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.842,
+     "cost_per_1000": 0.09010280999999999,
+     "exam": 0.876,
+     "small_share": 0.999
+    }
+   },
+   {
+    "week": 7,
+    "A": {
+     "accuracy": 0.811,
+     "cost_per_1000": 0.2193789,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.902,
+     "cost_per_1000": 0.27599830000000003,
+     "exam": null,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.894,
+     "cost_per_1000": 0.0907229,
+     "exam": null,
+     "small_share": 1.0
+    }
+   },
+   {
+    "week": 8,
+    "A": {
+     "accuracy": 0.844,
+     "cost_per_1000": 0.22035036000000002,
+     "exam": 0.863,
+     "small_share": 0.0
+    },
+    "B": {
+     "accuracy": 0.91,
+     "cost_per_1000": 0.27572293999999997,
+     "exam": 0.927,
+     "small_share": 0.0
+    },
+    "C": {
+     "accuracy": 0.904,
+     "cost_per_1000": 0.09043616,
+     "exam": 0.904,
+     "small_share": 0.999
+    }
+   }
+  ],
+  "weeks_3_8": {
+   "accuracy": {
+    "A": {
+     "mean": 0.8266666666666667,
+     "lo": 0.8168333333333333,
+     "hi": 0.837,
+     "n": 6000
+    },
+    "B": {
+     "mean": 0.8823333333333333,
+     "lo": 0.874,
+     "hi": 0.8903333333333333,
+     "n": 6000
+    },
+    "C": {
+     "mean": 0.8795,
+     "lo": 0.871,
+     "hi": 0.8871666666666667,
+     "n": 6000
+    }
+   },
+   "B_minus_A": {
+    "diff": 0.05566666666666664,
+    "lo": 0.04666249999999997,
+    "hi": 0.06466666666666665,
+    "n": 6000
+   },
+   "C_minus_A": {
+    "diff": 0.05283333333333329,
+    "lo": 0.043487499999999985,
+    "hi": 0.06217083333333334,
+    "n": 6000
+   },
+   "C_minus_B": {
+    "diff": -0.0028333333333333544,
+    "lo": -0.011333333333333306,
+    "hi": 0.005499999999999949,
+    "n": 6000
+   }
+  },
+  "weeks_6_8_cost_per_1000": {
+   "A": {
+    "mean": 0.21948445333333333,
+    "lo": 0.21830813424999998,
+    "hi": 0.22088893483333336,
+    "n": 3000
+   },
+   "B": {
+    "mean": 0.28023612000000003,
+    "lo": 0.27774472787500004,
+    "hi": 0.28298386275,
+    "n": 3000
+   },
+   "C": {
+    "mean": 0.09042062333333335,
+    "lo": 0.0894744405,
+    "hi": 0.09140543233333334,
+    "n": 3000
+   }
+  },
+  "new_intents_weeks_5_8": {
+   "accuracy": {
+    "A": {
+     "mean": 0.8035538005923001,
+     "lo": 0.7788746298124383,
+     "hi": 0.8272704837117472,
+     "n": 1013
+    },
+    "B": {
+     "mean": 0.8529121421520237,
+     "lo": 0.8311944718657454,
+     "hi": 0.8756169792694966,
+     "n": 1013
+    },
+    "C": {
+     "mean": 0.7936821322803553,
+     "lo": 0.7689782823297138,
+     "hi": 0.8193484698914116,
+     "n": 1013
+    }
+   },
+   "C_minus_B": {
+    "diff": -0.059230009871668376,
+    "lo": -0.08489634748272457,
+    "hi": -0.03455083909180656,
+    "n": 1013
+   }
+  },
+  "exam_week_8": {
+   "accuracy": {
+    "A": {
+     "mean": 0.863,
+     "lo": 0.84,
+     "hi": 0.884,
+     "n": 1000
+    },
+    "B": {
+     "mean": 0.927,
+     "lo": 0.911,
+     "hi": 0.942,
+     "n": 1000
+    },
+    "C": {
+     "mean": 0.904,
+     "lo": 0.885,
+     "hi": 0.922,
+     "n": 1000
+    }
+   },
+   "C_minus_B": {
+    "diff": -0.02300000000000002,
+    "lo": -0.041999999999999926,
+    "hi": -0.006000000000000005,
+    "n": 1000
+   }
+  }
+ },
+ "finetuning": {
+  "learning_curve_dev": [
+   {
+    "size": 500,
+    "model": "baseline",
+    "accuracy": 0.7543684473290065
+   },
+   {
+    "size": 1000,
+    "model": "baseline",
+    "accuracy": 0.8302546180728907
+   },
+   {
+    "size": 2000,
+    "model": "baseline",
+    "accuracy": 0.8786819770344483
+   },
+   {
+    "size": 4000,
+    "model": "baseline",
+    "accuracy": 0.8991512730903645
+   },
+   {
+    "size": 8000,
+    "model": "baseline",
+    "accuracy": 0.9131303045431852
+   },
+   {
+    "size": 500,
+    "model": "finetune",
+    "accuracy": 0.3359960059910135
+   },
+   {
+    "size": 1000,
+    "model": "finetune",
+    "accuracy": 0.7039440838741887
+   },
+   {
+    "size": 2000,
+    "model": "finetune",
+    "accuracy": 0.8302546180728907
+   },
+   {
+    "size": 4000,
+    "model": "finetune",
+    "accuracy": 0.8981527708437343
+   },
+   {
+    "size": 8000,
+    "model": "finetune",
+    "accuracy": 0.9236145781328008
+   }
+  ],
+  "weekly_eval": {
+   "baseline": {
+    "1": 0.722,
+    "2": 0.754,
+    "3": 0.783,
+    "4": 0.787,
+    "5": 0.881,
+    "6": 0.906,
+    "7": 0.912,
+    "8": 0.914
+   },
+   "modernbert_day18": {
+    "1": 0.505,
+    "2": 0.665,
+    "3": 0.748,
+    "4": 0.76,
+    "5": 0.867,
+    "6": 0.894,
+    "7": 0.895,
+    "8": 0.902
+   },
+   "mpnet": {
+    "1": 0.718,
+    "2": 0.785,
+    "3": 0.787,
+    "4": 0.802,
+    "5": 0.909,
+    "6": 0.919,
+    "7": 0.916,
+    "8": 0.924
+   }
+  },
+  "week8_mpnet_seeds": [
+   0.924,
+   0.919,
+   0.919
+  ],
+  "week8_mpnet_minus_baseline": {
+   "diff": 0.010000000000000009,
+   "lo": -0.0030000000000000027,
+   "hi": 0.02300000000000002,
+   "n": 1000
+  },
+  "haiku_eval": 0.863
+ },
+ "routing": {
+  "new_intent_wrong_rate": {
+   "1": null,
+   "2": null,
+   "3": null,
+   "4": null,
+   "5": null,
+   "6": 0.30739299610894943,
+   "7": 0.1422924901185771,
+   "8": 0.13306451612903225
+  }
+ },
+ "seeds": [
+  {
+   "seed": 0,
+   "size": "full",
+   "accuracy": {
+    "A (frozen)": 0.8266666666666667,
+    "B (fast loop)": 0.8823333333333333,
+    "C (both loops)": 0.8795
+   },
+   "cost_weeks_6_8": {
+    "A (frozen)": 0.21948445333333333,
+    "B (fast loop)": 0.28023612000000003,
+    "C (both loops)": 0.09042062333333335
+   },
+   "paired": {
+    "B-A": {
+     "diff": 0.05566666666666664,
+     "p": 2.3536364363032002e-33,
+     "tickets": 6000
+    },
+    "C-A": {
+     "diff": 0.05283333333333329,
+     "p": 4.293118934643867e-28,
+     "tickets": 6000
+    },
+    "C-B": {
+     "diff": -0.0028333333333333544,
+     "p": 0.5075874560864017,
+     "tickets": 6000
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "size": "n250",
+   "accuracy": {
+    "A (frozen)": 0.8226666666666667,
+    "B (fast loop)": 0.8233333333333334,
+    "C (both loops)": 0.848
+   },
+   "cost_weeks_6_8": {
+    "A (frozen)": 0.2188609866666667,
+    "B (fast loop)": 0.24528085333333335,
+    "C (both loops)": 0.25762508
+   },
+   "paired": {
+    "B-A": {
+     "diff": 0.0006666666666667043,
+     "p": 1.0,
+     "tickets": 1500
+    },
+    "C-A": {
+     "diff": 0.02533333333333332,
+     "p": 0.0019425319700803385,
+     "tickets": 1500
+    },
+    "C-B": {
+     "diff": 0.024666666666666615,
+     "p": 0.0015581706108055654,
+     "tickets": 1500
+    }
+   }
+  },
+  {
+   "seed": 2,
+   "size": "n250",
+   "accuracy": {
+    "A (frozen)": 0.8226666666666667,
+    "B (fast loop)": 0.8253333333333334,
+    "C (both loops)": 0.8313333333333334
+   },
+   "cost_weeks_6_8": {
+    "A (frozen)": 0.2188609866666667,
+    "B (fast loop)": 0.2600601066666667,
+    "C (both loops)": 0.2538072666666667
+   },
+   "paired": {
+    "B-A": {
+     "diff": 0.002666666666666706,
+     "p": 0.7596492883236297,
+     "tickets": 1500
+    },
+    "C-A": {
+     "diff": 0.008666666666666711,
+     "p": 0.20311681873649556,
+     "tickets": 1500
+    },
+    "C-B": {
+     "diff": 0.006000000000000005,
+     "p": 0.379999396411918,
+     "tickets": 1500
+    }
+   }
+  }
+ ],
+ "ablation_labels": {
+  "run": "sim-frozen-s0-full-classify-v1-reply-v1-claude-haiku-5-5",
+  "policy": "v2.1-sample-aware",
+  "haiku_alone": 0.863,
+  "rows": [
+   {
+    "week": 1,
+    "labels": "full",
+    "train_rows": 662,
+    "model_accuracy": 0.722,
+    "router_dev_coverage": 0.766,
+    "system_accuracy": 0.845,
+    "system_coverage": 0.752,
+    "cost_per_1000": 0.12146248130000001,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 84.5% vs 86.3%; 3 intent(s) fell clearly more than 10 points, worst declined_transfer 79% -> 14% (9 tickets lost, 0 gained)"
+   },
+   {
+    "week": 1,
+    "labels": "reviewer_only",
+    "train_rows": 254,
+    "model_accuracy": 0.398,
+    "router_dev_coverage": 0.23,
+    "system_accuracy": 0.831,
+    "system_coverage": 0.227,
+    "cost_per_1000": 0.1898584838,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 83.1% vs 86.3%; 2 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 25% (12 tickets lost, 0 gained)"
+   },
+   {
+    "week": 2,
+    "labels": "full",
+    "train_rows": 1333,
+    "model_accuracy": 0.754,
+    "router_dev_coverage": 0.896,
+    "system_accuracy": 0.817,
+    "system_coverage": 0.898,
+    "cost_per_1000": 0.1024418787,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 81.7% vs 86.3%; 7 intent(s) fell clearly more than 10 points, worst extra_charge_on_statement 100% -> 30% (7 tickets lost, 0 gained)"
+   },
+   {
+    "week": 2,
+    "labels": "reviewer_only",
+    "train_rows": 490,
+    "model_accuracy": 0.459,
+    "router_dev_coverage": 0.3695,
+    "system_accuracy": 0.822,
+    "system_coverage": 0.366,
+    "cost_per_1000": 0.1717498279,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 82.2% vs 86.3%; 5 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 25% (12 tickets lost, 0 gained)"
+   },
+   {
+    "week": 3,
+    "labels": "full",
+    "train_rows": 1971,
+    "model_accuracy": 0.783,
+    "router_dev_coverage": 0.9275,
+    "system_accuracy": 0.827,
+    "system_coverage": 0.93,
+    "cost_per_1000": 0.0982729795,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 82.7% vs 86.3%; 7 intent(s) fell clearly more than 10 points, worst apple_pay_or_google_pay 92% -> 15% (10 tickets lost, 0 gained)"
+   },
+   {
+    "week": 3,
+    "labels": "reviewer_only",
+    "train_rows": 738,
+    "model_accuracy": 0.55,
+    "router_dev_coverage": 0.5265,
+    "system_accuracy": 0.809,
+    "system_coverage": 0.529,
+    "cost_per_1000": 0.1505144976,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 80.9% vs 86.3%; 6 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 12% (14 tickets lost, 0 gained)"
+   },
+   {
+    "week": 4,
+    "labels": "full",
+    "train_rows": 2610,
+    "model_accuracy": 0.787,
+    "router_dev_coverage": 0.9435,
+    "system_accuracy": 0.829,
+    "system_coverage": 0.941,
+    "cost_per_1000": 0.09683992040000002,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 82.9% vs 86.3%; 7 intent(s) fell clearly more than 10 points, worst apple_pay_or_google_pay 92% -> 8% (11 tickets lost, 0 gained)"
+   },
+   {
+    "week": 4,
+    "labels": "reviewer_only",
+    "train_rows": 984,
+    "model_accuracy": 0.577,
+    "router_dev_coverage": 0.586,
+    "system_accuracy": 0.814,
+    "system_coverage": 0.574,
+    "cost_per_1000": 0.14465198310000002,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 81.4% vs 86.3%; 8 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 12% (14 tickets lost, 0 gained)"
+   },
+   {
+    "week": 5,
+    "labels": "full",
+    "train_rows": 3249,
+    "model_accuracy": 0.881,
+    "router_dev_coverage": 1.0,
+    "system_accuracy": 0.881,
+    "system_coverage": 0.999,
+    "cost_per_1000": 0.08928379060000001,
+    "gate_accepts": false,
+    "gate_reason": "1 intent(s) fell clearly more than 10 points, worst apple_pay_or_google_pay 92% -> 46% (6 tickets lost, 0 gained)"
+   },
+   {
+    "week": 5,
+    "labels": "reviewer_only",
+    "train_rows": 1225,
+    "model_accuracy": 0.613,
+    "router_dev_coverage": 0.6755,
+    "system_accuracy": 0.802,
+    "system_coverage": 0.653,
+    "cost_per_1000": 0.1343600132,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 80.2% vs 86.3%; 9 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 6% (15 tickets lost, 0 gained)"
+   },
+   {
+    "week": 6,
+    "labels": "full",
+    "train_rows": 3856,
+    "model_accuracy": 0.906,
+    "router_dev_coverage": 1.0,
+    "system_accuracy": 0.906,
+    "system_coverage": 1.0,
+    "cost_per_1000": 0.0891535125,
+    "gate_accepts": true,
+    "gate_reason": "accuracy 86.3% -> 90.6%, $0.219 -> $0.089 per 1,000, no intent fell clearly more than 10 points"
+   },
+   {
+    "week": 6,
+    "labels": "reviewer_only",
+    "train_rows": 1467,
+    "model_accuracy": 0.634,
+    "router_dev_coverage": 0.732,
+    "system_accuracy": 0.807,
+    "system_coverage": 0.709,
+    "cost_per_1000": 0.12706443960000002,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 80.7% vs 86.3%; 8 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 6% (15 tickets lost, 0 gained)"
+   },
+   {
+    "week": 7,
+    "labels": "full",
+    "train_rows": 4483,
+    "model_accuracy": 0.912,
+    "router_dev_coverage": 1.0,
+    "system_accuracy": 0.912,
+    "system_coverage": 1.0,
+    "cost_per_1000": 0.0891535125,
+    "gate_accepts": true,
+    "gate_reason": "accuracy 86.3% -> 91.2%, $0.219 -> $0.089 per 1,000, no intent fell clearly more than 10 points"
+   },
+   {
+    "week": 7,
+    "labels": "reviewer_only",
+    "train_rows": 1703,
+    "model_accuracy": 0.645,
+    "router_dev_coverage": 0.783,
+    "system_accuracy": 0.794,
+    "system_coverage": 0.773,
+    "cost_per_1000": 0.11872664120000001,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 79.4% vs 86.3%; 11 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 6% (15 tickets lost, 0 gained)"
+   },
+   {
+    "week": 8,
+    "labels": "full",
+    "train_rows": 5125,
+    "model_accuracy": 0.914,
+    "router_dev_coverage": 1.0,
+    "system_accuracy": 0.914,
+    "system_coverage": 1.0,
+    "cost_per_1000": 0.0891535125,
+    "gate_accepts": true,
+    "gate_reason": "accuracy 86.3% -> 91.4%, $0.219 -> $0.089 per 1,000, no intent fell clearly more than 10 points"
+   },
+   {
+    "week": 8,
+    "labels": "reviewer_only",
+    "train_rows": 1950,
+    "model_accuracy": 0.676,
+    "router_dev_coverage": 0.8165,
+    "system_accuracy": 0.8,
+    "system_coverage": 0.799,
+    "cost_per_1000": 0.1153394106,
+    "gate_accepts": false,
+    "gate_reason": "less accurate: 80.0% vs 86.3%; 9 intent(s) fell clearly more than 10 points, worst card_swallowed 100% -> 6% (15 tickets lost, 0 gained)"
+   }
+  ]
+ }
+}

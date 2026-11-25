@@ -1,4 +1,4 @@
-.PHONY: compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -82,6 +82,12 @@ baseline:  ## Day 17: embeddings + logistic regression per weekly training set (
 
 finetune-push:  ## Day 18: upload training sets to a private Kaggle dataset and start the GPU notebook
 	$(UV) run python -m small_model.finetune push $(if $(RUN),--run $(RUN))
+
+analysis:  ## Day 24: every write-up number with bootstrap CIs (docs/results/summary.json) and charts
+	$(UV) run python -m eval.analysis
+
+ablation-labels:  ## Day 23: the slow loop with reviewer labels only vs + Haiku labels (local, free)
+	$(UV) run python -m eval.ablation_labels
 
 compare:  ## Days 22/24: arms A, B and C per week, paired tests on the same tickets (local, free)
 	$(UV) run python -m eval.compare_arms $(if $(SIZE),--size $(SIZE)) $(if $(SEEDS),--seeds "$(SEEDS)")
