@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
   :root {
     --bg: #f5f6f8; --panel: #ffffff; --raised: #fbfbfc; --ink: #15181d; --ink-2: #3b424d; --muted: #6b7380;
@@ -52,7 +54,7 @@
   /* ---- stat cards ---- */
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .kpi { padding: 16px 18px; }
-  #ag-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #ag-kpis { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
   #ag-kpis .kpi .v { font-size: 21px; }
   .kpi .k { color: var(--muted); font-size: 12.5px; }
   .kpi .v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
@@ -333,6 +335,61 @@
   }
   :root[data-theme] body { background: var(--bg); }
   :root[data-theme] .sidebar { background: #f8f9fa; }
+  /* ==== Notebook-style design layer: Inter, roomy white canvas, pill navigation, soft 16px cards ==== */
+  :root[data-theme="paper"] {
+    --bg: #ffffff; --panel: #ffffff; --raised: #f1f3f4; --ink: #202124; --ink-2: #3c4043; --muted: #5f6368;
+    --line: #dadce0; --line-2: #c4c7c5; --accent: #0b7bbf; --accent-soft: #e2f4fd; --accent-line: #a6dcf6;
+    --bar: #20a5e6; --radius: 16px; --radius-s: 10px; --shadow: none;
+  }
+  :root[data-theme] body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; letter-spacing: -.003em; background: var(--bg); }
+  :root[data-theme] .sidebar { background: #ffffff; border-right: 0; padding: 20px 12px 16px 0; width: 248px; }
+  .side-brand { padding: 0 20px 22px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; background: #20beff; color: #fff; }
+  .side-title { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+  .side-group { padding: 18px 24px 6px; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+  .tabs { gap: 2px; }
+  .tabs button { height: 44px; padding: 0 20px 0 24px; border-radius: 0 24px 24px 0; gap: 16px; font-size: 14px;
+    color: var(--ink); font-weight: 500; }
+  .tabs button svg { width: 20px; height: 20px; color: var(--ink-2); stroke-width: 1.6; }
+  .tabs button:hover { background: var(--raised); }
+  .tabs button.on { background: var(--raised); font-weight: 700; color: var(--ink); }
+  .tabs button.on svg { color: var(--ink); stroke-width: 2; }
+  .side-foot { border-top: 0; padding: 14px 24px 0; }
+  main { max-width: 1180px; padding: 40px 40px 80px; gap: 24px; }
+  .page-head { margin: 0 0 4px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .page-head h2 { font-size: 32px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 6px; line-height: 1.15; }
+  .page-head p { font-size: 15px; color: var(--muted); }
+  .hero-line { font-size: 16px; color: var(--ink-2); }
+  .panel, .stat-tile, .ticket, .tile { border-radius: var(--radius); border-color: var(--line); box-shadow: none; }
+  .panel { padding: 22px 24px; transition: border-color .15s; }
+  .panel:hover { border-color: var(--line-2); }
+  .panel > h2:first-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 16px; font-size: 17px; font-weight: 600;
+    letter-spacing: -.01em; }
+  h2 .sub { font-size: 13px; margin-top: 3px; }
+  .stat-tile { padding: 18px 20px; }
+  .stat-tile .v, .kpi .v { font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+  .stat-tile .k, .kpi .k { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .kpi { border-radius: var(--radius); }
+  th, td { padding: 11px 12px; border-bottom-color: var(--line); }
+  th { background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line-2); }
+  tbody tr:nth-child(even) td, table tr:nth-child(even) td { background: transparent; }
+  tr.click:hover td, tr.sel td { background: var(--raised) !important; }
+  .btn { border-radius: 999px; padding: 8px 18px; font-weight: 600; background: #fff; border-color: var(--line-2); }
+  .btn:hover { background: var(--raised); border-color: var(--line-2); }
+  .btn.primary { background: #202124; border-color: #202124; color: #fff; }
+  .btn.primary:hover { background: #3c4043; }
+  .tag { border-radius: 999px; padding: 2px 10px; font-weight: 500; font-size: 12px; }
+  .filters input, .filters select, .pager button { height: 38px; border-radius: 999px; padding: 0 16px;
+    border: 1px solid var(--line-2); background: #fff; }
+  .seg { border-radius: 999px; border-color: var(--line-2); height: 36px; }
+  .seg button { padding: 0 16px; } .seg button.on { background: #202124; color: #fff; }
+  .legend { color: var(--muted); }
+  a { color: var(--accent); font-weight: 500; }
+  .tl-num { border-radius: 50%; }
+  #ag-kpis .kpi { padding: 14px 16px; } #ag-kpis .kpi .v { font-size: 22px; }
+  .progress { border-radius: 999px; background: var(--raised); } .progress > i { background: #20beff; border-radius: 999px; }
+  @media (max-width: 900px) { main { padding: 24px 16px 64px; } .tabs button { border-radius: 999px; height: 36px; padding: 0 14px; } }
 </style>
 <script>document.documentElement.dataset.theme = "paper";</script>
 </head>
@@ -1775,7 +1832,7 @@ async function loadAgent() {
     `<div class="panel kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
   $("ag-confusions").innerHTML = d.confusions.length
     ? `<table><tr><th>True intent</th><th>Agent guessed</th><th class="num">Times</th></tr>` +
-      d.confusions.map((c) => `<tr class="click" data-i="${esc(c.gold_intent)}"><td>${esc(c.gold_intent)}</td><td>${esc(c.top_intent)}</td><td class="num">${c.n}</td></tr>`).join("") + `</table>`
+      d.confusions.map((c) => `<tr class="click" data-i="${esc(c.gold_intent)}"><td>${iname(c.gold_intent)}</td><td>${iname(c.top_intent)}</td><td class="num">${c.n}</td></tr>`).join("") + `</table>`
     : `<div class="empty">No mistakes in this run</div>`;
   $("ag-confusions").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
     $("ag-intent").value = tr.dataset.i; setOutcome("wrong"); ag.offset = 0; loadTraces();
@@ -1959,6 +2016,8 @@ function runLabel(id) {
   if (/^augment-/.test(id)) return "Haiku rewordings";
   return id;
 }
+/* Intent names wrap at their underscores, never mid-word. */
+const iname = (s) => esc(s).replace(/_/g, "_<wbr>");
 const runOpt = (id, sel) => `<option value="${esc(id)}" title="${esc(id)}" ${sel ? "selected" : ""}>${esc(runLabel(id))}</option>`;
 const pct1 = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
 
@@ -2010,7 +2069,7 @@ async function loadFindings() {
   $("fd-empty").style.display = f.ready ? "none" : ""; $("fd-body").style.display = f.ready ? "" : "none";
   if (!f.ready) { $("fd-hero").textContent = ""; $("fd-empty").innerHTML = `<h2>No results yet</h2><p class="sub">Run <code>make analysis</code> to build docs/results/summary.json.</p>`; return; }
   const s = f.summary, a = s.arms, w38 = a.weeks_3_8, cost = a.weeks_6_8_cost_per_1000, ex = a.exam_week_8;
-  const d = (v) => (v > 0 ? "+" : "") + (100 * v).toFixed(1);
+  const d = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(100 * v).toFixed(1);
   $("fd-hero").innerHTML = `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model: same accuracy at <b>a third of the cost</b>.`;
   $("fd-tiles").innerHTML = [
     ["Fast loop vs frozen", d(w38.B_minus_A.diff) + " pts", `${pct1(w38.accuracy.B.mean)} vs ${pct1(w38.accuracy.A.mean)}`],
