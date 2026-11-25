@@ -270,7 +270,7 @@ Done when: a test shows a deliberately bad rule is rejected.
 
 **Day 15: arm B**
 
-- [ ] Run the fast loop end to end over 8 weeks
+- [x] Run the fast loop end to end over 8 weeks
 
 Done when: B beats A on weeks 3-8 and at least one rejected update is logged with its reason.
 

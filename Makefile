@@ -69,7 +69,7 @@ ui:  ## local dashboard: costs from runs/, progress from PLAN.md
 PER_WEEK ?= 0
 WEEKS ?= 0
 simulate:  ## Day 7: run an arm through the 8-week stream: make simulate ARM=frozen PER_WEEK=100
-	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS) $(if $(HUMAN),--human) $(if $(NO_EXAM),--no-exam)
+	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS) $(if $(HUMAN),--human) $(if $(NO_EXAM),--no-exam) $(if $(SEED),--seed $(SEED))
 
 eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval ARM=frozen
 	$(UV) run python -m eval.run_eval --arm $(ARM) $(if $(MODEL),--model $(MODEL)) --limit $(LIMIT)
@@ -84,7 +84,7 @@ finetune-push:  ## Day 18: upload training sets to a private Kaggle dataset and 
 	$(UV) run python -m small_model.finetune push $(if $(RUN),--run $(RUN))
 
 compare:  ## Days 22/24: arms A, B and C per week, paired tests on the same tickets (local, free)
-	$(UV) run python -m eval.compare_arms $(if $(SIZE),--size $(SIZE))
+	$(UV) run python -m eval.compare_arms $(if $(SIZE),--size $(SIZE)) $(if $(SEEDS),--seeds "$(SEEDS)")
 
 exam-rescore:  ## Re-score a run's weekly exam with the agent as it stood each exam week: make exam-rescore RUN=…
 	$(UV) run python -m eval.rescore_exam --run $(RUN)

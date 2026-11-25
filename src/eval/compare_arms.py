@@ -60,7 +60,10 @@ def load(run: str) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", default="full", help="full, or n100 / n250 for subset runs")
+    parser.add_argument("--seeds", default="", help='e.g. "0:full,1:n250,2:n250"')
     args = parser.parse_args()
+    if args.seeds:
+        return seeds_summary(args.seeds)
     splits = json.loads((ROOT / "data/splits/splits.json").read_text())
     drift = set(splits["drift_intents"])
     data = {name: load(run_id(arm, args.size)) for name, arm in ARMS.items()}
@@ -178,6 +181,88 @@ def main() -> int:
     ]
     doc.write_text("\n".join(lines) + "\n")
     print(f"\nwritten to runs/compare-{args.size}.json and {doc.relative_to(ROOT)}")
+    return 0
+
+
+def seeds_summary(spec: str) -> int:
+    """`spec` like "0:full,1:n250,2:n250": per seed, each arm's weeks 3-8 stream accuracy, the
+    paired differences, and weeks 6-8 cost. Writes docs/results/seeds.md."""
+    rows = []
+    for part in spec.split(","):
+        seed, size = part.split(":")
+        data = {n: load(run_id(a, size, int(seed))) for n, a in ARMS.items()}
+        if any(not d["stream"] for d in data.values()):
+            print(f"seed {seed} ({size}): some arms have no traces yet; skipped")
+            continue
+        names = list(ARMS)
+        acc, cost = {}, {}
+        for n in names:
+            late = [t for t in data[n]["stream"].values() if t["week"] >= 3]
+            acc[n] = sum(t["correct"] for t in late) / len(late)
+            tail = [t for t in data[n]["stream"].values() if t["week"] >= 6]
+            cost[n] = 1000 * sum(t["cost_usd"] or 0 for t in tail) / len(tail)
+        diffs = {}
+        for a, b in ((names[0], names[1]), (names[0], names[2]), (names[1], names[2])):
+            A, B = data[a]["stream"], data[b]["stream"]
+            ids = [t for t in A if t in B and A[t]["week"] >= 3]
+            a_only = sum(A[t]["correct"] and not B[t]["correct"] for t in ids)
+            b_only = sum(B[t]["correct"] and not A[t]["correct"] for t in ids)
+            diffs[f"{b.split()[0]}-{a.split()[0]}"] = {
+                "diff": acc[b] - acc[a],
+                "p": sign_test(a_only, b_only),
+                "tickets": len(ids),
+            }
+        rows.append(
+            {
+                "seed": int(seed),
+                "size": size,
+                "accuracy": acc,
+                "cost_weeks_6_8": cost,
+                "paired": diffs,
+            }
+        )
+    if not rows:
+        return 1
+    print("weeks 3-8 stream accuracy per seed; paired differences (p); $/1k in weeks 6-8")
+    for r in rows:
+        a = r["accuracy"]
+        print(
+            f"  seed {r['seed']} ({r['size']}): "
+            + ", ".join(f"{n.split()[0]} {100 * v:.1f}%" for n, v in a.items())
+            + " | "
+            + ", ".join(
+                f"{k} {100 * d['diff']:+.1f} (p {d['p']:.2g})" for k, d in r["paired"].items()
+            )
+            + " | "
+            + ", ".join(f"{n.split()[0]} ${c:.3f}" for n, c in r["cost_weeks_6_8"].items())
+        )
+    (ROOT / "runs" / "compare-seeds.json").write_text(json.dumps(rows, indent=1))
+    doc = ROOT / "docs" / "results" / "seeds.md"
+    lines = [
+        "# Arms across seeds",
+        "",
+        "Seed 0 is the full-size run (1,000 tickets a week); seeds 1-2 use 250 a week to "
+        "save cost. A seed changes which tickets the reviewer samples at random, so the "
+        "learning arms learn from different labels. Differences are paired on the same "
+        "stream tickets, weeks 3-8 (exact sign test).",
+        "",
+        "| Seed | Size | A | B | C | B - A | C - A | C - B | $/1k weeks 6-8 (A / B / C) |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        a, d, c = r["accuracy"], r["paired"], r["cost_weeks_6_8"]
+        lines.append(
+            f"| {r['seed']} | {r['size']} | "
+            + " | ".join(f"{100 * v:.1f}%" for v in a.values())
+            + " | "
+            + " | ".join(f"{100 * x['diff']:+.1f} (p {x['p']:.2g})" for x in d.values())
+            + " | "
+            + " / ".join(f"${v:.3f}" for v in c.values())
+            + " |"
+        )
+    lines += ["", "Computed by `make compare SEEDS=...` from the runs' traces."]
+    doc.write_text("\n".join(lines) + "\n")
+    print(f"written to {doc.relative_to(ROOT)}")
     return 0
 
 
