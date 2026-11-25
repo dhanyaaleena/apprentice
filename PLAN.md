@@ -308,7 +308,7 @@ Done when: a test shows a deliberately weaker model is refused.
 
 **Day 21: arm C**
 
-- [ ] Run both loops end to end over 8 weeks
+- [x] Run both loops end to end over 8 weeks
 
 Done when: coverage rises over the weeks and the confidently-wrong rate on the new intents is reported.
 

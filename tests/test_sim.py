@@ -34,7 +34,7 @@ def test_subset_is_fixed_and_inside_each_week():
 
 
 def test_frozen_arm_is_registered_and_learns_nothing():
-    assert ARMS == ("frozen", "fast")
+    assert ARMS == ("frozen", "fast", "both")
     arm = make_arm("frozen", None, "r", 0)
     assert isinstance(arm, Arm) and arm.name == "frozen"
     week = weeks(SPLITS, per_week=10, only=1)[0]

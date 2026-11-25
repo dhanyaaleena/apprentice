@@ -139,7 +139,7 @@ class TraceStore:
         return self._all(
             "SELECT ticket_id, message, gold_intent, top_intent, top_score, calibrated_score, "
             "guesses_json, correct, error, reply, cited, action, action_safe, cost_usd, latency_s, "
-            "policy_version, policy_section FROM traces "
+            "policy_version, policy_section, route, small_confidence FROM traces "
             "WHERE run_id = ? AND week = ?",
             (run_id, week),
         )

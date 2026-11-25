@@ -74,6 +74,27 @@ class WeeklyEvalStore:
             ]
 
 
+def answer_as_agent(agent: Any, t: Any) -> tuple[str, float, float, bool]:
+    """The agent's intent for a ticket as it stands this week: the live small model's answer if
+    its router is confident (no LLM call), else the large model with the live memory's similar
+    examples and rules. A frozen agent (no memory, no router) is the plain classifier.
+    Returns (intent, score, cost, answered_by_small_model)."""
+    if getattr(agent, "router", None) is not None and getattr(agent, "small", None) is not None:
+        d = agent.router.decide(agent.small, [t.id], [t.text])[0]
+        if d["use_small"]:
+            return d["intent"], d["confidence"], 0.0, True
+    examples = (
+        agent.index.top(t.text, agent.examples_per_ticket, exclude_ticket=t.id)
+        if getattr(agent, "index", None)
+        else []
+    )
+    from memory.rules import rules_block
+
+    rules = rules_block(agent.memory.rules) if getattr(agent, "memory", None) else ""
+    c = agent.classifier.classify(t.text, examples, rules)
+    return c.top.intent, c.top.score, c.result.cost_usd, False
+
+
 def run_weekly_eval(
     agent: Agent,
     tickets: dict[str, Ticket],
@@ -101,22 +122,22 @@ def run_weekly_eval(
             "gold_intent": t.intent,
         }
         try:
-            c = agent.classifier.classify(t.text)
+            intent, score, cost, routed = answer_as_agent(agent, t)
         except BudgetExceeded:
             stopped = True
             return
         except Exception as e:  # recorded, not fatal
             store.save({**row, "error": f"{type(e).__name__}: {e}"})
             return
-        cal = agent.calibrator(c.top.score) if agent.calibrator else None
+        cal = score if routed else (agent.calibrator(score) if agent.calibrator else None)
         store.save(
             {
                 **row,
-                "top_intent": c.top.intent,
-                "top_score": c.top.score,
+                "top_intent": intent,
+                "top_score": score,
                 "calibrated_score": cal,
-                "correct": int(c.top.intent == t.intent),
-                "cost_usd": c.result.cost_usd,
+                "correct": int(intent == t.intent),
+                "cost_usd": cost,
                 "error": None,
             }
         )

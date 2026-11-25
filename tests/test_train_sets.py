@@ -134,3 +134,10 @@ def test_dashboard_view(tmp_path: Path):
         ("d", "pin_blocked", "change_pin")
     ]
     assert train_sets_overview(tmp_path, "run", week=1)["detail"]["week"] == 1
+
+
+def test_small_model_answers_are_never_used_as_labels():
+    routed = dict(trace("s1", 1, "card_arrival", 0.99), route="small")
+    by_haiku = dict(trace("h1", 1, "card_arrival", 0.99), route="large")
+    rows = {r["ticket_id"] for r in build_rows([routed, by_haiku], [], holdout_rate=0.0)}
+    assert rows == {"h1"}  # the small model can't teach itself

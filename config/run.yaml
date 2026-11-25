@@ -13,6 +13,7 @@ stream:
 
 eval:
   weekly_sample: 1000
+  exam_weeks: [2, 4, 6, 8]  # the weekly exam runs in these weeks only (cost; was every week)
   canary_size: 200
 
 review:
@@ -22,7 +23,8 @@ review:
   random_reserve: 0.20     # share of the cap kept for the random sample (Day 15)
 
 fast_loop:
-  candidate_every: 100     # reviewed tickets per candidate memory version
+  candidate_every: 300     # reviewed tickets per candidate memory version (was 100; 300 = one
+                           # candidate per full week, to cut gate cost ~3x, 2026-11-24)
   gate_regression_max: 300
   gate_keep_rate: 0.98
   gate_canary_max_drop: 0.01

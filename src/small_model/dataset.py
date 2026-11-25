@@ -97,6 +97,8 @@ def build_rows(
             score = t.get("calibrated_score")
             if t["ticket_id"] in reviewed or t.get("error") or score is None or score < min_conf:
                 continue
+            if t.get("route") == "small":  # never learn from the small model's own answers
+                continue
             rows.append(
                 {
                     "ticket_id": t["ticket_id"],

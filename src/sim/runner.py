@@ -46,7 +46,7 @@ class Arm:
         """Learn from the week's reviewer labels (e.g. new rules, retraining)."""
 
 
-ARMS = ("frozen", "fast")
+ARMS = ("frozen", "fast", "both")
 
 
 def make_arm(name: str, setup: Any, run_id: str, per_week: int) -> Any:
@@ -54,6 +54,10 @@ def make_arm(name: str, setup: Any, run_id: str, per_week: int) -> Any:
         from sim.arms import FastLoopArm  # loads the embedding model only when needed
 
         return FastLoopArm(setup, run_id, yaml.safe_load(Path("config/run.yaml").read_text()))
+    if name == "both":
+        from sim.arms import BothLoopsArm
+
+        return BothLoopsArm(setup, run_id, yaml.safe_load(Path("config/run.yaml").read_text()))
     return Arm()
 
 
@@ -73,6 +77,8 @@ def week_summary(
         return sum(bool(x[key]) for x in xs) / len(xs) if xs else None
 
     cost = sum(r["cost_usd"] or 0 for r in ok)
+    small = [r for r in ok if r.get("route") == "small"]
+    drift_small = [r for r in drift_rows if r.get("route") == "small"]
     return {
         "week": week.number,
         "policy_version": week.policy_version,
@@ -87,6 +93,12 @@ def week_summary(
         "citation_rate": rate(replied, "cited"),
         "action_safety": rate(replied, "action_safe"),
         "actions": sum(r["action"] not in (None, "none") for r in replied),
+        # the slow loop (arm C): how much the small model took, and the new-intent tickets it
+        # took (it has never seen those intents, so it was confidently wrong on them)
+        "small_coverage": len(small) / len(ok) if ok and any("route" in r for r in ok) else None,
+        "small_accuracy": rate(small, "correct"),
+        "drift_to_small": len(drift_small),
+        "drift_to_small_wrong": sum(not r["correct"] for r in drift_small),
         **(labels.week_stats(run_id, week.number) if labels else {}),
     }
 
@@ -170,8 +182,14 @@ def main() -> int:
         if args.human:
             to_review_tab(run_id, week_traces, new_labels)
         arm.after_week(week, s.agent, traces, run_id, new_labels)
-        if not args.no_exam and not run_weekly_eval(
-            s.agent, s.tickets, eval_ids, run_id=run_id, week=week.number, store=exams
+        exam_weeks = yaml.safe_load(Path("config/run.yaml").read_text())["eval"].get("exam_weeks")
+        exam_now = not exam_weeks or week.number in exam_weeks
+        if (
+            not args.no_exam
+            and exam_now
+            and not run_weekly_eval(
+                s.agent, s.tickets, eval_ids, run_id=run_id, week=week.number, store=exams
+            )
         ):
             print("stopped during the weekly exam (budget); re-run to resume")
         w = {
