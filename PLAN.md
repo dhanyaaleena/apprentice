@@ -316,7 +316,7 @@ Done when: coverage rises over the weeks and the confidently-wrong rate on the n
 
 **Day 22: main runs**
 
-- [ ] Arms A, B and C with 3 seeds each
+- [x] Arms A, B and C with 3 seeds each
 
 Done when: all run summaries are committed.
 
