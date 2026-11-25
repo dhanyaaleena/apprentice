@@ -18,7 +18,9 @@ def memory_overview(root: Path, run_id: str = "", version: int | None = None) ->
     runs = sorted(p.parent.name for p in (root / "runs").glob("*/memory") if p.is_dir())
     if not runs:
         return {"runs": [], "run": None}
-    run = run_id if run_id in runs else runs[0]
+    from ui.runs import preferred
+
+    run = run_id if run_id in runs else (preferred(runs) or runs[0])
     store = MemoryStore(root / "runs" / run / "memory")
     live = store.live_version()
     versions = []

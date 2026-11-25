@@ -21,7 +21,9 @@ def train_sets_overview(
     runs = sorted({s["run_id"] for s in sets})
     if not runs:
         return {"runs": [], "run": None, "studies": studies}
-    run = run_id if run_id in runs else runs[0]
+    from ui.runs import MAIN, preferred
+
+    run = run_id if run_id in runs else (preferred(runs, MAIN[::-1]) or runs[0])
     mine = [s for s in sets if s["run_id"] == run]
     variants = sorted({s["variant"] for s in mine}, key=lambda v: v != "full")
     variant = variant if variant in variants else variants[0]

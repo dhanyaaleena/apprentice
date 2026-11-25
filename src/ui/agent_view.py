@@ -56,7 +56,12 @@ def trace_detail(root: Path, trace_id: int) -> dict[str, Any] | None:
 
 
 def _default_run(root: Path, runs: list[dict[str, Any]]) -> dict[str, Any]:
-    """The newest run of the model the agent uses now; else the newest run."""
+    """The main arm-C run if present; else the newest run of the model the agent uses now."""
+    from ui.runs import preferred
+
+    main = preferred([r["run_id"] for r in runs])
+    if main:
+        return next(r for r in runs if r["run_id"] == main)
     config_path = root / "config/models.yaml"
     if config_path.exists():
         in_use = load_models_config(config_path).model_for("agent")

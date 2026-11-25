@@ -350,7 +350,7 @@
     <button data-tab="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg>Simulation</button>
     <button data-tab="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.5 4.6V17h7v-3.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6zM9.5 21h5"/></svg>Memory</button>
     <button data-tab="smallmodel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>Small model</button>
-    <button data-tab="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
+    <button data-tab="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Benchmarks</button>
     <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Review</button>
     <div class="side-group">Knowledge</div>
     <button data-tab="dataset"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></svg>Dataset</button>
@@ -411,9 +411,7 @@
 </main>
 
 <main id="tab-agent" class="hidden">
-  <div class="page-head"><h2>Agent</h2>
-    <p>Every ticket the agent has handled: the customer's message, the correct intent, the agent's top 3 guesses
-      with confidence, and what it cost. Click a ticket to see the full trace and the exact model call.</p></div>
+  <div class="page-head"><h2>Agent</h2><p>Every ticket the agent handled: its answer, confidence and cost. Click one for the full trace.</p></div>
   <section class="panel" id="ag-empty" style="display:none"></section>
   <div class="filters" id="ag-runbar"><span class="sub">Run</span><select id="ag-run" aria-label="Run"></select>
     <span class="sub" id="ag-runmeta"></span></div>
@@ -438,10 +436,7 @@
 </main>
 
 <main id="tab-simulation" class="hidden">
-  <div class="page-head"><h2>Simulation</h2>
-    <p>The agent answering the ticket stream one week at a time, the way a bank would see it. Ten new kinds of
-      request arrive in week 5 and the policy changes in week 6. Arm A (frozen) never learns; B and C will learn
-      between weeks, and their lines will join this chart.</p></div>
+  <div class="page-head"><h2>Simulation</h2><p>Eight weeks of tickets, replayed for each arm. New intents arrive in week 5, policy v2 in week 6.</p></div>
   <section class="panel" id="sim-empty" style="display:none"></section>
   <section class="panel" id="sim-chart-panel"><h2>Accuracy by week<span class="sub">Each line is one run. Dashed: accuracy on the new intents only (from week 5).</span></h2>
     <div id="sim-chart"></div></section>
@@ -452,10 +447,7 @@
 </main>
 
 <main id="tab-memory" class="hidden">
-  <div class="page-head"><h2>Memory</h2>
-    <p>What the agent has learned from reviewer corrections: similar past examples and one-line rules that go into its
-      prompt. Every update is a new numbered version that is never edited; the live pointer says which one the agent
-      uses, and a rollback just moves the pointer back.</p></div>
+  <div class="page-head"><h2>Memory</h2><p>What the fast loop learned: past corrections and rules, as versions that never change.</p></div>
   <section class="panel" id="mem-empty" style="display:none"></section>
   <div class="filters" id="mem-runbar"><span class="sub">Run</span><select id="mem-run" aria-label="Run"></select>
     <span class="sub" id="mem-meta"></span></div>
@@ -471,10 +463,7 @@
 </main>
 
 <main id="tab-smallmodel" class="hidden">
-  <div class="page-head"><h2>Small model</h2>
-    <p>The slow loop trains a small, fast classifier each week on the labels the system has collected, so the big model
-      only handles tickets the small one isn't sure about. These are its weekly training sets: reviewer labels (which always
-      win) plus the big model's own answers where it was at least 90% sure. Each week's set is written once and hashed.</p></div>
+  <div class="page-head"><h2>Small model</h2><p>The slow loop: weekly training sets, the small models, routing and the deploy gate.</p></div>
   <section class="panel" id="sm-empty" style="display:none"></section>
   <div class="filters" id="sm-runbar"><span class="sub">Built from run</span><select id="sm-run" aria-label="Run"></select>
     <span class="sub">Labels</span><select id="sm-variant" aria-label="Variant"></select><span class="sub" id="sm-meta"></span></div>
@@ -499,11 +488,9 @@
 </main>
 
 <main id="tab-results" class="hidden">
-  <div class="page-head"><h2>Results</h2>
-    <p>Each arm scored on the locked eval sample: 1,000 test tickets that no learning loop ever sees. Version A
-      (frozen) is the baseline the learning versions must beat; B and C arrive on Days 15 and 21.</p></div>
+  <div class="page-head"><h2>Benchmarks</h2><p>Which model the agent uses, and whether its confidence can be trusted.</p></div>
   <section class="panel" id="res-empty" style="display:none"></section>
-  <section class="panel" id="res-table-panel"><h2>Arms on the eval sample</h2><div class="scroll" id="res-table"></div></section>
+  <section class="panel" id="res-table-panel"><h2>Models on the eval sample<span class="sub">1,000 locked test tickets, no learning</span></h2><div class="scroll" id="res-table"></div></section>
   <section class="panel"><h2>Model benchmark<span class="sub">Which model should the agent use? Accuracy against cost on the same 200 dev tickets.</span></h2>
     <div id="res-models"></div></section>
   <section class="two">
@@ -519,7 +506,7 @@
 </main>
 
 <main id="tab-costs" class="hidden">
-  <div class="page-head"><h2>Costs</h2><p>Every call to a model, what it cost and how long it took. Cache hits are free; their list price still counts toward experiment metrics.</p></div>
+  <div class="page-head"><h2>Costs</h2><p>Every model call, what it cost and how long it took. Cache hits are free.</p></div>
   <section class="kpis" id="kpis"></section>
   <section class="panel">
     <h2>Money spent over time</h2>
@@ -535,7 +522,7 @@
 </main>
 
 <main id="tab-review" class="hidden">
-  <div class="page-head"><h2>Review</h2><p>You are the human reviewer. Agent tickets come from the simulation's weekly review set (the tickets it was least sure about): approve the answer or correct the intent. Practice tickets let you label messages yourself.</p></div>
+  <div class="page-head"><h2>Review</h2><p>You are the reviewer: approve or correct the agent's answers.</p></div>
   <div class="filters" style="margin:0"><span class="seg" id="rv-mode" role="group" aria-label="Review mode">
     <button data-m="intents" class="on">Intent reviews</button><button data-m="grades">Grade replies</button></span></div>
   <section class="panel hidden" id="gr-panel">
@@ -563,7 +550,7 @@
 </main>
 
 <main id="tab-dataset" class="hidden">
-  <div class="page-head"><h2>Dataset</h2><p>Banking77, split into the 8-week ticket stream, a tuning set and a locked exam. Ten intents arrive late, from week 5.</p></div>
+  <div class="page-head"><h2>Dataset</h2><p>Banking77, split into 8 stream weeks, a dev set and a locked eval set.</p></div>
   <section class="panel" id="ds-note" style="display:none"></section>
   <section class="kpis" id="ds-kpis"></section>
   <section class="panel">
@@ -618,7 +605,7 @@
 </main>
 
 <main id="tab-storage" class="hidden">
-  <div class="page-head"><h2>Stored calls</h2><p>Every prompt and response is saved on this machine. Search them, filter by run, and open any call in full.</p></div>
+  <div class="page-head"><h2>Stored calls</h2><p>Every prompt and response, saved locally. Search, filter and open any call.</p></div>
   <section class="two" id="storage-where"></section>
   <section class="panel">
     <h2>Every stored call <span class="sub">click a row to see the full prompt and response</span></h2>
@@ -697,7 +684,7 @@ function groupTable(rows, key, label) {
   const max = Math.max(...rows.map((r) => r.spent_usd), 1e-12);
   return `<table><tr><th>${label}</th><th class="num">Calls</th><th class="num">Cache hits</th>
     <th class="num">Tokens in / out</th><th class="num">Spent</th><th class="barcell"></th></tr>` +
-    rows.map((r) => `<tr><td>${esc(r[key])}</td><td class="num">${int(r.calls)}</td>
+    rows.map((r) => `<tr><td${key === "run_id" ? ` title="${esc(r[key])}"` : ""}>${esc(key === "run_id" ? runLabel(r[key]) : r[key])}</td><td class="num">${int(r.calls)}</td>
       <td class="num">${pct(r.cache_hit_rate)}</td>
       <td class="num">${int(r.input_tokens)} / ${int(r.output_tokens)}</td>
       <td class="num">${usd(r.spent_usd)}</td>
@@ -741,7 +728,7 @@ async function loadStorage() {
       <p>One SQLite file. Every model call is a row: the full prompt, the full response, tokens, cost,
         time taken and whether it came from the cache.</p>
       <div class="meta"><div>Calls stored<b>${int(db.rows)}</b></div><div>Size on disk<b>${bytes(db.bytes)}</b></div>
-        <div>Runs<b>${db.run_ids.length ? db.run_ids.map(esc).join(", ") : "–"}</b></div></div>
+        <div>Runs<b>${int(db.run_ids.length)}</b></div></div>
       <p>Private: in <code class="path">.gitignore</code>, never pushed to GitHub.</p></div>
     <div class="panel where"><h2>Response cache</h2>
       <code class="path">${esc(c.absolute_path)}</code>${copy(c.absolute_path)}
@@ -756,7 +743,7 @@ async function loadStorage() {
   $("columns").innerHTML = `<table><tr><th>Field</th><th>Meaning</th></tr>` +
     s.columns.map((col) => `<tr><td><code class="path">${esc(col.name)}</code></td><td style="white-space:normal">${esc(col.meaning)}</td></tr>`).join("") + `</table>`;
   const sel = $("run"), current = sel.value;
-  sel.innerHTML = `<option value="">All runs</option>` + db.run_ids.map((r) => `<option ${r === current ? "selected" : ""}>${esc(r)}</option>`).join("");
+  sel.innerHTML = `<option value="">All runs</option>` + db.run_ids.map((r) => runOpt(r, r === current)).join("");
   loadCalls();
 }
 
@@ -1378,8 +1365,11 @@ async function loadSimulation() {
   $("sim-empty").style.display = empty ? "" : "none";
   $("sim-chart-panel").style.display = $("sim-table-panel").style.display = empty ? "none" : "";
   if (empty) { $("sim-empty").innerHTML = `<h2>No simulation yet</h2><p class="sub">Run <code>make simulate ARM=frozen PER_WEEK=100</code>.</p>`; return; }
-  if (!runs.some((r) => r.run_id === simRun)) simRun = runs[0].run_id;
-  $("sim-run").innerHTML = runs.map((r) => `<option value="${esc(r.run_id)}" ${r.run_id === simRun ? "selected" : ""}>${esc(r.arm)} · ${esc(r.model)} · ${r.per_week ? r.per_week + "/week" : "full weeks"} · seed ${r.seed}</option>`).join("");
+  if (!runs.some((r) => r.run_id === simRun)) {  // open on the main arm-C run when there is one
+    const main = runs.find((r) => r.arm === "both" && !r.per_week && r.seed === 0);
+    simRun = (main || runs[0]).run_id;
+  }
+  $("sim-run").innerHTML = runs.map((r) => runOpt(r.run_id, r.run_id === simRun)).join("");
   simChart(runs);
   simTable(runs.find((r) => r.run_id === simRun));
 }
@@ -1395,7 +1385,8 @@ function simChart(runs) {
   const events = (runs[0].weeks || []).filter((w) => w.events.length).map((w) => `<line x1="${x(w.week)}" x2="${x(w.week)}" y1="${T}" y2="${H - B}" stroke="var(--warn)" stroke-dasharray="3 4" opacity=".7"/>
     <text x="${x(w.week) + 4}" y="${T + 8}" style="fill:var(--warn);font-size:11px">${esc(w.events[0].replace(/^\d+ /, ""))}</text>`).join("");
   const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
-  const lines = runs.map((r) => {
+  const shown = runs.filter((r) => (!r.per_week && r.seed === 0 && !/-gate-on-unsure$/.test(r.run_id)) || r.run_id === simRun);
+  const lines = shown.map((r) => {
     const col = ARM_COLOR[r.arm] || "var(--accent)", sel = r.run_id === simRun;
     const main = r.weeks.filter((w) => w.accuracy != null).map((w) => [w.week, w.accuracy]);
     const drift = r.weeks.filter((w) => w.drift_accuracy != null).map((w) => [w.week, w.drift_accuracy]);
@@ -1445,7 +1436,7 @@ async function loadSmall() {
   if (empty) { $("sm-empty").innerHTML = `<h2>No training sets yet</h2><p class="sub">Run <code>make train-sets</code> to build them from a simulation run (no API calls).</p>`; return; }
   sm.run = d.run; sm.variant = d.variant;
   const det = d.detail; sm.week = det ? det.week : null;
-  $("sm-run").innerHTML = d.runs.map((r) => `<option ${r === d.run ? "selected" : ""}>${esc(r)}</option>`).join("");
+  $("sm-run").innerHTML = d.runs.map((r) => runOpt(r, r === d.run)).join("");
   const vname = (v) => v === "full" ? "Reviewer + big model (≥ 90% sure)" : "Reviewer labels only (ablation)";
   $("sm-variant").innerHTML = d.variants.map((v) => `<option value="${esc(v)}" ${v === d.variant ? "selected" : ""}>${vname(v)}</option>`).join("");
   $("sm-meta").textContent = `${d.weeks.length} weeks`;
@@ -1674,20 +1665,20 @@ async function loadMemory() {
     return;
   }
   mem.run = d.run;
-  $("mem-run").innerHTML = d.runs.map((r) => `<option ${r === d.run ? "selected" : ""}>${esc(r)}</option>`).join("");
+  $("mem-run").innerHTML = d.runs.map((r) => runOpt(r, r === d.run)).join("");
   $("mem-meta").textContent = `${d.versions.length} versions · live v${d.live}`;
   $("mem-versions").innerHTML = `<table><tr><th>Version</th><th class="num">Examples</th><th class="num">Rules</th><th class="num">Prompt +tokens</th><th>Note</th><th>Created</th></tr>` +
     d.versions.slice().reverse().map((v) => `<tr class="click ${d.detail && v.version === d.detail.version ? "sel" : ""}" data-v="${v.version}">
       <td><b>v${v.version}</b>${v.live ? ' <span class="badge use">live</span>' : ""}${v.ok ? "" : ' <span class="badge run">corrupt</span>'}</td>
       <td class="num">${v.ok ? int(v.examples) : "–"}</td><td class="num">${v.ok ? int(v.rules) : "–"}</td><td class="num">${v.ok ? "~" + int(v.prompt_tokens) : "–"}</td>
-      <td style="white-space:normal">${esc(v.note || "")}</td><td>${v.created ? when(v.created) : "–"}</td></tr>`).join("") + `</table>`;
+      <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(v.note || "")}">${esc(v.note || "")}</td><td>${v.created ? when(v.created) : "–"}</td></tr>`).join("") + `</table>`;
   $("mem-versions").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => { mem.version = +tr.dataset.v; loadMemory(); });
 
   const x = d.detail;
   $("mem-title").innerHTML = x ? `v${x.version}${x.live ? ' <span class="badge use">live</span>' : ""}<span class="sub">${x.parent == null ? "the starting memory" : `built on v${x.parent}`}${x.note ? " · " + esc(x.note) : ""}</span>` : "Version";
   $("mem-detail").innerHTML = !x ? "" : `
     <h3 style="margin:0 0 8px">Rules (${x.rules.length})</h3>
-    ${x.rules.length ? x.rules.map((r) => `<div class="msg"><div class="who">${esc(r.id || "")} · ${esc((r.intents || []).join(" vs "))}${r.new ? ' · <span style="color:var(--good)">new in this version</span>' : ""}</div><pre>${esc(r.text)}</pre></div>`).join("")
+    ${x.rules.length ? x.rules.map((r) => `<div class="msg"><div class="who" title="${esc(r.id || "")}">${esc((r.intents || []).join(" vs ") || r.id || "")}${r.new ? ' · <span style="color:var(--good)">new in this version</span>' : ""}</div><pre>${esc(r.text)}</pre></div>`).join("")
       : `<div class="sub">No rules yet.</div>`}
     ${x.removed_rules.length ? `<div class="sub" style="margin-top:6px">Pruned since v${x.parent}: ${x.removed_rules.map((r) => esc(r.id || r.text)).join(", ")}</div>` : ""}
     <h3 style="margin:16px 0 8px">Examples (${x.examples.length})</h3>
@@ -1767,7 +1758,7 @@ async function loadAgent() {
   if (empty) { $("ag-empty").innerHTML = `<h2>No agent runs yet</h2><p class="sub">Run <code>make classify-dev</code> to classify the 200 dev tickets.</p>`; return; }
   const r = d.run;
   ag.run = r.run_id;
-  $("ag-run").innerHTML = d.runs.map((x) => `<option value="${esc(x.run_id)}" ${x.run_id === r.run_id ? "selected" : ""}>${esc(x.run_id)}</option>`).join("");
+  $("ag-run").innerHTML = d.runs.map((x) => runOpt(x.run_id, x.run_id === r.run_id)).join("");
   $("ag-runmeta").textContent = `${esc(r.model || "")} · prompt ${r.prompt_version || "–"} · ${when(r.finished)}`;
   const cards = [
     ["Accuracy", pct(r.accuracy), `first guess right on ${int(Math.round(r.accuracy * r.tickets))} of ${int(r.tickets)}`],
@@ -1891,7 +1882,7 @@ function callTable(rows, emptyText = "No calls yet") {
   if (!rows.length) return `<div class="empty">${emptyText}</div>`;
   return `<table><tr><th>When</th><th>Run</th><th>Role</th><th>Question</th><th>Answer</th>
     <th class="num">In / out</th><th class="num">Cost</th><th class="num">Latency</th><th>Source</th></tr>` +
-    rows.map((c) => `<tr class="click" data-id="${c.id}"><td>${when(c.ts)}</td><td>${esc(c.run_id)}</td>
+    rows.map((c) => `<tr class="click" data-id="${c.id}"><td>${when(c.ts)}</td><td title="${esc(c.run_id)}">${esc(runLabel(c.run_id))}</td>
       <td>${esc(c.role)}</td><td class="preview" title="${esc(c.prompt_preview)}">${esc(c.prompt_preview)}</td>
       <td class="preview" title="${esc(c.reply_preview)}">${esc(c.reply_preview)}</td>
       <td class="num">${int(c.input_tokens)} / ${int(c.output_tokens)}</td>
@@ -1948,6 +1939,25 @@ function plan(p) {
 }
 
 const FC = { A: "#2a78d6", B: "#eb6834", C: "#1baf7a" };
+/* A readable name for a run id; the full id stays available as a tooltip. */
+function runLabel(id) {
+  if (!id) return "–";
+  const model = (s) => /haiku/.test(s) ? "Haiku" : /sonnet/.test(s) ? "Sonnet" : /opus/.test(s) ? "Opus" : /gemini-3\.1/.test(s) ? "Gemini Flash-Lite" : /gemini/.test(s) ? "Gemini Flash" : "";
+  let m = id.match(/^sim-(frozen|fast|both)-s(\d+)-(full|n(\d+))-.*?claude-[a-z]+-5-5(.*)$/);
+  if (m) {
+    const arm = { frozen: "A · frozen", fast: "B · fast loop", both: "C · both loops" }[m[1]];
+    const size = m[3] === "full" ? "1,000/wk" : `${m[4]}/wk`;
+    return `${arm} · ${size} · seed ${m[2]}${m[5] ? " · " + m[5].replace(/^-/, "").replace(/-/g, " ") : ""}`;
+  }
+  if ((m = id.match(/^study-(.+)$/))) return `Study · ${m[1].replace(/_/g, " ")}`;
+  if ((m = id.match(/^day(\d+)-(.*?)-classify-v1(?:-reply-v1)?-(.+)$/))) return `Day ${m[1]} · ${m[2].replace(/-/g, " ")} · ${model(m[3])}`;
+  if ((m = id.match(/^eval-(\w+)-.*?-(claude|gemini)(.+)$/))) return `Eval · ${m[1]} · ${model(m[2] + m[3])}`;
+  if (/^ci-canary/.test(id)) return "CI canary check";
+  if (/^dev-rest/.test(id)) return "Haiku on dev";
+  if (/^augment-/.test(id)) return "Haiku rewordings";
+  return id;
+}
+const runOpt = (id, sel) => `<option value="${esc(id)}" title="${esc(id)}" ${sel ? "selected" : ""}>${esc(runLabel(id))}</option>`;
 const pct1 = (v) => v == null ? "–" : (100 * v).toFixed(1) + "%";
 
 /* A line chart with a hover crosshair and tooltip. series: [{name, color, dash, points: [[x, y]]}] */
