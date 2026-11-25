@@ -15,6 +15,10 @@ eval:
   weekly_sample: 1000
   exam_weeks: [2, 4, 6, 8]  # the weekly exam runs in these weeks only (cost; was every week)
   canary_size: 200
+  ci_canary:                 # Day 25: the canary check on every pull request
+    tickets: 50
+    min_accuracy: 0.70       # Haiku scores ~81% on the full canary
+    budget_usd: 0.05
 
 review:
   low_confidence: 0.70     # calibrated confidence below this is always reviewed

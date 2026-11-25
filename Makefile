@@ -1,4 +1,4 @@
-.PHONY: analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -82,6 +82,9 @@ baseline:  ## Day 17: embeddings + logistic regression per weekly training set (
 
 finetune-push:  ## Day 18: upload training sets to a private Kaggle dataset and start the GPU notebook
 	$(UV) run python -m small_model.finetune push $(if $(RUN),--run $(RUN))
+
+canary-check:  ## Day 25: CI canary check (50 canary tickets, fails below 70%; skips without an API key)
+	$(UV) run python -m eval.canary_check
 
 analysis:  ## Day 24: every write-up number with bootstrap CIs (docs/results/summary.json) and charts
 	$(UV) run python -m eval.analysis

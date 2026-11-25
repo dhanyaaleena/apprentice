@@ -1,0 +1,57 @@
+# Day 25: lint and unit tests on every pull request and push; then a canary check that the agent
+# still classifies 50 fixed canary tickets well. Unit tests never call a model API. The canary
+# check uses the ANTHROPIC_API_KEY repository secret (about $0.01 a run, capped at $0.05) and is
+# skipped, not failed, when the secret is missing (e.g. pull requests from forks).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Banking77 (checksum-pinned download)
+        run: make data UV=uv
+      - name: Lint
+        run: make lint UV=uv
+      - name: Unit tests (no model API calls)
+        run: make test UV=uv
+
+  canary:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name != 'push'
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Banking77 (checksum-pinned download)
+        run: make data UV=uv
+      - name: Canary check (50 canary tickets, must stay >= 70%)
+        run: make canary-check UV=uv
