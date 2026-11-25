@@ -20,3 +20,5 @@ Paired on the same stream tickets, weeks 3-8 (exact sign test on the tickets whe
 - C (both loops) vs B (fast loop): 87.9% vs 88.2% (283 vs 300 tickets, p = 0.51)
 
 Computed by `make compare` from the runs' traces and weekly_eval rows in runs/calls.db.
+
+<!-- CI test: a harmless change (this PR must pass) -->
