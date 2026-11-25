@@ -1927,8 +1927,10 @@ function plan(p) {
   $("overall-bar").style.width = (100 * share).toFixed(1) + "%";
   $("side-progress").style.width = (100 * share).toFixed(1) + "%";
   $("overall-text").textContent = `${p.items_done} of ${p.items_total} checklist items done` +
-    (p.current_day ? ` · next up: Day ${p.current_day}` : " · all done");
-  $("where").textContent = p.current_day ? `Day ${p.current_day} of 28 · ${Math.round(100 * share)}% built` : "All 28 days done";
+    (p.current_day ? ` · earliest open item: Day ${p.current_day}` : " · all done");
+  const daysDone = p.phases.reduce((n, ph) => n + ph.day_list.filter((d) => d.complete).length, 0);
+  const daysAll = p.phases.reduce((n, ph) => n + ph.day_list.length, 0);
+  $("where").textContent = daysDone === daysAll ? `All ${daysAll} days done` : `${daysDone} of ${daysAll} days done · ${Math.round(100 * share)}% of checklist`;
   if (false) $("phases").innerHTML = p.phases.map((ph) => `<div class="phase">
     <div class="phase-head"><h2 style="margin:0">Phase ${ph.number}: ${esc(ph.name)}</h2>
       <span class="sub">days ${esc(ph.days)} · ${ph.items_done}/${ph.items_total}</span></div>
