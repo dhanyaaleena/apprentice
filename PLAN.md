@@ -334,7 +334,7 @@ Done when: every number for the write-up comes from a committed summary.
 
 **Day 25: CI**
 
-- [ ] Workflow: unit tests and a canary check on every PR
+- [x] Workflow: unit tests and a canary check on every PR
 
 Done when: CI fails on a deliberately broken PR and passes on a harmless one.
 
@@ -342,7 +342,7 @@ Done when: CI fails on a deliberately broken PR and passes on a harmless one.
 
 **Day 26: README**
 
-- [ ] Findings, charts, three ticket traces (a fix that worked, a rejected update, a confidently wrong small-model call)
+- [x] Findings, charts, three ticket traces (a fix that worked, a rejected update, a confidently wrong small-model call)
 
 Done when: someone new could follow the README and rerun one arm.
 
