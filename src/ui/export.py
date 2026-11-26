@@ -146,8 +146,8 @@ def crawl(get: Callable[[str], object]) -> dict[str, object]:
             name = intent if isinstance(intent, str) else intent.get("intent") or intent.get("name")
             fetch(q("/api/tickets", split=split["key"], intent=name, q="", offset=0, limit=PAGE))
 
-    for i in dict.fromkeys(traces):
-        fetch(f"/api/trace/{i}")
+    for i in dict.fromkeys(traces):  # each saved ticket, and the model calls behind it
+        calls += [c for c in fetch(f"/api/trace/{i}").get("call_ids") or [] if isinstance(c, int)]  # type: ignore[union-attr]
     for i in dict.fromkeys(calls):
         fetch(f"/api/call/{i}")
     return out

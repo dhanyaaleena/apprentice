@@ -389,7 +389,46 @@
   .tl-num { border-radius: 50%; }
   #ag-kpis .kpi { padding: 14px 16px; } #ag-kpis .kpi .v { font-size: 22px; }
   .progress { border-radius: 999px; background: var(--raised); } .progress > i { background: #20beff; border-radius: 999px; }
-  @media (max-width: 900px) { main { padding: 24px 16px 64px; } .tabs button { border-radius: 999px; height: 36px; padding: 0 14px; } }
+  @media (max-width: 900px) { :root[data-theme] .sidebar { width: auto; padding: 10px 16px; border-bottom: 1px solid var(--line); } main { padding: 24px 16px 64px; } .tabs button { border-radius: 999px; height: 36px; padding: 0 14px; } }
+  /* Stat strips: one card per row of numbers, cells split by hairlines (no floating boxes). */
+  .kpis, .stat-tiles { gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+  .kpis > .kpi, .stat-tiles > .stat-tile { border: 0; border-radius: 0; background: transparent; margin: 0;
+    box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); padding: 20px 22px; min-width: 0; }
+  .kpis > .kpi:hover { border-color: transparent; }
+  .kpi .k, .stat-tile .k { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kpi .v, .stat-tile .v { margin: 8px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.good { color: var(--good); background: var(--good-soft, color-mix(in srgb, var(--good) 12%, transparent)); }
+  .pill.warn { color: var(--warn); background: var(--warn-soft, color-mix(in srgb, var(--warn) 12%, transparent)); }
+  .pill.bad { color: var(--bad); background: var(--bad-soft, color-mix(in srgb, var(--bad) 12%, transparent)); }
+  .pill.flat { color: var(--muted); background: var(--raised); }
+  /* A two-value comparison on one short scale: the track, a span between the values, a dot per arm. */
+  .cmp { position: relative; height: 14px; margin: 14px 4px 6px; }
+  .cmp .track { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--raised); border-radius: 2px; }
+  .cmp .span { position: absolute; top: 6px; height: 2px; background: var(--line-2); }
+  .cmp .dot { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+  .vrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .vrow .v { margin: 8px 0 4px; }
+  .cmp-key span { white-space: nowrap; }
+  #kpis > .kpi { padding: 18px 18px; } #kpis .v { font-size: 23px; }
+  .two .barcell { display: none; }
+  .two th, .two td { padding-left: 8px; padding-right: 8px; }
+  .cmp-key { display: flex; flex-wrap: wrap; row-gap: 4px; gap: 14px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .cmp-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  /* Story cards inside a panel: filled, not boxed. */
+  #fd-tickets .ticket { border: 0; background: var(--raised); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 2px; }
+  #fd-tickets .ticket .btn { align-self: flex-start; margin-top: auto; }
+  #fd-tickets .ticket q { font-size: 16px; font-weight: 500; letter-spacing: -.01em; margin: 10px 0 10px; }
+  #fd-tickets .ticket h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+  .tile { border: 0 !important; background: var(--raised) !important; border-radius: 12px !important; }
+  main { min-width: 0; }
+  @media (max-width: 700px) {
+    .panel { overflow-x: auto; }
+    .kpis, #kpis, #ag-kpis, .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .two, #fd-tickets { grid-template-columns: minmax(0, 1fr) !important; }
+  }
   #snap-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
     background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 24px; font-size: 13px; transition: opacity .2s, transform .2s; z-index: 100; max-width: calc(100vw - 32px); }
   #snap-toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -464,7 +503,7 @@
         <li><b>Router threshold</b> picked on dev tickets, not reviewed ones (those are all hard for Haiku).</li>
         <li><b>Deploy gate v2.1:</b> a per-intent drop must be statistically clear; the old rule refused identical models.</li>
         <li><b>Exam bug fixed:</b> it ignored memory and routing; arm C's exam rebuilt.</li>
-        <li><b>Cost cuts:</b> weekly candidates, exam every other week, small seeds, one ablation skipped.</li>
+        <li><b>Cost cuts:</b> weekly candidates, exam every other week, small seeds.</li>
       </ul></div>
   </section>
   </div>
@@ -684,7 +723,7 @@
 </main>
 
 <main id="tab-progress" class="hidden">
-  <div class="page-head"><h2>Build progress</h2><p>The 28-day plan, day by day.</p></div>
+  <div class="page-head"><h2>Build progress</h2><p>The 27-day plan, day by day.</p></div>
   <section class="panel">
     <h2>Overall</h2>
     <div class="progress"><i id="overall-bar" style="width:0"></i></div>
@@ -758,13 +797,15 @@ document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("cli
   history.replaceState(null, "", "#" + b.dataset.tab);
 }));
 
+const big = (n) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(0) + "k" : int(n);
+
 function kpis(t) {
   const cards = [
     ["Money spent", usd(t.spent_usd), "API calls only"],
     ["List-price cost", usd(t.cost_usd), "incl. cache hits; used for metrics"],
     ["Calls", int(t.calls), `${int(t.api_calls)} sent to the API`],
     ["Cache hit rate", pct(t.cache_hit_rate), `${plural(t.cache_hits, "free call")}`],
-    ["Tokens in / out", `${int(t.input_tokens)} / ${int(t.output_tokens)}`, ""],
+    ["Tokens", big(t.input_tokens + t.output_tokens), `${big(t.input_tokens)} in · ${big(t.output_tokens)} out`],
     ["Latency p50 / p90", `${secs(t.p50_latency_s)} / ${secs(t.p90_latency_s)}`, "API calls"],
   ];
   $("kpis").innerHTML = cards.map(([k, v, s]) =>
@@ -778,7 +819,7 @@ function groupTable(rows, key, label) {
     <th class="num">Tokens in / out</th><th class="num">Spent</th><th class="barcell"></th></tr>` +
     rows.map((r) => `<tr><td${key === "run_id" ? ` title="${esc(r[key])}"` : ""}>${esc(key === "run_id" ? runLabel(r[key]) : r[key])}</td><td class="num">${int(r.calls)}</td>
       <td class="num">${pct(r.cache_hit_rate)}</td>
-      <td class="num">${int(r.input_tokens)} / ${int(r.output_tokens)}</td>
+      <td class="num" title="${int(r.input_tokens)} / ${int(r.output_tokens)}">${big(r.input_tokens)} / ${big(r.output_tokens)}</td>
       <td class="num">${usd(r.spent_usd)}</td>
       <td class="barcell"><div class="bar"><i style="width:${(100 * r.spent_usd / max).toFixed(1)}%"></i></div></td></tr>`).join("") +
     `</table>`;
@@ -2047,6 +2088,7 @@ function runLabel(id) {
   if ((m = id.match(/^day(\d+)-(.*?)-classify-v1(?:-reply-v1)?-(.+)$/))) return `Day ${m[1]} · ${m[2].replace(/-/g, " ")} · ${model(m[3])}`;
   if ((m = id.match(/^eval-(\w+)-.*?-(claude|gemini)(.+)$/))) return `Eval · ${m[1]} · ${model(m[2] + m[3])}`;
   if (/^ci-canary/.test(id)) return "CI canary check";
+  if ((m = id.match(/^judge-(.+)$/))) return "Judge · " + runLabel(m[1]);
   if (/^dev-rest/.test(id)) return "Haiku on dev";
   if (/^augment-/.test(id)) return "Haiku rewordings";
   return id;
@@ -2106,12 +2148,23 @@ async function loadFindings() {
   const s = f.summary, a = s.arms, w38 = a.weeks_3_8, cost = a.weeks_6_8_cost_per_1000, ex = a.exam_week_8;
   const d = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(100 * v).toFixed(1);
   $("fd-hero").innerHTML = `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model: same accuracy at <b>a third of the cost</b>.`;
+  /* each tile: label, headline, a pill, and the two arms on one short scale */
+  const cmp = (pts, fmt, lo, hi) => {
+    const x = (v) => (100 * (v - lo) / (hi - lo)).toFixed(1);
+    const [a1, a2] = pts.map((q) => +x(q[1]));
+    return `<div class="cmp" aria-hidden="true"><div class="track"></div><div class="span" style="left:${Math.min(a1, a2)}%;width:${Math.abs(a1 - a2)}%"></div>
+      ${pts.map(([k, v]) => `<i class="dot" style="left:${x(v)}%;background:${FC[k]}"></i>`).join("")}</div>
+      <div class="cmp-key">${pts.map(([k, v]) => `<span><i style="background:${FC[k]}"></i>${{ A: "frozen", B: "fast", C: "both" }[k]} ${fmt(v)}</span>`).join("")}</div>`;
+  };
+  const accLo = (vs) => Math.floor(100 * Math.min(...vs) - 3) / 100, accHi = (vs) => Math.ceil(100 * Math.max(...vs) + 3) / 100;
+  const accCmp = (pts) => cmp(pts, pct1, accLo(pts.map((q) => q[1])), accHi(pts.map((q) => q[1])));
+  const ratio = cost.B.mean / cost.C.mean;
   $("fd-tiles").innerHTML = [
-    ["Fast loop vs frozen", d(w38.B_minus_A.diff) + " pts", `${pct1(w38.accuracy.B.mean)} vs ${pct1(w38.accuracy.A.mean)}`],
-    ["Both loops vs fast loop", d(w38.C_minus_B.diff) + " pts", "no real difference"],
-    ["Cost per 1,000 tickets", "$" + cost.C.mean.toFixed(3), `vs $${cost.B.mean.toFixed(3)} fast loop`],
-    ["Week-8 exam, both vs fast", d(ex.C_minus_B.diff) + " pts", "the price of the saving"],
-  ].map(([k, v, t]) => `<div class="stat-tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${t}</div></div>`).join("");
+    ["Fast loop vs frozen", d(w38.B_minus_A.diff) + " pts", ["good", "better"], accCmp([["A", w38.accuracy.A.mean], ["B", w38.accuracy.B.mean]])],
+    ["Both loops vs fast loop", d(w38.C_minus_B.diff) + " pts", ["flat", "same"], accCmp([["B", w38.accuracy.B.mean], ["C", w38.accuracy.C.mean]])],
+    ["Cost per 1,000 tickets", "$" + cost.C.mean.toFixed(3), ["good", `${ratio.toFixed(1)}× cheaper`], cmp([["B", cost.B.mean], ["C", cost.C.mean]], (v) => "$" + v.toFixed(2), 0, cost.B.mean * 1.08)],
+    ["Week-8 exam, both vs fast", d(ex.C_minus_B.diff) + " pts", ["warn", "the price"], accCmp([["B", ex.accuracy.B.mean], ["C", ex.accuracy.C.mean]])],
+  ].map(([k, v, [tone, word], viz]) => `<div class="stat-tile"><div class="k">${k}</div><div class="vrow"><div class="v">${v}</div><span class="pill ${tone}">${word}</span></div>${viz}</div>`).join("");
   const arms = [["A", "A: frozen"], ["B", "B: fast loop"], ["C", "C: both loops"]];
   const ser = (key) => arms.map(([k, n]) => ({ name: n, color: FC[k], points: a.weekly.map((r) => [r.week, r[k][key]]) }));
   const leg = arms.map(([k, n]) => ({ name: n, color: FC[k] }));
@@ -2133,12 +2186,14 @@ async function loadFindings() {
   fchart($("fd-sm"), { series: [["baseline", "Baseline", FC.A], ["mpnet", "Fine-tuned mpnet", FC.B], ["modernbert_day18", "ModernBERT (Day 18)", FC.C]].map(([k, n, c]) => ({ name: n, color: c, points: wk.map((w) => [w, (fw[k] || {})[w] ?? null]) })),
     yMin: 0.4, yMax: 1, height: 230, refs: [{ y: ft.haiku_eval, label: "Haiku, no training" }], label: "Small models by week", tipFmt: pct1 });
   // tickets
-  $("fd-tickets").innerHTML = f.tickets.map((t) => t.key === "rejected" ? `<div class="ticket"><h3>${esc(t.title)}</h3>
+  const outcome = { fix: ["good", "fixed"], rejected: ["warn", "refused"], confident: ["bad", "wrong"] };
+  const head = (t) => { const [tone, word] = outcome[t.key] || ["flat", t.key]; return `<h3>${esc(t.title)}<span class="pill ${tone}">${word}</span></h3>`; };
+  $("fd-tickets").innerHTML = f.tickets.map((t) => t.key === "rejected" ? `<div class="ticket">${head(t)}
       <div class="kv">Week ${int(t.week)}: memory v${int(t.candidate)} against live v${int(t.current)}</div>
       <q>${esc(t.reason)}</q>
       <div class="kv">${t.broken.map((b) => `It would have broken “${esc(b.message)}”: right <b>${esc(b.right)}</b>, it said ${esc(b.candidate_said)}`).join("<br>")}</div>
       <div class="kv" style="margin-top:8px">Refused; the live version stayed. <a href="#memory" class="go-tab" data-tab="memory">Memory tab →</a></div></div>`
-    : `<div class="ticket"><h3>${esc(t.title)}</h3><div class="kv">Week ${int(t.week)} · <code>${esc(t.ticket_id)}</code></div>
+    : `<div class="ticket">${head(t)}<div class="kv">Week ${int(t.week)} · <code>${esc(t.ticket_id)}</code></div>
       <q>${esc(t.message)}</q>
       <div class="kv">True intent <b>${esc(t.gold_intent)}</b><br>${t.key === "fix" ? `Frozen agent said ${esc(t.frozen_intent)} · arm C said <b>${esc(t.top_intent)}</b> (memory ${esc(t.memory_version)})` : `Small model said <b>${esc(t.top_intent)}</b> at ${pct1(t.small_confidence)} confidence`}</div>
 

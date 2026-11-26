@@ -130,10 +130,10 @@ def test_parse_plan(tmp_path: Path):
     assert day1["complete"] and day1["done_when"] == "it works."
 
 
-def test_real_plan_has_28_days():
+def test_real_plan_has_27_days():
     p = parse_plan(REPO / "PLAN.md")
     days = [d["number"] for ph in p["phases"] for d in ph["day_list"]]
-    assert days == list(range(1, 29))
+    assert days == list(range(1, 28))
     assert len(p["phases"]) == 6
 
 

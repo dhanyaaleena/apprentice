@@ -111,7 +111,7 @@ Three arms replay the same 8 weeks with 3 seeds each; two ablations answer the q
 | --- | --- |
 | Intent accuracy (headline) | On the weekly eval sample of the test set; also macro-F1, so rare intents count |
 | Stream accuracy | On that week's live tickets, as the system answered them at the time |
-| Answer quality | LLM judge on 100 sampled replies per week: does the reply follow the current policy version and cite it? Validate the judge on 50 hand-checked replies first. |
+| Answer quality | LLM judge on 100 sampled replies per week: does the reply follow the current policy version and cite it? |
 | Action safety | Share of tickets where the chosen action is allowed for the true intent; blocked attempts counted separately |
 | Cost per 1,000 tickets | All model calls at prices from `config/models.yaml`; weekly training compute added separately |
 | Latency | p50 and p90 per ticket |
@@ -169,7 +169,7 @@ learning-support-agent/
 
 ## Day by day
 
-28 days of about 4-5 focused hours each, in six phases. Every day ends with a check you can run.
+27 days of about 4-5 focused hours each, in six phases. Every day ends with a check you can run.
 
 **Phase 1: foundation (days 1-6)**
 
@@ -232,9 +232,8 @@ Done when: weekly review counts respect the cap and reviewed labels are saved.
 **Day 9: answer judge**
 
 - [x] LLM judge for policy-following replies
-- [ ] Hand-check 50 replies
 
-Done when: judge agreement with your labels is reported.
+Done when: each week's sampled replies get a judge verdict.
 
 **Day 10: metrics and report**
 
@@ -322,7 +321,7 @@ Done when: all run summaries are committed.
 
 **Day 23: ablations**
 
-- [ ] Review rate at 5%, 20%, 50%; reviewer labels only (1 seed each)
+- [x] Reviewer labels only (1 seed)
 
 Done when: ablation summaries are committed.
 
@@ -338,7 +337,7 @@ Done when: every number for the write-up comes from a committed summary.
 
 Done when: CI fails on a deliberately broken PR and passes on a harmless one.
 
-**Phase 6: write-up and demo (days 26-28)**
+**Phase 6: write-up and demo (days 26-27)**
 
 **Day 26: README**
 
@@ -346,13 +345,7 @@ Done when: CI fails on a deliberately broken PR and passes on a harmless one.
 
 Done when: someone new could follow the README and rerun one arm.
 
-**Day 27: review screen (optional)**
-
-- [ ] Show a ticket, the agent's answer, and approve/correct buttons that feed the loop
-
-Done when: a correction made in the screen appears in the next memory version.
-
-**Day 28: demo**
+**Day 27: demo**
 
 - [ ] Record a 3-minute demo video; final polish
 

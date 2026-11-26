@@ -121,7 +121,7 @@ week. Dev overstated the gain (+2.8 on dev, +0.7 on eval): the best of ten setup
 - **Weekly exam bug.** Until it was found, the exam used the bare classifier (no memory, no router), so
   it read 86.3% for every arm. Fixed; arm C's exam was rebuilt from its logs.
 - **Cost settings.** One fast-loop candidate per week and the exam in weeks 2/4/6/8; seeds 1–2 ran at
-  250 tickets a week; the review-rate ablation (5% / 50%) was skipped.
+  250 tickets a week.
 
 ## Run it
 

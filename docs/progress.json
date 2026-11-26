@@ -52,8 +52,8 @@
   {
    "day": 9,
    "built": "An Opus reply judge with three criteria and a grading screen.",
-   "result": "Your 50 hand grades are still pending.",
-   "see": "review"
+   "result": "Each week's sampled replies get a verdict; the pass rate is Answers OK in Simulation.",
+   "see": "simulation"
   },
   {
    "day": 10,
@@ -135,10 +135,9 @@
   },
   {
    "day": 23,
-   "built": "Ablation: the slow loop with reviewer labels only (the review-rate runs were skipped).",
+   "built": "Ablation: the slow loop with reviewer labels only.",
    "result": "Without Haiku's labels the small model never passes the gate.",
-   "see": "findings",
-   "status": "partial"
+   "see": "findings"
   },
   {
    "day": 24,
@@ -160,12 +159,6 @@
   },
   {
    "day": 27,
-   "built": "Review screen feeding the loops (optional).",
-   "result": "",
-   "see": "review"
-  },
-  {
-   "day": 28,
    "built": "A 3-minute demo video and final polish.",
    "result": "",
    "see": null

@@ -43,6 +43,8 @@ def test_crawl_follows_selectors():
 
     def get(url):
         c = canonical(url)
+        if c.startswith("/api/trace/"):
+            return {"call_ids": [9]}
         if c.startswith(("/api/traces", "/api/calls")):
             return {"rows": [{"id": 5}]}
         return responses.get(c) or responses.get(c.split("?")[0]) or {}

@@ -157,7 +157,7 @@ def report_agreement() -> int:
     if a["pairs"] >= HAND_CHECK:
         print(f"PASS: judge agreement with your labels reported on {a['pairs']} replies")
         return 0
-    print(f"{HAND_CHECK - a['pairs']} more hand grades needed for the Day 9 check")
+    print(f"{HAND_CHECK - a['pairs']} more hand grades needed for the agreement check")
     return 1
 
 

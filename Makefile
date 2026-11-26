@@ -56,7 +56,7 @@ RUN ?=
 judge:  ## Day 9: the judge grades sampled replies of a simulation run (default: the newest)
 	$(UV) run python -m eval.run_judge $(if $(RUN),--run $(RUN))
 
-judge-agreement:  ## Day 9: judge vs your hand grades (Review tab -> Grade replies)
+judge-agreement:  ## judge vs your hand grades (Review tab -> Grade replies)
 	$(UV) run python -m eval.run_judge --agreement
 
 N ?= 20
