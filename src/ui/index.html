@@ -424,6 +424,7 @@
   #fd-tickets .ticket h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
   .tile { border: 0 !important; background: var(--raised) !important; border-radius: 12px !important; }
   main { min-width: 0; }
+  .snapshot [data-tab="review"] { display: none !important; }  /* Review needs the local server */
   /* Overview */
   :root { --a-col: #2a78d6; --b-col: #eb6834; --c-col: #1baf7a; }
   .ov-head h2 { font-size: 38px; max-width: 760px; }
@@ -856,6 +857,7 @@
    api/<key>.json, where key = FNV-1a of the path plus its non-empty query parameters, sorted
    (src/ui/export.py computes the same). Writes are refused; unsaved views say so. */
 const SNAPSHOT = window.APPRENTICE_SNAPSHOT || null;
+if (SNAPSHOT) document.documentElement.classList.add("snapshot");  // hides local-only tabs (Review)
 if (SNAPSHOT) {
   const realFetch = window.fetch.bind(window);
   const fnv = (s) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
@@ -2415,6 +2417,7 @@ if (!SNAPSHOT) setInterval(refresh, 5000);
 {
   let t = location.hash.slice(1);
   if (!t) { try { t = localStorage.getItem("tab"); } catch (e) {} }
+  if (SNAPSHOT && t === "review") t = "overview";
   (document.querySelector(`.tabs button[data-tab="${t || "overview"}"]`) || document.querySelector('.tabs button[data-tab="overview"]')).click();
 }
 </script>

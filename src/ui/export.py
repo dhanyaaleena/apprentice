@@ -85,8 +85,6 @@ def crawl(get: Callable[[str], object]) -> dict[str, object]:
 
     for path in ("state", "storage", "dataset", "findings", "progress", "simulation", "policies"):
         fetch(f"/api/{path}")
-    for path in ("intents", "review", "grading"):
-        fetch(f"/api/{path}")
 
     # Stored calls: the first pages, and each call shown on them or among the recent ones.
     calls: list[int] = ids(fetch("/api/state")["costs"]["recent"])  # type: ignore[index]
