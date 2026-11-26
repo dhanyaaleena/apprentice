@@ -424,6 +424,35 @@
   #fd-tickets .ticket h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
   .tile { border: 0 !important; background: var(--raised) !important; border-radius: 12px !important; }
   main { min-width: 0; }
+  /* Overview */
+  :root { --a-col: #2a78d6; --b-col: #eb6834; --c-col: #1baf7a; }
+  .ov-head h2 { font-size: 38px; max-width: 760px; }
+  .ov-head p { font-size: 16px; line-height: 1.6; color: var(--ink-2); max-width: 760px; }
+  .ov-kicker { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 10px; }
+  .ov-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: stretch; gap: 10px; }
+  .ov-node { background: var(--raised); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .ov-node b { font-size: 15px; } .ov-node span { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+  .ov-arrow { align-self: center; color: var(--muted); font-size: 18px; }
+  .ov-loops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .ov-loop { border-radius: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--c) 7%, var(--panel)); }
+  .ov-loop-h { font-weight: 650; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+  .ov-loop-h i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .ov-loop p { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  .ov-arms { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 16px; font-size: 13px; }
+  .ov-arms i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .ov-tour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ov-step { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; padding: 16px; border-radius: 12px;
+    background: var(--raised); color: var(--ink); text-decoration: none; font-weight: 400; transition: background .15s; }
+  .ov-step:hover { background: color-mix(in srgb, var(--accent) 9%, var(--raised)); }
+  .ov-step em { grid-row: span 2; font-style: normal; font-weight: 700; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel); font-size: 13px; }
+  .ov-step b { font-size: 15px; } .ov-step span { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+  .ov-more { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 16px; font-size: 13.5px; align-items: center; }
+  @media (max-width: 900px) {
+    .ov-flow { grid-template-columns: 1fr; } .ov-arrow { transform: rotate(90deg); justify-self: center; }
+    .ov-loops, .ov-tour { grid-template-columns: minmax(0, 1fr); }
+    .ov-head h2 { font-size: 30px; }
+  }
   /* Skeleton placeholders (see the fetch wrapper in the script). */
   .busy :is(.kpis, .stat-tiles):empty { display: block; height: 112px; position: relative; overflow: hidden;
     background:
@@ -464,7 +493,8 @@
     <div><div class="side-title">Larkspur Agent</div><div class="side-sub">Self-learning support</div></div>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <div class="side-group">Overview</div>
+    <div class="side-group">Start here</div>
+    <button data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>Overview</button>
     <button data-tab="findings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>Findings</button>
     <div class="side-group">Agent</div>
     <button data-tab="agent"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>Agent</button>
@@ -488,6 +518,69 @@
   </div>
 </aside>
 
+
+<main id="tab-overview">
+  <div class="page-head ov-head">
+    <div class="ov-kicker">A portfolio project · Banking77 · Claude Haiku</div>
+    <h2>A support agent that learns from its mistakes</h2>
+    <p>Larkspur is a fictional bank. Its support agent sorts each customer message into one of 77 intents and replies
+      from the bank's policy. The question: can it get better from a reviewer's corrections, week after week,
+      <b>without retraining the big model</b>, and get cheaper too?</p>
+  </div>
+
+  <div class="stat-tiles" id="ov-tiles"></div>
+
+  <section class="panel">
+    <h2>How it works<span class="sub">Each week, 1,000 new tickets. A reviewer checks a sample and corrects mistakes.</span></h2>
+    <div class="ov-flow" aria-label="Ticket flow">
+      <div class="ov-node"><b>Ticket</b><span>a customer message</span></div>
+      <div class="ov-arrow" aria-hidden="true">→</div>
+      <div class="ov-node"><b>Agent</b><span>Haiku, with remembered corrections, or the small model when it's sure</span></div>
+      <div class="ov-arrow" aria-hidden="true">→</div>
+      <div class="ov-node"><b>Answer</b><span>intent, reply and action</span></div>
+      <div class="ov-arrow" aria-hidden="true">→</div>
+      <div class="ov-node"><b>Reviewer</b><span>checks a sample, fixes wrong labels</span></div>
+    </div>
+    <div class="ov-loops">
+      <div class="ov-loop" style="--c:var(--b-col)">
+        <div class="ov-loop-h"><i></i>Fast loop · memory</div>
+        <p>Corrections become examples and rules in the agent's prompt. A new memory version goes live only if a
+          regression gate says it doesn't break what already worked.</p>
+      </div>
+      <div class="ov-loop" style="--c:var(--c-col)">
+        <div class="ov-loop-h"><i></i>Slow loop · small model</div>
+        <p>Every week a small, cheap model is trained on the labels so far. A router hands it the tickets it's sure
+          about; a deploy gate decides whether each new model goes live.</p>
+      </div>
+    </div>
+    <div class="ov-arms">
+      <span class="sub">Three versions answer the same 8,000 tickets:</span>
+      <span><i style="background:var(--a-col)"></i><b>A</b> frozen, never learns</span>
+      <span><i style="background:var(--b-col)"></i><b>B</b> fast loop</span>
+      <span><i style="background:var(--c-col)"></i><b>C</b> both loops</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Take the tour<span class="sub">Six stops, in this order</span></h2>
+    <div class="ov-tour">
+      <a class="ov-step go-tab" href="#findings" data-tab="findings"><em>1</em><b>Findings</b><span>The results in charts, and three tickets that tell the story.</span></a>
+      <a class="ov-step go-tab" href="#simulation" data-tab="simulation"><em>2</em><b>Simulation</b><span>All eight weeks, arm by arm: accuracy, reviews, cost.</span></a>
+      <a class="ov-step go-tab" href="#agent" data-tab="agent"><em>3</em><b>Agent</b><span>Every ticket. Open one to see the prompt, memory and answer.</span></a>
+      <a class="ov-step go-tab" href="#memory" data-tab="memory"><em>4</em><b>Memory</b><span>What the fast loop learned, and every gate verdict.</span></a>
+      <a class="ov-step go-tab" href="#smallmodel" data-tab="smallmodel"><em>5</em><b>Small model</b><span>Training sets, routing, fine-tuning and the deploy gate.</span></a>
+      <a class="ov-step go-tab" href="#progress" data-tab="progress"><em>6</em><b>Build progress</b><span>How it was built, day by day, and what each day found.</span></a>
+    </div>
+    <div class="ov-more"><span class="sub">Reference:</span>
+      <a class="go-tab" href="#results" data-tab="results">Benchmarks</a>
+      <a class="go-tab" href="#dataset" data-tab="dataset">Dataset</a>
+      <a class="go-tab" href="#policies" data-tab="policies">Policies</a>
+      <a class="go-tab" href="#costs" data-tab="costs">Costs</a>
+      <a class="go-tab" href="#storage" data-tab="storage">Stored calls</a>
+      <a class="go-tab" href="#review" data-tab="review">Review</a>
+    </div>
+  </section>
+</main>
 
 <main id="tab-findings">
   <div class="page-head"><h2>What we found</h2>
@@ -816,13 +909,14 @@ const when = (ts) => ts ? new Date(ts * 1000).toLocaleString() : "–";
 
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["findings", "agent", "simulation", "memory", "smallmodel", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["overview", "findings", "agent", "simulation", "memory", "smallmodel", "results", "costs", "review", "dataset", "policies", "storage", "progress"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "policies") loadPolicies();
   if (b.dataset.tab === "agent") loadAgent();
   if (b.dataset.tab === "results") loadResults();
   if (b.dataset.tab === "simulation") loadSimulation();
   if (b.dataset.tab === "memory") loadMemory();
   if (b.dataset.tab === "findings") loadFindings();
+  if (b.dataset.tab === "overview") loadOverview();
   if (b.dataset.tab === "progress") loadProgress();
   if (b.dataset.tab === "smallmodel") loadSmall();
   if (b.dataset.tab === "review") { loadReview(); let m = new URLSearchParams(location.search).get("review") || "intents"; if (!location.search.includes("review=")) { try { m = localStorage.getItem("reviewMode") || m; } catch (e) {} } setReviewMode(m); }
@@ -2174,6 +2268,24 @@ function flegend(el, items) {
   el.innerHTML = items.map((i) => `<span><i class="${i.dash ? "dash" : ""}" style="${i.dash ? "" : `background:${i.color}`}"></i>${esc(i.name)}</span>`).join("");
 }
 
+let ovLoaded = false;
+async function loadOverview() {
+  if (ovLoaded) return;
+  const [f, s] = await Promise.all([fetch("/api/findings", { cache: "no-store" }).then((r) => r.json()), fetch("/api/state", { cache: "no-store" }).then((r) => r.json())]);
+  if (!f.ready) { $("ov-tiles").style.display = "none"; return; }
+  const a = f.summary.arms, w = a.weeks_3_8, cost = a.weeks_6_8_cost_per_1000;
+  const pts = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(100 * v).toFixed(1);
+  $("ov-tiles").innerHTML = [
+    ["Learning from corrections", pts(w.B_minus_A.diff) + " pts", "good", "more accurate", `fast loop ${pct1(w.accuracy.B.mean)} vs frozen ${pct1(w.accuracy.A.mean)}, weeks 3-8`],
+    ["Adding a small model", (cost.B.mean / cost.C.mean).toFixed(1) + "× cheaper", "good", "same accuracy", `$${cost.C.mean.toFixed(2)} vs $${cost.B.mean.toFixed(2)} per 1,000 tickets`],
+    ["Whole project, API spend", usd(s.costs.totals.spent_usd), "flat", "all experiments", `${int(s.costs.totals.calls)} model calls; fine-tuning on a free GPU`],
+  ].map(([k, v, tone, word, d]) => `<div class="stat-tile"><div class="k">${k}</div><div class="vrow"><div class="v">${v}</div><span class="pill ${tone}">${word}</span></div><div class="d">${d}</div></div>`).join("");
+  ovLoaded = true;
+}
+document.querySelectorAll("#tab-overview .go-tab").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault(); document.querySelector(`.tabs button[data-tab="${a.dataset.tab}"]`).click(); window.scrollTo(0, 0);
+}));
+
 let findingsData = null;
 async function loadFindings() {
   if (!findingsData) findingsData = await (await fetch("/api/findings", { cache: "no-store" })).json();
@@ -2267,7 +2379,7 @@ async function loadProgress() {
         <text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${new Date(x.date + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}</text>`; }).join("");
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spend by day">${s}</svg><p class="sub" style="margin:6px 0 0">Total: $${p.spent_total.toFixed(2)}</p>`;
   }
-  const tabName = { storage: "Stored calls", dataset: "Dataset", policies: "Policies", agent: "Agent", results: "Results", simulation: "Simulation", review: "Review", memory: "Memory", smallmodel: "Small model", findings: "Findings" };
+  const tabName = { storage: "Stored calls", dataset: "Dataset", policies: "Policies", agent: "Agent", results: "Results", simulation: "Simulation", review: "Review", memory: "Memory", smallmodel: "Small model", findings: "Findings", overview: "Overview" };
   $("phases").innerHTML = p.phases.map((ph) => `<section class="panel"><h2>Phase ${ph.number}: ${esc(ph.name)}<span class="sub">Days ${esc(ph.days)} · ${ph.items_done} of ${ph.items_total} items done</span></h2>
     ${ph.day_list.map((d) => `<div class="tl-day ${d.status} ${d.number === p.current_day ? "now" : ""}">
       <div class="tl-num" title="${d.status === "done" ? "Done" : d.status === "partial" ? "Partly done" : "Not done yet"}">${d.status === "done" ? "✓" : d.number}</div>
@@ -2303,7 +2415,7 @@ if (!SNAPSHOT) setInterval(refresh, 5000);
 {
   let t = location.hash.slice(1);
   if (!t) { try { t = localStorage.getItem("tab"); } catch (e) {} }
-  (document.querySelector(`.tabs button[data-tab="${t || "findings"}"]`) || document.querySelector('.tabs button[data-tab="findings"]')).click();
+  (document.querySelector(`.tabs button[data-tab="${t || "overview"}"]`) || document.querySelector('.tabs button[data-tab="overview"]')).click();
 }
 </script>
 </body>
