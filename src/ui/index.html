@@ -424,6 +424,28 @@
   #fd-tickets .ticket h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
   .tile { border: 0 !important; background: var(--raised) !important; border-radius: 12px !important; }
   main { min-width: 0; }
+  /* Skeleton placeholders (see the fetch wrapper in the script). */
+  .busy :is(.kpis, .stat-tiles):empty { display: block; height: 112px; position: relative; overflow: hidden;
+    background:
+      repeating-linear-gradient(90deg, var(--raised) 0 calc(25% - 140px), transparent 0 25%) 22px 24px / 100% 10px no-repeat,
+      repeating-linear-gradient(90deg, var(--raised) 0 calc(25% - 90px), transparent 0 25%) 22px 50px / 100% 22px no-repeat,
+      repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%) 0 0 / 100% 100% no-repeat,
+      var(--panel); }
+  .busy :is(.fchart, #sim-chart, #timeline, #sm-chart, #sm-mchart, #sm-route-chart, #ds-weeks, #bench-chart):empty {
+    height: 220px; position: relative; overflow: hidden; border-radius: 8px;
+    background: repeating-linear-gradient(to bottom, transparent 0 43px, var(--line) 43px 44px), linear-gradient(var(--panel), var(--panel)); }
+  .busy :is(.scroll, #phases, #fd-tickets, #mem-detail, #sm-gate, #res-models, #pol-page, #storage-where):empty {
+    height: 220px; position: relative; overflow: hidden; border-radius: 8px;
+    background:
+      linear-gradient(var(--raised), var(--raised)) 0 0 / 100% 12px no-repeat,
+      repeating-linear-gradient(to bottom, transparent 0 30px, var(--raised) 30px 42px, transparent 42px 56px) 0 12px / 100% 100% no-repeat; }
+  .busy :is(.kpis, .stat-tiles, .fchart, #sim-chart, #timeline, #sm-chart, #sm-mchart, #sm-route-chart, #ds-weeks, #bench-chart,
+      .scroll, #phases, #fd-tickets, #mem-detail, #sm-gate, #res-models, #pol-page, #storage-where):empty::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--panel) 70%, transparent), transparent);
+    animation: skel 1.3s ease-in-out infinite; }
+  @keyframes skel { to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .busy :empty::after { animation: none; } }
   @media (max-width: 700px) {
     .panel { overflow-x: auto; }
     .kpis, #kpis, #ag-kpis, .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -767,6 +789,19 @@ if (SNAPSHOT) {
     if (r.ok) return r;
     toast("That view isn't in this snapshot (searches and deep pages are local only).");
     return reply(404, { error: "not in this snapshot" });
+  };
+}
+/* Skeletons: while any /api request is in flight, the page carries .busy, and every still-empty
+   data slot (number strip, chart, table, list) shows a placeholder in its shape (CSS below). */
+{
+  const inner = window.fetch.bind(window);
+  let pending = 0;
+  const root = document.documentElement;
+  window.fetch = async (url, opts) => {
+    const api = typeof url === "string" && url.startsWith("/api/");
+    if (api && pending++ === 0) root.classList.add("busy");
+    try { return await inner(url, opts); }
+    finally { if (api) setTimeout(() => { if (--pending === 0) root.classList.remove("busy"); }, 60); }
   };
 }
 const $ = (id) => document.getElementById(id);
