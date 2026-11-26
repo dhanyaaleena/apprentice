@@ -11,3 +11,5 @@ dist/
 data/raw/
 data/kaggle/
 data/augment/
+/site/
+/.netlify/

@@ -1,4 +1,4 @@
-.PHONY: canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: site publish canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -65,6 +65,12 @@ review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20
 
 ui:  ## local dashboard: costs from runs/, progress from PLAN.md
 	$(UV) run python -m ui.server
+
+site:  ## read-only snapshot of the dashboard in site/, for static hosting
+	$(UV) run python -m ui.export --out site
+
+publish: site  ## deploy site/ to Netlify (run `npx netlify login` once first)
+	npx -y netlify deploy --dir site --prod --no-build
 
 PER_WEEK ?= 0
 WEEKS ?= 0
