@@ -33,7 +33,7 @@ def test_snapshot_page_marks_the_page():
 def test_crawl_follows_selectors():
     responses = {
         "/api/state": {"costs": {"recent": [{"id": 7}]}},
-        "/api/findings": {"ticket": {"frozen_trace_id": 11}},
+        "/api/findings": {"ticket": {"frozen_trace_id": 11}, "tickets": [{"id": 12}]},
         "/api/results": {"summaries": [{"run_id": "r1"}]},
         "/api/agent": {"runs": [{"run_id": "r1"}]},
         "/api/memory": {"runs": ["r1"], "versions": []},
@@ -54,6 +54,7 @@ def test_crawl_follows_selectors():
         "/api/agent?run=r1",
         "/api/trace/5",
         "/api/trace/11",
+        "/api/trace/12",
         "/api/call/7",
         "/api/call/5",
         "/api/results?run=r1",

@@ -2466,7 +2466,7 @@ async function loadFindings() {
       <q>${esc(t.message)}</q>
       <div class="kv">True intent <b>${esc(t.gold_intent)}</b><br>${t.key === "fix" ? `Frozen agent said ${esc(t.frozen_intent)} · arm C said <b>${esc(t.top_intent)}</b> (memory ${esc(t.memory_version)})` : `Small model said <b>${esc(t.top_intent)}</b> at ${pct1(t.small_confidence)} confidence`}</div>
 
-      <button class="btn" data-trace="${int(t.id)}">Open trace</button></div>`).join("");
+      <button class="btn" data-trace="${Number(t.id)}">Open trace</button></div>`).join("");
   for (const b of document.querySelectorAll("#fd-tickets [data-trace]")) b.addEventListener("click", () => openTrace(+b.dataset.trace));
   $("fd-fix-panel").style.display = fx ? "" : "none";
   if (fx) {

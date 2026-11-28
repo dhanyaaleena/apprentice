@@ -126,8 +126,11 @@ def crawl(get: Callable[[str], object]) -> dict[str, object]:
                     )
                 )
                 traces += ids(page["rows"])  # type: ignore[index]
-    findings = json.dumps(fetch("/api/findings"))
+    found = fetch("/api/findings")
+    findings = json.dumps(found)
     traces += [int(n) for n in re.findall(r'"\w*trace(?:_id)?": (\d+)', findings)]
+    # the three story tickets: their "Open trace" buttons use each ticket's trace id
+    traces += [t["id"] for t in found.get("tickets", []) if isinstance(t.get("id"), int)]  # type: ignore[union-attr]
 
     # Memory: each run; every version for the main runs.
     for run in fetch(q("/api/memory", run=""))["runs"]:  # type: ignore[index]
