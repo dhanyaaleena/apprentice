@@ -49,6 +49,12 @@ slow_loop:
   router:
     model: combined          # the small model the router uses (Day 19): baseline | mpnet | combined
     mix_weight: 0.5          # mpnet's share in the combined model, chosen on dev
+    # Arm C: what "within 0.5 points of the large model" is measured against when the threshold is
+    # picked. frozen = Haiku's recorded dev answers without memory (the first arm C run; the small
+    # model beat that bar by week 6 and took every ticket). memory = Haiku with the memory that
+    # will be live next week, on a fixed sample of dev tickets (docs/decisions/router-reference.md).
+    reference: memory
+    reference_dev_tickets: 600
   baseline_c: 10.0          # logistic regression inverse regularisation (Day 17)
   finetune:                 # Day 18, on Kaggle's free GPU
     model: answerdotai/ModernBERT-base

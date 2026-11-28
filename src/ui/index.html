@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2320beff%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-size=%2218%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -425,6 +426,32 @@
   .tile { border: 0 !important; background: var(--raised) !important; border-radius: 12px !important; }
   main { min-width: 0; }
   .snapshot [data-tab="review"] { display: none !important; }  /* Review needs the local server */
+  .fix-lede { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: var(--ink-2); max-width: 860px; }
+  .fix-diffs { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 12px; font-size: 13.5px; }
+  .dotk { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  /* Try it */
+  .try-row { display: flex; gap: 10px; }
+  .try-row input { flex: 1; min-width: 0; height: 44px; border-radius: 999px; border: 1px solid var(--line-2); padding: 0 18px;
+    font: inherit; font-size: 15px; background: var(--panel); color: var(--ink); }
+  .try-row input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
+  .try-row .btn { height: 44px; }
+  .try-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .try-chips button { border: 1px solid var(--line-2); background: var(--panel); border-radius: 999px; padding: 5px 12px;
+    font: inherit; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+  .try-chips button:hover { background: var(--raised); }
+  #try-out { margin-top: 14px; }
+  .try-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .try-verdict b { font-size: 18px; letter-spacing: -.01em; }
+  .try-bars { display: grid; gap: 8px; max-width: 640px; }
+  .try-bar { display: grid; grid-template-columns: minmax(0, 220px) 1fr 52px; gap: 12px; align-items: center; font-size: 13px; }
+  .try-bar .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .try-bar .t { position: relative; height: 8px; border-radius: 999px; background: var(--raised); }
+  .try-bar .t i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--c-col); }
+  .try-bar .t .th { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; }
+  .try-bar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  #try .try-note { margin: 16px 0 0; }
+  .try-load { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .try-load .progress { flex: 0 0 200px; height: 6px; }
   /* Overview */
   :root { --a-col: #2a78d6; --b-col: #eb6834; --c-col: #1baf7a; }
   .ov-head h2 { font-size: 38px; max-width: 760px; }
@@ -531,6 +558,17 @@
 
   <div class="stat-tiles" id="ov-tiles"></div>
 
+  <section class="panel" id="try">
+    <h2>Try the small model<span class="sub">Type a customer message. It runs in your browser: the message never leaves this page.</span></h2>
+    <form class="try-row" id="try-form">
+      <input id="try-text" type="text" maxlength="300" autocomplete="off" placeholder="e.g. My new card still hasn't arrived" aria-label="Customer message">
+      <button class="btn primary" id="try-go" type="submit">Classify</button>
+    </form>
+    <div class="try-chips" id="try-chips"></div>
+    <div id="try-out" aria-live="polite"></div>
+    <p class="sub try-note" id="try-note">The first run downloads the embedding model (about 43 MB) once; after that it's instant.</p>
+  </section>
+
   <section class="panel">
     <h2>How it works<span class="sub">Each week, 1,000 new tickets. A reviewer checks a sample and corrects mistakes.</span></h2>
     <div class="ov-flow" aria-label="Ticket flow">
@@ -589,7 +627,7 @@
   <section class="panel" id="fd-empty" style="display:none"></section>
   <div id="fd-body">
   <div class="stat-tiles" id="fd-tiles"></div>
-  <section class="panel"><h2>Accuracy by week<span class="sub">8,000 tickets, replayed three ways</span></h2>
+  <section class="panel"><h2>Accuracy by week<span class="sub">8,000 tickets, replayed three ways (C: the first run; the router fix is below)</span></h2>
     <div class="legend" id="fd-acc-legend"></div><div class="fchart" id="fd-acc"></div></section>
   <section class="two">
     <div class="panel"><h2>Cost per 1,000 tickets</h2>
@@ -601,6 +639,8 @@
     <div class="tickets" id="fd-tickets"></div></section>
   <section class="panel"><h2>The small model takes over (arm C)</h2>
     <div class="legend" id="fd-route-legend"></div><div class="fchart" id="fd-route"></div></section>
+  <section class="panel" id="fd-fix-panel" style="display:none"><h2>Fixing the router<span class="sub">arm C rerun: the threshold is measured against Haiku with memory, not frozen Haiku</span></h2>
+    <div id="fd-fix"></div></section>
   <section class="two">
     <div class="panel"><h2>Fine-tuning vs data size<span class="sub">dev accuracy, log scale</span></h2>
       <div class="legend" id="fd-lc-legend"></div><div class="fchart" id="fd-lc"></div></div>
@@ -1649,7 +1689,7 @@ function simChart(runs) {
   const events = (runs[0].weeks || []).filter((w) => w.events.length).map((w) => `<line x1="${x(w.week)}" x2="${x(w.week)}" y1="${T}" y2="${H - B}" stroke="var(--warn)" stroke-dasharray="3 4" opacity=".7"/>
     <text x="${x(w.week) + 4}" y="${T + 8}" style="fill:var(--warn);font-size:11px">${esc(w.events[0].replace(/^\d+ /, ""))}</text>`).join("");
   const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
-  const shown = runs.filter((r) => (!r.per_week && r.seed === 0 && !/-gate-on-unsure$/.test(r.run_id)) || r.run_id === simRun);
+  const shown = runs.filter((r) => (!r.per_week && r.seed === 0 && !/-(gate-on-unsure|ref-memory)$/.test(r.run_id)) || r.run_id === simRun);
   const lines = shown.map((r) => {
     const col = ARM_COLOR[r.arm] || "var(--accent)", sel = r.run_id === simRun;
     const main = r.weeks.filter((w) => w.accuracy != null).map((w) => [w.week, w.accuracy]);
@@ -2270,6 +2310,75 @@ function flegend(el, items) {
   el.innerHTML = items.map((i) => `<span><i class="${i.dash ? "dash" : ""}" style="${i.dash ? "" : `background:${i.color}`}"></i>${esc(i.name)}</span>`).join("");
 }
 
+// ---- Try it: the small model and its router, in the browser ---------------------------------
+const TRY_EXAMPLES = ["My new card still hasn't arrived", "Why was I charged extra for my top-up?",
+  "I need to cancel a transfer I just made", "What exchange rate will I get?", "Can I get a virtual card?",
+  "Someone used my card without permission"];
+const tryState = { model: null, embed: null, loading: null };
+const prettyIntent = (s) => s.replace(/_/g, " ");
+
+async function tryLoad(show) {
+  if (!tryState.model) tryState.model = await (await fetch("/api/demo", { cache: "no-store" })).json();
+  if (!tryState.model.ready) throw new Error("no small model in this snapshot");
+  if (tryState.embed) return;
+  tryState.loading ??= (async () => {
+    const tf = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2");
+    tf.env.allowLocalModels = false;
+    const files = {};
+    const progress_callback = (e) => {
+      if (e.status !== "progress" || !e.total) return;
+      files[e.file] = [e.loaded, e.total];
+      const [a, b] = Object.values(files).reduce((s, [l, t]) => [s[0] + l, s[1] + t], [0, 0]);
+      show(a / b, b);
+    };
+    const make = (dtype) => tf.pipeline("feature-extraction", tryState.model.browser_embedder, { dtype, progress_callback });
+    const check = async (fe) => { await fe(["warm up"], { pooling: "mean", normalize: true }); return fe; };
+    // fp16 matches the Python model (same top intent on 300 dev tickets); full precision if a browser can't run it
+    try { return await check(await make("fp16")); } catch (e) { return await check(await make("fp32")); }
+  })();
+  tryState.embed = await tryState.loading;
+}
+
+function tryScore(x) {
+  const m = tryState.model, n = m.classes.length, z = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = m.bias[i]; const w = m.weights[i]; for (let j = 0; j < x.length; j++) s += w[j] * x[j]; z[i] = s / m.temperature; }
+  const mx = Math.max(...z); let sum = 0; const q = Array.from(z, (v) => { const e = Math.exp(v - mx); sum += e; return e; }).map((e) => e / sum);
+  const order = q.map((v, i) => i).sort((a, b) => q[b] - q[a]);
+  const guarded = m.protect.length > 0 && order.slice(0, m.protect_top_k).some((i) => m.protect.includes(m.classes[i]));
+  const conf = q[order[0]];
+  return { order, q, conf, guarded, useSmall: conf >= m.threshold && !guarded };
+}
+
+async function tryRun(text) {
+  text = text.trim();
+  if (!text) return;
+  const out = $("try-out");
+  $("try-go").disabled = true;
+  const show = (f, total) => { out.innerHTML = `<div class="try-load"><span>Loading the model (${(total / 1048576).toFixed(0)} MB, once)</span><div class="progress"><i style="width:${(100 * f).toFixed(0)}%"></i></div></div>`; };
+  try {
+    if (!tryState.embed) out.innerHTML = `<div class="try-load">Loading the model…</div>`;
+    await tryLoad(show);
+    const v = await tryState.embed([text], { pooling: "mean", normalize: true });
+    const r = tryScore(Array.from(v.data)), m = tryState.model, th = m.threshold;
+    const top = r.order.slice(0, 3);
+    const verdict = r.useSmall
+      ? `<span class="pill good">small model answers</span><span class="sub">sure enough (${pct1(r.conf)} ≥ ${pct1(th)}), so no LLM call: free</span>`
+      : `<span class="pill warn">handed to Haiku</span><span class="sub">${r.guarded ? "a guarded intent is in its top guesses" : `not sure enough (${pct1(r.conf)} < ${pct1(th)})`}, so the large model with memory answers</span>`;
+    out.innerHTML = `<div class="try-verdict"><b>${esc(prettyIntent(m.classes[top[0]]))}</b>${verdict}</div>
+      <div class="try-bars">${top.map((i) => `<div class="try-bar"><span class="n" title="${esc(m.classes[i])}">${esc(prettyIntent(m.classes[i]))}</span>
+        <span class="t"><i style="width:${(100 * r.q[i]).toFixed(1)}%;${i === top[0] ? "" : "opacity:.45"}"></i><span class="th" style="left:${(100 * Math.min(th, 1)).toFixed(1)}%" title="router threshold"></span></span>
+        <span class="v">${pct1(r.q[i])}</span></div>`).join("")}</div>`;
+    $("try-note").textContent = `Arm C's live small model (${m.model.replace("baseline-week", "week ")}): MiniLM embeddings and a linear layer over ${m.classes.length} intents. The line on each bar is the router's threshold, set against ${m.reference}.`;
+  } catch (e) {
+    out.innerHTML = `<div class="sub">Couldn't load the model here (${esc(e.message || e)}).</div>`;
+  } finally {
+    $("try-go").disabled = false;
+  }
+}
+$("try-chips").innerHTML = TRY_EXAMPLES.map((t) => `<button type="button">${esc(t)}</button>`).join("");
+$("try-chips").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { $("try-text").value = b.textContent; tryRun(b.textContent); }));
+$("try-form").addEventListener("submit", (e) => { e.preventDefault(); tryRun($("try-text").value); });
+
 let ovLoaded = false;
 async function loadOverview() {
   if (ovLoaded) return;
@@ -2279,7 +2388,9 @@ async function loadOverview() {
   const pts = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(100 * v).toFixed(1);
   $("ov-tiles").innerHTML = [
     ["Learning from corrections", pts(w.B_minus_A.diff) + " pts", "good", "more accurate", `fast loop ${pct1(w.accuracy.B.mean)} vs frozen ${pct1(w.accuracy.A.mean)}, weeks 3-8`],
-    ["Adding a small model", (cost.B.mean / cost.C.mean).toFixed(1) + "× cheaper", "good", "same accuracy", `$${cost.C.mean.toFixed(2)} vs $${cost.B.mean.toFixed(2)} per 1,000 tickets`],
+    f.router_fix
+      ? ["Adding a small model", (f.router_fix.arms.B.cost_per_1000_w6_8 / f.router_fix.arms.C_new.cost_per_1000_w6_8).toFixed(1) + "× cheaper", "good", "as accurate", `$${f.router_fix.arms.C_new.cost_per_1000_w6_8.toFixed(2)} vs $${f.router_fix.arms.B.cost_per_1000_w6_8.toFixed(2)} per 1,000 tickets; week-8 exam ${pct1(f.router_fix.arms.C_new.exam_w8)} vs ${pct1(f.router_fix.arms.B.exam_w8)}`]
+      : ["Adding a small model", (cost.B.mean / cost.C.mean).toFixed(1) + "× cheaper", "good", "same accuracy", `$${cost.C.mean.toFixed(2)} vs $${cost.B.mean.toFixed(2)} per 1,000 tickets`],
     ["Whole project, API spend", usd(s.costs.totals.spent_usd), "flat", "all experiments", `${int(s.costs.totals.calls)} model calls; fine-tuning on a free GPU`],
   ].map(([k, v, tone, word, d]) => `<div class="stat-tile"><div class="k">${k}</div><div class="vrow"><div class="v">${v}</div><span class="pill ${tone}">${word}</span></div><div class="d">${d}</div></div>`).join("");
   ovLoaded = true;
@@ -2296,7 +2407,10 @@ async function loadFindings() {
   if (!f.ready) { $("fd-hero").textContent = ""; $("fd-empty").innerHTML = `<h2>No results yet</h2><p class="sub">Run <code>make analysis</code> to build docs/results/summary.json.</p>`; return; }
   const s = f.summary, a = s.arms, w38 = a.weeks_3_8, cost = a.weeks_6_8_cost_per_1000, ex = a.exam_week_8;
   const d = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(100 * v).toFixed(1);
-  $("fd-hero").innerHTML = `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model: same accuracy at <b>a third of the cost</b>.`;
+  const fx = f.router_fix;
+  $("fd-hero").innerHTML = fx
+    ? `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model with a well-set router: <b>as accurate, at ${(fx.arms.B.cost_per_1000_w6_8 / fx.arms.C_new.cost_per_1000_w6_8).toFixed(1)}× lower serving cost</b>.`
+    : `Learning from corrections: <b>${d(w38.B_minus_A.diff)} points</b> more accurate. Adding a small model: same accuracy at <b>a third of the cost</b>.`;
   /* each tile: label, headline, a pill, and the two arms on one short scale */
   const cmp = (pts, fmt, lo, hi) => {
     const x = (v) => (100 * (v - lo) / (hi - lo)).toFixed(1);
@@ -2310,9 +2424,15 @@ async function loadFindings() {
   const ratio = cost.B.mean / cost.C.mean;
   $("fd-tiles").innerHTML = [
     ["Fast loop vs frozen", d(w38.B_minus_A.diff) + " pts", ["good", "better"], accCmp([["A", w38.accuracy.A.mean], ["B", w38.accuracy.B.mean]])],
-    ["Both loops vs fast loop", d(w38.C_minus_B.diff) + " pts", ["flat", "same"], accCmp([["B", w38.accuracy.B.mean], ["C", w38.accuracy.C.mean]])],
-    ["Cost per 1,000 tickets", "$" + cost.C.mean.toFixed(3), ["good", `${ratio.toFixed(1)}× cheaper`], cmp([["B", cost.B.mean], ["C", cost.C.mean]], (v) => "$" + v.toFixed(2), 0, cost.B.mean * 1.08)],
-    ["Week-8 exam, both vs fast", d(ex.C_minus_B.diff) + " pts", ["warn", "the price"], accCmp([["B", ex.accuracy.B.mean], ["C", ex.accuracy.C.mean]])],
+    ...(fx ? [
+      ["Both loops vs fast loop", d(fx.C_new_minus_B.stream_w3_8.diff) + " pts", ["good", "better"], accCmp([["B", fx.arms.B.stream_accuracy_w3_8], ["C", fx.arms.C_new.stream_accuracy_w3_8]])],
+      ["Cost per 1,000 tickets", "$" + fx.arms.C_new.cost_per_1000_w6_8.toFixed(3), ["good", `${(fx.arms.B.cost_per_1000_w6_8 / fx.arms.C_new.cost_per_1000_w6_8).toFixed(1)}× cheaper`], cmp([["B", fx.arms.B.cost_per_1000_w6_8], ["C", fx.arms.C_new.cost_per_1000_w6_8]], (v) => "$" + v.toFixed(2), 0, fx.arms.B.cost_per_1000_w6_8 * 1.08)],
+    ] : [
+      ["Both loops vs fast loop", d(w38.C_minus_B.diff) + " pts", ["flat", "same"], accCmp([["B", w38.accuracy.B.mean], ["C", w38.accuracy.C.mean]])],
+      ["Cost per 1,000 tickets", "$" + cost.C.mean.toFixed(3), ["good", `${ratio.toFixed(1)}× cheaper`], cmp([["B", cost.B.mean], ["C", cost.C.mean]], (v) => "$" + v.toFixed(2), 0, cost.B.mean * 1.08)],
+    ]),
+    fx ? ["Week-8 exam, fixed router vs fast", d(fx.C_new_minus_B.exam_w8.diff) + " pts", ["good", "gap closed"], accCmp([["B", fx.arms.B.exam_w8], ["C", fx.arms.C_new.exam_w8]])]
+      : ["Week-8 exam, both vs fast", d(ex.C_minus_B.diff) + " pts", ["warn", "the price"], accCmp([["B", ex.accuracy.B.mean], ["C", ex.accuracy.C.mean]])],
   ].map(([k, v, [tone, word], viz]) => `<div class="stat-tile"><div class="k">${k}</div><div class="vrow"><div class="v">${v}</div><span class="pill ${tone}">${word}</span></div>${viz}</div>`).join("");
   const arms = [["A", "A: frozen"], ["B", "B: fast loop"], ["C", "C: both loops"]];
   const ser = (key) => arms.map(([k, n]) => ({ name: n, color: FC[k], points: a.weekly.map((r) => [r.week, r[k][key]]) }));
@@ -2348,6 +2468,17 @@ async function loadFindings() {
 
       <button class="btn" data-trace="${int(t.id)}">Open trace</button></div>`).join("");
   for (const b of document.querySelectorAll("#fd-tickets [data-trace]")) b.addEventListener("click", () => openTrace(+b.dataset.trace));
+  $("fd-fix-panel").style.display = fx ? "" : "none";
+  if (fx) {
+    const ar = fx.arms, rc = fx.reference_check, di2 = (o) => `<b>${d(o.diff)}</b> <span class="sub">[${d(o.lo)}, ${d(o.hi)}]</span>`;
+    const row = (k, name, col) => `<tr><td><i class="dotk" style="background:${col}"></i>${name}</td><td class="num">${pct1(ar[k].stream_accuracy_w3_8)}</td><td class="num">${pct1(ar[k].exam_w8)}</td><td class="num">$${ar[k].cost_per_1000_w6_8.toFixed(3)}</td><td class="num">${k === "B" ? "–" : pct(ar[k].exam_w8_small_share)}</td></tr>`;
+    $("fd-fix").innerHTML = `<p class="fix-lede">The first arm C set its confidence bar against Haiku <i>without</i> memory (86%). The small model cleared it by week 6, the bar fell to ${fx.old_week8_threshold.toFixed(2)}, and it answered every ticket. Measured against Haiku <i>with</i> memory, it hands its unsure tickets back.</p>
+      <div class="scroll"><table><tr><th>Arm</th><th class="num">Stream, weeks 3-8</th><th class="num">Week-8 exam</th><th class="num">$ / 1k, weeks 6-8</th><th class="num">Exam answered by small model</th></tr>
+      ${row("B", "B: fast loop", FC.B)}${row("C_old", "C: first run", "var(--muted)")}${row("C_new", "C: fixed router", FC.C)}</table></div>
+      <div class="fix-diffs"><span>Fixed C vs B: stream ${di2(fx.C_new_minus_B.stream_w3_8)}, exam ${di2(fx.C_new_minus_B.exam_w8)}</span>
+      <span>vs first C: exam ${di2(fx.C_new_minus_C_old.exam_w8)}</span></div>
+      <p class="sub" style="margin:10px 0 0">The check costs ${int(rc.calls)} Haiku calls over the run (about $${rc.usd_per_week.toFixed(2)} a week), outside the per-ticket cost: a fixed weekly cost that doesn't grow with traffic. One seed.</p>`;
+  }
   for (const a2 of document.querySelectorAll("#fd-tickets .go-tab")) a2.addEventListener("click", (e) => { e.preventDefault(); document.querySelector(`.tabs button[data-tab="${a2.dataset.tab}"]`).click(); });
   // tables
   const ci = (o) => `${pct1(o.mean)} <span class="sub">[${pct1(o.lo)}, ${pct1(o.hi)}]</span>`;

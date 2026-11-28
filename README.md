@@ -79,8 +79,14 @@ week 8. Confidence alone does not catch intents a model has barely seen.
    81.5% to 90.5% on the dev canary (Day 12) for +$0.03 per 1,000. One-line rules written from repeated
    mix-ups made things slightly worse (85.5% vs 87.0%): they encoded some of Banking77's noisy labels.
    The regression gate catches exactly that.
-2. **A small model can replace the big one where it is sure.** From week 6 arm C's small model answers
-   99.9–100% of tickets at the same accuracy as arm B, cutting cost from $0.28 to $0.09 per 1,000.
+2. **A small model can replace the big one where it is sure, if the router's bar is set right.** The
+   first arm C set its confidence threshold against Haiku *without* memory (86%). The small model cleared
+   that by week 6, the threshold fell to 0.16, and it answered every ticket: $0.09 per 1,000 against arm
+   B's $0.28, but 2.3 points behind on the week-8 exam. Measured against Haiku *with* the next week's
+   memory on a fixed 600-ticket dev sample, the router hands its unsure ~20% back: arm C then beats B on
+   the stream (+1.3 points [+0.5, +2.0], weeks 3–8), ties on the exam (+0.2 [−1.2, +1.7]) and costs
+   $0.13 per 1,000. The check itself is ~600 Haiku calls a week (~$0.10), a fixed cost outside the
+   per-ticket figure ([router fix](docs/results/router-reference.md); one seed).
 3. **It needs the big model's labels.** Trained on reviewer labels only, the small model never gets good
    enough to pass the deploy gate (whole system ~80% vs Haiku's 86.3%; [ablation](docs/results/ablation-labels.md)).
    Haiku's confident labels are ~98% right and give it 2.6× more data.
@@ -120,6 +126,10 @@ week. Dev overstated the gain (+2.8 on dev, +0.7 on eval): the best of ten setup
   the log.
 - **Weekly exam bug.** Until it was found, the exam used the bare classifier (no memory, no router), so
   it read 86.3% for every arm. Fixed; arm C's exam was rebuilt from its logs.
+- **Router reference (after the main runs).** Arm C's threshold was first measured against Haiku
+  without memory; the rerun measures it against Haiku with memory (`slow_loop.router.reference` in
+  `config/run.yaml`). The first run stays in the results for comparison
+  ([decision](docs/decisions/router-reference.md)).
 - **Cost settings.** One fast-loop candidate per week and the exam in weeks 2/4/6/8; seeds 1–2 ran at
   250 tickets a week.
 

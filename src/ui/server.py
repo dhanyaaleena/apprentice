@@ -17,6 +17,7 @@ from ui import grade_api, review_api
 from ui.agent_view import agent_overview, trace_detail, trace_page
 from ui.data import call_detail, dashboard_state, search_calls, storage_info
 from ui.dataset import browse_tickets, dataset_overview
+from ui.demo_view import demo_model
 from ui.findings_view import findings_overview, progress_overview
 from ui.memory_view import memory_overview
 from ui.policies import policies_overview
@@ -124,6 +125,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, "application/json", b'{"error": "no such trace"}')
             else:
                 self._json(detail)
+        elif path == "/api/demo":
+            self._json(demo_model(ROOT, arg("run")))
         elif path == "/api/policies":
             self._json(policies_overview(ROOT))
         elif path == "/api/grading":

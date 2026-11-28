@@ -16,6 +16,7 @@ Every decision lands in the run's gate log, tagged with its week.
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from agent.pipeline import Agent
@@ -157,8 +158,10 @@ class BothLoopsArm(FastLoopArm):
     agent's tickets: confident ones skip the LLM classifier and get the cheap reply.
 
     The gate scores systems on the weekly eval sample with Haiku's recorded answers there, and
-    the router's threshold uses Haiku's recorded dev answers: the large model without memory, a
-    fixed reference (arm C's own large model also uses the fast loop's memory).
+    the router's threshold is picked against the large model arm C would otherwise use: Haiku with
+    the memory that goes live next week, on a fixed sample of dev tickets (slow_loop.router.
+    reference: memory). The first arm C run used Haiku's recorded dev answers without memory
+    (reference: frozen); the small model cleared that bar by week 6 and took every ticket.
     """
 
     name = "both"
@@ -182,6 +185,13 @@ class BothLoopsArm(FastLoopArm):
         self.gate_policy = GatePolicy.from_config(self.slow)
         self.scorer = Scorer(DEFAULT_RUN)  # Haiku's eval answers and the recorded call costs
         self.dev = dev_slice(full=True)
+        rc = self.slow.get("router", {})
+        self.reference = rc.get("reference", "frozen")
+        n = int(rc.get("reference_dev_tickets", 600))
+        # a fixed, deterministic sample: the same dev tickets every week
+        self.ref_dev = sorted(
+            self.dev, key=lambda d: hashlib.sha256(d["ticket_id"].encode()).hexdigest()
+        )[:n]
 
     # --- hooks -------------------------------------------------------------------------------
 
@@ -247,19 +257,32 @@ class BothLoopsArm(FastLoopArm):
         p = sm.probs([d["ticket_id"] for d in self.dev], [d["message"] for d in self.dev])
         pos = {c: i for i, c in enumerate(sm.classes)}
         gold = [d["gold_intent"] for d in self.dev]
-        t = fit_temperature(p, [pos.get(g, -1) for g in gold])
-        q = apply_temperature(p, t)
-        ok = [sm.classes[i] == g for i, g in zip(q.argmax(axis=1), gold, strict=True)]
-        haiku_ok = [d["top_intent"] == d["gold_intent"] for d in self.dev]
+        t = fit_temperature(p, [pos.get(g, -1) for g in gold])  # temperature: all of dev
+        if self.reference == "memory":
+            # the threshold: the fixed dev sample, against Haiku with next week's memory
+            memory = self.store.live()
+            ids = [d["ticket_id"] for d in self.ref_dev]
+            said = self.predict(memory, ids)
+            dev = self.ref_dev
+            large_ok = [said[d["ticket_id"]] == d["gold_intent"] for d in dev]
+            ref = {"reference": "haiku+memory", "memory_version": memory.version}
+            pick = [self.dev.index(d) for d in dev]
+            q = apply_temperature(p[pick], t)
+        else:
+            dev = self.dev
+            large_ok = [d["top_intent"] == d["gold_intent"] for d in dev]
+            ref = {"reference": "haiku, no memory"}
+            q = apply_temperature(p, t)
+        ok = [sm.classes[i] == d["gold_intent"] for i, d in zip(q.argmax(axis=1), dev, strict=True)]
         th = choose_threshold(
-            q.max(axis=1), ok, haiku_ok, float(self.slow["routed_accuracy_max_gap"])
+            q.max(axis=1), ok, large_ok, float(self.slow["routed_accuracy_max_gap"])
         )
         router = Router(
             "baseline",
             w,
             t,
             th.threshold,
-            calib={"slice": "dev", **th.__dict__},
+            calib={"slice": "dev", **ref, **th.__dict__},
             sources=sm.sources,
         )
         rpath = self.router_dir / f"baseline-week{w}.json"

@@ -108,6 +108,7 @@ def findings_overview(root: Path) -> dict[str, Any]:
         "summary": summary,
         "seeds": _read(res / "compare-seeds.json"),
         "ablation": _read(res / "ablation-labels.json"),
+        "router_fix": _read(res / "router-reference.json"),
         "tickets": tickets,
     }
 

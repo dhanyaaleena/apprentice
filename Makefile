@@ -1,4 +1,4 @@
-.PHONY: site publish canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: router-reference site publish canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -75,7 +75,7 @@ publish: site  ## deploy site/ to Netlify (run `npx netlify login` once first)
 PER_WEEK ?= 0
 WEEKS ?= 0
 simulate:  ## Day 7: run an arm through the 8-week stream: make simulate ARM=frozen PER_WEEK=100
-	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS) $(if $(HUMAN),--human) $(if $(NO_EXAM),--no-exam) $(if $(SEED),--seed $(SEED))
+	$(UV) run python -m sim.runner --arm $(ARM) --per-week $(PER_WEEK) --weeks $(WEEKS) $(if $(HUMAN),--human) $(if $(NO_EXAM),--no-exam) $(if $(SEED),--seed $(SEED)) $(if $(TAG),--tag $(TAG))
 
 eval:  ## Day 6: score an arm on the 1,000-ticket weekly eval sample: make eval ARM=frozen
 	$(UV) run python -m eval.run_eval --arm $(ARM) $(if $(MODEL),--model $(MODEL)) --limit $(LIMIT)
@@ -94,6 +94,9 @@ canary-check:  ## Day 25: CI canary check (50 canary tickets, fails below 70%; s
 
 analysis:  ## Day 24: every write-up number with bootstrap CIs (docs/results/summary.json) and charts
 	$(UV) run python -m eval.analysis
+
+router-reference:  ## the router fix: arm C's threshold against Haiku with memory (local, free)
+	$(UV) run python -m eval.router_reference
 
 ablation-labels:  ## Day 23: the slow loop with reviewer labels only vs + Haiku labels (local, free)
 	$(UV) run python -m eval.ablation_labels

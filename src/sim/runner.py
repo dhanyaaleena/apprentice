@@ -139,6 +139,7 @@ def main() -> int:
     parser.add_argument("--per-week", type=int, default=0, help="tickets per week (0 = all)")
     parser.add_argument("--weeks", type=int, default=0, help="stop after this many weeks")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--tag", default="", help="suffix for the run id (a variant run)")
     parser.add_argument(
         "--human", action="store_true", help="also send each week's review set to the Review tab"
     )
@@ -150,6 +151,8 @@ def main() -> int:
     s = setup.build("pending", replies=True)
     size = f"n{args.per_week}" if args.per_week else "full"
     run_id = f"sim-{args.arm}-s{args.seed}-{size}-{CLASSIFY_PROMPT}-{REPLY_PROMPT}-{s.model}"
+    if args.tag:
+        run_id += f"-{args.tag}"
     s.client.ledger.run_id = run_id
     arm = make_arm(args.arm, s, run_id, args.per_week)
     traces = TraceStore()

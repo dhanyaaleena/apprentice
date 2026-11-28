@@ -83,7 +83,16 @@ def crawl(get: Callable[[str], object]) -> dict[str, object]:
     def ids(rows: Iterable[dict], field: str = "id") -> list[int]:
         return [r[field] for r in rows if isinstance(r.get(field), int)]
 
-    for path in ("state", "storage", "dataset", "findings", "progress", "simulation", "policies"):
+    for path in (
+        "state",
+        "storage",
+        "dataset",
+        "findings",
+        "progress",
+        "simulation",
+        "policies",
+        "demo",
+    ):
         fetch(f"/api/{path}")
 
     # Stored calls: the first pages, and each call shown on them or among the recent ones.
