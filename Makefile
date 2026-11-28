@@ -1,4 +1,4 @@
-.PHONY: router-reference site publish canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
+.PHONY: demo-video router-reference site publish canary-check analysis ablation-labels compare exam-rescore dev-haiku deploy-gate router augment study-push study-pull finetune-push finetune-status finetune-pull baseline train-sets examples-dev rules-dev gate-dev memory setup lint fmt test smoke ui data splits policies review-seed classify-dev answer-dev calibrate judge judge-agreement simulate eval train rollback report
 
 # Load secrets (ANTHROPIC_API_KEY) from .env if it exists, and pass them to every command.
 -include .env
@@ -65,6 +65,14 @@ review-seed:  ## add N practice tickets to the Review tab: make review-seed N=20
 
 ui:  ## local dashboard: costs from runs/, progress from PLAN.md
 	$(UV) run python -m ui.server
+
+DEMO_URL ?= https://larkspur-apprentice.netlify.app/
+VOICE ?= Samantha
+demo-video:  ## narrated dashboard tour -> media/larkspur-demo.mp4 (macOS, Chrome, Node; free)
+	cd scripts/demo && { [ -d node_modules ] || npm install --silent; }
+	$(UV) run python scripts/demo/voice.py media/demo-build "$(VOICE)"
+	cd scripts/demo && node record.mjs "$(DEMO_URL)" ../../media/demo-build
+	$(UV) run python scripts/demo/build.py media/demo-build media/larkspur-demo.mp4
 
 site:  ## read-only snapshot of the dashboard in site/, for static hosting
 	$(UV) run python -m ui.export --out site

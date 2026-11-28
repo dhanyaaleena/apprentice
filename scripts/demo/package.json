@@ -1,0 +1,10 @@
+{
+  "name": "apprentice-demo-video",
+  "private": true,
+  "description": "Records the narrated dashboard tour (make demo-video).",
+  "type": "module",
+  "dependencies": {
+    "ffmpeg-static": "5.2.0",
+    "puppeteer-core": "23.6.0"
+  }
+}

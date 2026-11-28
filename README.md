@@ -4,6 +4,10 @@ A customer-support agent for a fictional bank (Larkspur) that **learns from revi
 it runs**. A fast loop turns corrections into memory within the week; a slow loop trains a small model
 that takes over the tickets it is sure about. Every update has to pass a gate before it goes live.
 
+**See it:** the [live dashboard](https://larkspur-apprentice.netlify.app) (read-only, with an in-browser
+"try the small model" box) and a [4-minute narrated demo video](https://github.com/dhanyaaleena/apprentice/releases/tag/demo-v1)
+(`make demo-video` re-records it; see [scripts/demo](scripts/demo/README.md)).
+
 Replaying the same 8 simulated weeks (8,000 Banking77 tickets) three ways:
 
 | Arm | Weeks 3–8 accuracy | 95% CI | Cost per 1,000 tickets, weeks 6–8 |
