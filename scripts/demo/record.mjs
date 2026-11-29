@@ -92,14 +92,15 @@ await page.click("#try-chips button");
 await page.waitForSelector(".try-verdict", { timeout: 120000 });
 // find a message the router hands to Haiku
 const unsure = ["my account has a problem", "help with my money", "something is wrong", "i have a question about my card and a transfer", "why"];
-let handoff = unsure[0];
+let handoff = null;
 for (const m of unsure) {
   await page.$eval("#try-text", (e, m) => (e.value = m), m);
   await page.click("#try-go");
   await page.waitForFunction((m) => document.querySelector("#try-text").value === m && document.querySelector(".try-verdict"), {}, m);
   await wait(600);
-  if ((await page.$eval("#try-out", (e) => e.innerText)).includes("handed to Haiku")) { handoff = m; break; }
+  if (await page.$("#try-out .pill.warn")) { handoff = m; break; }  // the router's hand-off marker, not its wording
 }
+if (!handoff) throw new Error("none of the vague examples is handed to Haiku; add one to `unsure`");
 console.log("hand-off example:", handoff);
 await page.evaluate(() => { document.getElementById("try-out").innerHTML = ""; document.getElementById("try-text").value = ""; scrollTo(0, 0); });
 await overlay();
