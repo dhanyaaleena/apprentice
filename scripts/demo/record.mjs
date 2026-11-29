@@ -152,7 +152,7 @@ await caption("Try it: the small model runs <b>right in the browser</b>.", 2600)
 await typeInto("#try-text", "My new card still hasn't arrived");
 await click("#try-go");
 await wait(1200);
-await caption("Sure of itself (well above the router's threshold), so it answers: <b>no LLM call, free</b>.", 4800);
+await caption("Sure of itself, well above the router's threshold: it picks the intent, and Haiku only writes a <b>short, cheap reply</b>.", 4800);
 await typeInto("#try-text", handoff);
 await click("#try-go");
 await wait(1200);

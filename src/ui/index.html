@@ -559,7 +559,7 @@
   <div class="stat-tiles" id="ov-tiles"></div>
 
   <section class="panel" id="try">
-    <h2>Try the small model<span class="sub">Type a customer message. It runs in your browser: the message never leaves this page.</span></h2>
+    <h2>Try the small model<span class="sub">Type a customer message. It runs in your browser: no API calls, and the message never leaves this page.</span></h2>
     <form class="try-row" id="try-form">
       <input id="try-text" type="text" maxlength="300" autocomplete="off" placeholder="e.g. My new card still hasn't arrived" aria-label="Customer message">
       <button class="btn primary" id="try-go" type="submit">Classify</button>
@@ -2311,9 +2311,9 @@ function flegend(el, items) {
 }
 
 // ---- Try it: the small model and its router, in the browser ---------------------------------
-const TRY_EXAMPLES = ["My new card still hasn't arrived", "Why was I charged extra for my top-up?",
+const TRY_EXAMPLES = ["My new card still hasn't arrived", "My top-up is still pending",
   "I need to cancel a transfer I just made", "What exchange rate will I get?", "Can I get a virtual card?",
-  "Someone used my card without permission"];
+  "Someone used my card without permission", "help with my money"];
 const tryState = { model: null, embed: null, loading: null };
 const prettyIntent = (s) => s.replace(/_/g, " ");
 
@@ -2362,8 +2362,8 @@ async function tryRun(text) {
     const r = tryScore(Array.from(v.data)), m = tryState.model, th = m.threshold;
     const top = r.order.slice(0, 3);
     const verdict = r.useSmall
-      ? `<span class="pill good">small model answers</span><span class="sub">sure enough (${pct1(r.conf)} ≥ ${pct1(th)}), so no LLM call: free</span>`
-      : `<span class="pill warn">handed to Haiku</span><span class="sub">${r.guarded ? "a guarded intent is in its top guesses" : `not sure enough (${pct1(r.conf)} < ${pct1(th)})`}, so the large model with memory answers</span>`;
+      ? `<span class="pill good">small model decides</span><span class="sub">sure enough (${pct1(r.conf)} ≥ ${pct1(th)}), so it picks the intent itself and Haiku only writes a short reply</span>`
+      : `<span class="pill warn">would go to Haiku</span><span class="sub">${r.guarded ? "a guarded intent is in its top guesses" : `not sure enough (${pct1(r.conf)} < ${pct1(th)})`}, so in the live system Haiku with memory would answer (this demo makes no API calls)</span>`;
     out.innerHTML = `<div class="try-verdict"><b>${esc(prettyIntent(m.classes[top[0]]))}</b>${verdict}</div>
       <div class="try-bars">${top.map((i) => `<div class="try-bar"><span class="n" title="${esc(m.classes[i])}">${esc(prettyIntent(m.classes[i]))}</span>
         <span class="t"><i style="width:${(100 * r.q[i]).toFixed(1)}%;${i === top[0] ? "" : "opacity:.45"}"></i><span class="th" style="left:${(100 * Math.min(th, 1)).toFixed(1)}%" title="router threshold"></span></span>

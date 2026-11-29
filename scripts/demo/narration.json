@@ -6,7 +6,7 @@
  "Here's how. Each week a reviewer checks a sample of tickets. The fast loop turns their corrections into memory. The slow loop trains a small, cheap model.",
  "Both loops are guarded. A change only goes live if a gate shows it doesn't break what already worked.",
  "You can try the small model yourself. It runs right here in the browser.",
- "It's very sure about this one, well above the router's threshold, so it answers on its own. No call to the large model, so it's free.",
+ "It's very sure about this one, well above the router's threshold. So it picks the intent itself, and Haiku only writes a short reply. That skips the expensive step.",
  "This one is vague. The small model isn't sure, so the router hands it to Haiku, the large model, with its memory of past corrections.",
  "The findings. The same eight thousand tickets, replayed three ways: a frozen agent, the fast loop, and both loops together.",
  "New intents arrive in week five, and a policy change lands in week six. The learning arms recover. The frozen one doesn't.",

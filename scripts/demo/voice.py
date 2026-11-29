@@ -32,7 +32,14 @@ def main() -> None:
     durations = []
     for i, text in enumerate(lines):
         clip = work / "voice" / f"n{i:02d}.aiff"
-        subprocess.run(["say", "-v", voice, "-r", RATE, "-o", str(clip), text], check=True)
+        for attempt in range(3):  # `say` occasionally hangs; a stuck call is retried
+            try:
+                cmd = ["say", "-v", voice, "-r", RATE, "-o", str(clip), text]
+                subprocess.run(cmd, check=True, timeout=60)
+                break
+            except subprocess.TimeoutExpired:
+                if attempt == 2:
+                    raise
         durations.append(round(duration(clip), 3))
     (work / "durations.json").write_text(json.dumps(durations))
     print(f"{len(lines)} lines, {sum(durations):.0f}s of speech, voice {voice}")

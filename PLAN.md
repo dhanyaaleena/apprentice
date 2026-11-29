@@ -347,7 +347,7 @@ Done when: someone new could follow the README and rerun one arm.
 
 **Day 27: demo**
 
-- [ ] Record a 3-minute demo video; final polish
+- [x] Record a demo video (narrated, about 4 minutes); final polish
 
 Done when: the video and README are linked from your portfolio.
 

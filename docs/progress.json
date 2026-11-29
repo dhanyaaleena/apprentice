@@ -159,9 +159,9 @@
   },
   {
    "day": 27,
-   "built": "A 3-minute demo video and final polish.",
-   "result": "",
-   "see": null
+   "built": "A narrated demo video (make demo-video), a public read-only dashboard with an in-browser demo, and final polish.",
+   "result": "The README links the live dashboard and the video.",
+   "see": "overview"
   }
  ]
 }

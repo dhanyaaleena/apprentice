@@ -15,12 +15,15 @@ Replaying the same 8 simulated weeks (8,000 Banking77 tickets) three ways:
 | A: frozen (Claude Haiku, no learning) | 82.7% | [81.7, 83.7] | $0.219 |
 | B: fast loop (memory of corrections) | **88.2%** | [87.4, 89.0] | $0.280 |
 | C: both loops (memory + a small model) | **87.9%** | [87.1, 88.7] | **$0.090** |
+| C, fixed router (rerun, one seed) | **89.5%** | – | $0.128 |
 
 **The fast loop makes the agent more accurate (+5.6 points over frozen, CI [+4.7, +6.5]). The slow loop
 then makes it cheap: arm C matches arm B (−0.3 points, CI [−1.1, +0.5]) at a third of the cost once its
-small model goes live.** It is not free: on the fixed weekly exam arm C scores 2.3 points below arm B in
-week 8 (CI [−4.2, −0.6]), and in week 6, when the small model takes over just as new intents spread, it
-dips.
+small model goes live.** The first arm C paid for that: its router took every ticket, and on the fixed
+weekly exam it scored 2.3 points below arm B in week 8 (CI [−4.2, −0.6]). With the router's threshold set
+against Haiku *with* memory, the rerun beats B on the stream (+1.3, [+0.5, +2.0]) and ties on the exam
+(+0.2, [−1.2, +1.7]) at $0.128 per 1,000 tickets ([router fix](docs/results/router-reference.md)). A
+ticket the small model takes skips Haiku's classification call; Haiku still writes its short reply.
 
 ![Stream accuracy by week](docs/results/charts/arms-accuracy.svg)
 ![Cost per 1,000 tickets by week](docs/results/charts/arms-cost.svg)
